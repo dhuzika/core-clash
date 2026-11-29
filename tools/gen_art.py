@@ -2889,6 +2889,32 @@ def snow_bestiary():
     }
 
 
+def desert_bestiary():
+    ## Desert biome (levels 25-50).
+    F = hexc
+    raider = {"skin": F("c08a5a"), "hair": F("2a1e14"), "shirt": F("d8c8a0"), "pants": F("a08a60"), "boots": F("6a5030")}
+    return {
+        "sand_lizard": quad(F("c8a868"), F("8a7040"), F("e8d8a8"), blen=7, bh=3, leg=3, head=3, snout=3, tail="thin", ears="round", eye=BLACK),
+        "camel": quad(F("c89a60"), F("8a6a40"), F("e0c090"), blen=11, bh=7, leg=11, head=4, snout=4, tail="thin", ears="round", eye=BLACK),
+        "sand_rhino": quad(F("9a9088"), F("6a625a"), F("c0b8b0"), blen=12, bh=7, leg=6, head=6, snout=4, tail="thin", ears="round", horn=True, eye=BLACK),
+        "jackal": quad(F("c8a060"), F("8a6a3a"), F("e8d8b0"), blen=9, bh=4, leg=7, head=4, snout=5, tail="bushy", ears="pointy",
+                       muzzle=F("e8d8b0"), belly=F("e8d8b0"), eye=F("e0a020")),
+        "vulture": bird(F("4a3a30"), F("2e2620"), "owl"),
+        "giant_scarab": spider(F("2a5a4a"), F("e0c040")),
+        "giant_scorpion": spider(F("b08040"), F("5a3a1a")),
+        "sand_raider": humanoid2(raider, hood=F("d8c8a0"), mask=True, weapon="sword"),
+        "sand_raider_archer": humanoid2(dict(raider, shirt=F("b8a070")), hood=F("b8a070"), mask=True, weapon="bow"),
+        "djinn": humanoid2({"skin": F("4a8ad8"), "hair": F("1a1a2a"), "shirt": F("e0a030"), "pants": F("7a3aa0"), "boots": F("4a8ad8")},
+                           hat=F("e0a030"), glow_eyes=F("ffe080"), weapon="staff", orb=F("ff8030")),
+        "mummy": humanoid2({"skin": F("d8c8a0"), "hair": F("d8c8a0"), "shirt": F("d0c098"), "pants": F("c0b088"), "boots": F("a89870")},
+                           glow_eyes=F("60ff80"), fur=True),
+        "basilisk": quad(F("5a8a3a"), F("3a5a24"), F("a0c070"), blen=12, bh=5, leg=4, head=6, snout=5, tail="thin", ears="round",
+                         spikes=True, eye=F("ffe040")),
+        "sphinx": quad(F("d8b070"), F("a07a40"), F("f0d8a0"), blen=12, bh=6, leg=8, head=6, snout=3, tail="thin", ears="round",
+                       mane=[F("2a3a8a"), F("e0c040"), F("2a3a8a"), F("e0c040")], eye=F("40c0ff")),
+    }
+
+
 def dungeon_bestiary():
     F = hexc
     kob = {"skin": F("b0503a"), "hair": F("7a3022"), "shirt": F("6a4a2a"), "pants": F("4a3a22"), "boots": F("3a2a1a")}
@@ -3249,6 +3275,9 @@ def mage_icons():
         "frost_wand": wand(F("c8b090"), F("a0e0ff")), "glacial_staff": staff(F("a8c8e0"), F("d0f0ff")), "yeti_tome": tome(F("e8ecf2"), F("60a8ff")),
         "frost_scepter": scepter(F("c8dcf4"), F("60c0ff")), "frozen_ritual_dagger": rdagger(F("a0d0f0"), F("2a3a4a")),
         "frost_runes": runes(F("8a9aa8"), F("a0e0ff")),
+        "djinn_wand": wand(F("4a8ad8"), F("ff9030")), "sun_staff": staff(F("e0c040"), F("fff0a0")),
+        "pharaoh_scepter": scepter(F("e0c040"), F("4080e0")), "embalming_dagger": rdagger(F("d8c8a0"), F("5a3a1a")),
+        "sand_runes": runes(F("c8a868"), F("ffd060")), "book_of_the_dead": tome(F("3a2a1a"), F("e0c040")),
     }
 
 
@@ -3317,6 +3346,8 @@ def archer_icons(obj_imgs):
         "bone_crossbow": crossbow(F("ece4d2")), "heavy_crossbow": crossbow(F("4a4a52")), "slime_sling": sling(F("60c060")),
         "antler_longbow": bow(F("c8b090"), True), "frost_crossbow": crossbow(F("a0c8e8")),
         "caribou_bow": bow(F("8a7a68")), "frost_sling": sling(F("a0c8e8")), "frost_quiver": quiver(F("c8dcf4")),
+        "nomad_bow": bow(F("c89a60")), "vulture_longbow": bow(F("4a3a30"), True), "scorpion_crossbow": crossbow(F("b08040")),
+        "desert_sling": sling(F("c8a868")), "nomad_quiver": quiver(F("c89a60")),
         "batwing_bow": bow(F("4a3a50")), "nightwhisper_bow": bow(F("2a2a4a")), "barrow_longbow": bow(F("7a8a70"), True),
         "kobold_arbalest": crossbow(F("b0503a")), "gargoyle_sling": sling(F("7a7884")),
         "rat_skinner": x2(tint(i_sword("wooden"), F("a08a7a"))),
@@ -3404,6 +3435,7 @@ def main():
     sheets.update(bestiary())
     sheets.update(dungeon_bestiary())
     sheets.update(snow_bestiary())
+    sheets.update(desert_bestiary())
     sheets.update(archer_sheets())
     sheets.update(mage_sheets())
     for name, img in sheets.items():
@@ -3469,13 +3501,26 @@ def main():
         "heart_of_winter": i_amulet(F("60a8ff"), F("c8e8ff")), "frostbite_sword": i_sword("iron"), "glacier_spear": i_spear(),
         "mammoth_maul": i_club(F("f4ecd8"), True, 1.5), "frostbrand": i_sword("iron"),
         "frost_axe": i_axe("iron"), "icicle_dagger": i_sword("wooden"), "horn_knife": i_sword("wooden"),
+        # desert biome drops + gear
+        "lizard_skin": i_scale(F("c8a868")), "camel_hide": i_pelt(F("c89a60")), "rhino_hide": i_pelt(F("9a9088")),
+        "rhino_horn": i_horn(F("d8d0c0")), "jackal_pelt": i_pelt(F("c8a060")), "vulture_feather": i_feather(F("4a3a30")),
+        "scarab_shell": i_scale(F("2a5a4a")), "scorpion_stinger": i_fang(F("b08040"), True), "scorpion_carapace": i_scale(F("b08040")),
+        "djinn_essence": i_dust(F("ff9030")), "basilisk_scale": i_scale(F("5a8a3a")), "linen_wraps": i_rope(), "sphinx_heart": i_sac(F("e0b040")),
+        "scarab_armor": i_armor("iron"), "rhino_hide_armor": i_armor("leather"), "nomad_robes": i_armor("leather"),
+        "lizard_boots": i_boots(F("c8a868")), "scorpion_ring": i_ring(F("b08040")), "eye_of_the_sphinx": i_amulet(F("40c0ff"), F("e0c040")),
+        "scimitar": i_sword("iron"), "scorpion_pike": i_spear(), "rhino_maul": i_club(F("d8d0c0"), True, 1.5),
+        "desert_cleaver": i_axe("iron"), "stinger_dagger": i_sword("wooden"), "scarab_shield": i_shield(F("2a5a4a"), F("e0c040")),
+        "sunblade": i_sword("iron"), "jackal_knife": i_sword("wooden"),
     }
     tints = {"wolf_pelt_armor": F("9a9590"), "boar_hide_armor": F("6a4a34"), "bear_hide_armor": F("3a3430"),
              "scale_armor": F("e05a20"), "monkey_vest": F("8a5e3a"), "werewolf_armor": F("6a5a4a"), "bark_armor": F("5a7a3a"),
              "rotten_flesh": F("7a9a5a"), "wolf_fang_knife": F("e8e0d0"), "chief_saber": F("c8c8d8"),
              "ice_crystal": F("a0e0ff"), "frost_pelt_armor": F("c8dcf4"), "polar_bear_armor": F("f0f0ea"), "yeti_hide_armor": F("b8cce0"),
              "frostbite_sword": F("a8d8ff"), "glacier_spear": F("a0d0f0"), "frostbrand": F("70b0ff"),
-             "frost_axe": F("a8d0f0"), "icicle_dagger": F("c8ecff"), "horn_knife": F("6a5a48")}
+             "frost_axe": F("a8d0f0"), "icicle_dagger": F("c8ecff"), "horn_knife": F("6a5a48"),
+             "linen_wraps": F("e0d4b0"), "scarab_armor": F("3a7a6a"), "rhino_hide_armor": F("9a9088"), "nomad_robes": F("d8c8a0"),
+             "scimitar": F("e8e0c8"), "scorpion_pike": F("c09050"), "desert_cleaver": F("d8c8a0"), "stinger_dagger": F("c09050"),
+             "sunblade": F("ffd860"), "jackal_knife": F("e8d8b0")}
     for name, img in drops.items():
         if name in tints:
             img = tint(img, tints[name])

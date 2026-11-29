@@ -147,7 +147,7 @@ Built from the crafting window (Defense tab), placed like walls. They fire on th
 - Palisade: sharpened wall that hurts whatever presses on it
 
 ## Snow biome (levels 25-50)
-The first mid-level biome with its own creatures (Jungle and Desert still use levelled-up forest creatures for now).
+The first mid-level biome with its own creatures (the Jungle still uses levelled-up forest creatures for now).
 Snow creatures only spawn in the snow (monsters.gd `"biome": "snow"`, Monsters.BIOME_ROSTERS):
 - Passive: Snow Hare, Caribou. Neutral: Musk Ox (charges), Polar Bear, Mammoth (rare giant).
 - Hostile: Snow Wolf packs (slowing bite), Ice Slime (shoots frost, splits), Frost Imp (ranged, teleports),
@@ -157,6 +157,14 @@ Snow creatures only spawn in the snow (monsters.gd `"biome": "snow"`, Monsters.B
   Heart of Winter; Frostbite Sword, Glacier Spear, Mammoth Maul, Antler Longbow, Frost Crossbow, Frost Wand,
   Glacial Staff, Yeti Tome, Frost Axe, Icicle Dagger, Caribou Bow, Frost Sling, Horn Knife, Frost Quiver, Frost Scepter,
   Frozen Ritual Dagger, Frost Rune Stones: every weapon type (frost weapons slow).
+
+## Desert biome (levels 25-50)
+- Passive: Sand Lizard, Camel. Neutral: Sand Rhino (armored, charges).
+- Hostile: Jackal packs (poison bite, hit and run), Vulture, Giant Scarab (armored), Giant Scorpion (poison),
+  Sand Raiders (melee + archers), Djinn (fire spray, teleports), Basilisk (elite: petrifying gaze stuns). Night: Mummy (weakens).
+- Mini-boss: Sphinx (summons jackals, leaps): drops the Sphinx Heart and sometimes the Sunblade.
+- Crafts: Scarab / Rhino Hide armor, Nomad Robes, Lizard Boots, Scorpion Ring, Eye of the Sphinx, and a desert weapon
+  for every weapon type (poison, bleed, crits).
 
 ## Dungeons (forest)
 

@@ -1691,10 +1691,11 @@ def bird(body, wing, kind):
 
 
 # ---------------------------------------------------------------- small and strange things
-def frog():
+def frog(G=None, L=None, spots=None):
+    G0, L0 = G or hexc("4caa3a"), L or hexc("a8e080")
     def draw(img, d, f):
         shadow(img, 16, 28, 6, 2)
-        G, L = hexc("4caa3a"), hexc("a8e080")
+        G, L = G0, L0
         lift = {0: 0, 1: 4, 2: 1}[f]
         cy = 24 - lift
         for sx in (-1, 1):
@@ -1706,6 +1707,9 @@ def frog():
             blob(img, ex, cy - 4, 1.8, 1.8, G, light=0.2)
             if d != "up":
                 put(img, ex, cy - 4, BLACK)
+        if spots:
+            for sx, sy in ((13, -1), (18, 0), (15, 1), (20, -2), (11, 1)):
+                put(img, sx, cy + sy, spots)
     return build_sheet(draw)
 
 
@@ -2915,6 +2919,32 @@ def desert_bestiary():
     }
 
 
+def jungle_bestiary():
+    ## Jungle biome (levels 25-50).
+    F = hexc
+    tribe = {"skin": F("8a5a3a"), "hair": F("1a1a1a"), "shirt": F("6a8a3a"), "pants": F("5a4a2a"), "boots": F("8a5a3a")}
+    ape = {"skin": F("3a3a3a"), "hair": F("1e1e1e"), "shirt": F("2a2a2a"), "pants": F("2a2a2a"), "boots": F("1a1a1a")}
+    return {
+        "toucan": bird(F("1a1a1a"), F("0a0a0a"), "owl"),
+        "tapir": quad(F("3a3a42"), F("24242a"), F("e0e0e0"), blen=10, bh=6, leg=6, head=5, snout=5, tail="stub", ears="round", eye=BLACK),
+        "crocodile": quad(F("4a6a3a"), F("2e4424"), F("a0b070"), blen=14, bh=3, leg=3, head=4, snout=7, tail="thin", ears="round", spikes=True,
+                          eye=F("e0d040")),
+        "jaguar": quad(F("d8a040"), F("8a6020"), F("f0e0b0"), blen=10, bh=5, leg=7, head=5, snout=3, tail="thin", ears="round",
+                       belly=F("f0e0b0"), eye=F("80e040")),
+        "dart_frog": frog(F("2a7ae0"), F("80c0ff"), F("101018")),
+        "jungle_widow": spider(F("1a1a24"), F("ff3060")),
+        "man_eater": humanoid2({"skin": F("4a8a3a"), "hair": F("2a5a20"), "shirt": F("3a7a2a"), "pants": F("2a5a20"), "boots": F("1a3a14")},
+                               cap=F("d03060"), glow_eyes=F("ffe040")),
+        "headhunter": humanoid2(tribe, mask=True, plume=F("e04020"), weapon="spear"),
+        "blowgunner": humanoid2(dict(tribe, shirt=F("8a6a3a")), mask=True, plume=F("40a0e0"), weapon="staff"),
+        "shadow_panther": quad(F("1e1e28"), F("0a0a10"), F("3a3a4a"), blen=10, bh=5, leg=7, head=5, snout=3, tail="thin", ears="round", eye=F("c040ff")),
+        "gorilla": humanoid2(ape, fur=True),
+        "silverback": humanoid2(dict(ape, shirt=F("8a8a90")), fur=True, glow_eyes=F("ff5030")),
+        "temple_golem": humanoid2({"skin": F("6a7a6a"), "hair": F("4a6a3a"), "shirt": F("6a7a6a"), "pants": F("5a6a5a"), "boots": F("4a5a4a")},
+                                  glow_eyes=F("40ff90"), crown=F("40c070"), pauldrons=F("4a8a4a")),
+    }
+
+
 def dungeon_bestiary():
     F = hexc
     kob = {"skin": F("b0503a"), "hair": F("7a3022"), "shirt": F("6a4a2a"), "pants": F("4a3a22"), "boots": F("3a2a1a")}
@@ -3278,6 +3308,9 @@ def mage_icons():
         "djinn_wand": wand(F("4a8ad8"), F("ff9030")), "sun_staff": staff(F("e0c040"), F("fff0a0")),
         "pharaoh_scepter": scepter(F("e0c040"), F("4080e0")), "embalming_dagger": rdagger(F("d8c8a0"), F("5a3a1a")),
         "sand_runes": runes(F("c8a868"), F("ffd060")), "book_of_the_dead": tome(F("3a2a1a"), F("e0c040")),
+        "jade_wand": wand(F("6a4a2a"), F("40ff80")), "temple_staff": staff(F("6a7a6a"), F("40ff90")),
+        "jade_scepter": scepter(F("40c070"), F("e0f0a0")), "headhunter_dagger": rdagger(F("e8e0d0"), F("6a3a1a")),
+        "jade_runes": runes(F("40a060"), F("a0ffc0")), "jungle_codex": tome(F("3a5a2a"), F("40c070")),
     }
 
 
@@ -3348,6 +3381,8 @@ def archer_icons(obj_imgs):
         "caribou_bow": bow(F("8a7a68")), "frost_sling": sling(F("a0c8e8")), "frost_quiver": quiver(F("c8dcf4")),
         "nomad_bow": bow(F("c89a60")), "vulture_longbow": bow(F("4a3a30"), True), "scorpion_crossbow": crossbow(F("b08040")),
         "desert_sling": sling(F("c8a868")), "nomad_quiver": quiver(F("c89a60")),
+        "vine_bow": bow(F("4a7a2a")), "toucan_longbow": bow(F("1a1a1a"), True), "dart_crossbow": crossbow(F("4a7a2a")),
+        "jungle_sling": sling(F("3a3a42")), "feather_quiver": quiver(F("f08020")),
         "batwing_bow": bow(F("4a3a50")), "nightwhisper_bow": bow(F("2a2a4a")), "barrow_longbow": bow(F("7a8a70"), True),
         "kobold_arbalest": crossbow(F("b0503a")), "gargoyle_sling": sling(F("7a7884")),
         "rat_skinner": x2(tint(i_sword("wooden"), F("a08a7a"))),
@@ -3436,6 +3471,7 @@ def main():
     sheets.update(dungeon_bestiary())
     sheets.update(snow_bestiary())
     sheets.update(desert_bestiary())
+    sheets.update(jungle_bestiary())
     sheets.update(archer_sheets())
     sheets.update(mage_sheets())
     for name, img in sheets.items():
@@ -3511,6 +3547,16 @@ def main():
         "scimitar": i_sword("iron"), "scorpion_pike": i_spear(), "rhino_maul": i_club(F("d8d0c0"), True, 1.5),
         "desert_cleaver": i_axe("iron"), "stinger_dagger": i_sword("wooden"), "scarab_shield": i_shield(F("2a5a4a"), F("e0c040")),
         "sunblade": i_sword("iron"), "jackal_knife": i_sword("wooden"),
+        # jungle biome drops + gear
+        "toucan_feather": i_feather(F("f08020")), "tapir_hide": i_pelt(F("3a3a42")), "gorilla_fur": i_pelt(F("2a2a2a")),
+        "croc_scale": i_scale(F("4a6a3a")), "jaguar_pelt": i_pelt(F("d8a040")), "panther_fang": i_fang(F("e8e0d0"), True),
+        "frog_venom": i_drop(F("60e040")), "widow_silk": i_silk(), "jungle_vine": i_rope(), "silverback_pelt": i_pelt(F("8a8a90")),
+        "jade": i_gem(), "golem_core": i_sac(F("40ff90")),
+        "croc_scale_armor": i_armor("iron"), "jaguar_hide_armor": i_armor("leather"), "silverback_armor": i_armor("leather"),
+        "vine_sandals": i_boots(F("4a7a2a")), "jade_ring": i_ring(F("40c070")), "heart_of_the_temple": i_amulet(F("40ff90"), F("6a7a6a")),
+        "jungle_machete": i_sword("iron"), "croc_tooth_spear": i_spear(), "jade_club": i_club(F("40a060"), True, 1.5),
+        "tribal_axe": i_axe("iron"), "panther_claw": i_claw(F("1e1e28")), "croc_shield": i_shield(F("4a6a3a"), F("a0b070")),
+        "jade_blade": i_sword("iron"), "fang_knife": i_sword("wooden"),
     }
     tints = {"wolf_pelt_armor": F("9a9590"), "boar_hide_armor": F("6a4a34"), "bear_hide_armor": F("3a3430"),
              "scale_armor": F("e05a20"), "monkey_vest": F("8a5e3a"), "werewolf_armor": F("6a5a4a"), "bark_armor": F("5a7a3a"),
@@ -3520,7 +3566,10 @@ def main():
              "frost_axe": F("a8d0f0"), "icicle_dagger": F("c8ecff"), "horn_knife": F("6a5a48"),
              "linen_wraps": F("e0d4b0"), "scarab_armor": F("3a7a6a"), "rhino_hide_armor": F("9a9088"), "nomad_robes": F("d8c8a0"),
              "scimitar": F("e8e0c8"), "scorpion_pike": F("c09050"), "desert_cleaver": F("d8c8a0"), "stinger_dagger": F("c09050"),
-             "sunblade": F("ffd860"), "jackal_knife": F("e8d8b0")}
+             "sunblade": F("ffd860"), "jackal_knife": F("e8d8b0"),
+             "widow_silk": F("ff6080"), "jungle_vine": F("4a8a3a"), "jade": F("40c070"), "croc_scale_armor": F("4a6a3a"),
+             "jaguar_hide_armor": F("d8a040"), "silverback_armor": F("8a8a90"), "jungle_machete": F("c8d0c0"), "croc_tooth_spear": F("a0b070"),
+             "tribal_axe": F("8a6a3a"), "jade_blade": F("50e090"), "fang_knife": F("e8e0d0")}
     for name, img in drops.items():
         if name in tints:
             img = tint(img, tints[name])

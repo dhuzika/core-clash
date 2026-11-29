@@ -598,6 +598,8 @@ func _apply_effect(p: Creature, a: Dictionary) -> void:
 				p.poison(_dmg(0.25), float(a.effect[k]))
 			"burn":
 				p.poison(_dmg(0.3), float(a.effect[k]))
+			"bleed":
+				p.poison(_dmg(0.25), float(a.effect[k]))
 			_:
 				p.add_status(k, float(a.effect[k]))
 

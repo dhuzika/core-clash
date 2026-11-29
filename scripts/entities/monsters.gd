@@ -349,6 +349,90 @@ const MONSTERS := {
 			{"type": "bite", "trigger": 40.0, "windup": 0.45, "recover": 0.6, "reach": 62.0, "cone": 60.0},
 		],
 		"drops": [["sphinx_heart", 1, 1, 0.5], ["sunblade", 1, 1, 0.2], ["gem", 2, 4, 1.0], ["coins", 40, 90, 1.0]]},
+	# ============================================================ JUNGLE biome (levels 25-50): only spawn in the jungle
+	"toucan": {"name": "Toucan", "biome": "jungle", "lvl": [25, 28], "hp": 0.35, "dmg": 0.0, "speed": 120.0, "radius": 6.0, "scale": 0.8,
+		"temper": "passive", "rarity": 7.0, "habitat": {"dense": 2.0}, "group": [1, 3], "xp": 0.35,
+		"drops": [["toucan_feather", 1, 3, 1.0], ["raw_meat", 1, 1, 0.3]]},
+	"tapir": {"name": "Tapir", "biome": "jungle", "lvl": [26, 32], "hp": 1.0, "dmg": 0.0, "speed": 130.0, "radius": 9.0, "scale": 1.2,
+		"temper": "passive", "rarity": 5.0, "habitat": {"water": 2.0, "dense": 1.2}, "group": [1, 3], "xp": 0.6,
+		"drops": [["tapir_hide", 1, 2, 1.0], ["raw_meat", 2, 3, 1.0]]},
+	"gorilla": {"name": "Gorilla", "biome": "jungle", "lvl": [32, 40], "hp": 2.4, "dmg": 1.5, "speed": 105.0, "radius": 11.0, "scale": 1.35,
+		"temper": "neutral", "aggro": 230.0, "rarity": 3.5, "habitat": {"dense": 1.5}, "group": [1, 3], "xp": 2.0,
+		"attacks": [
+			{"type": "slam", "trigger": 38.0, "windup": 0.7, "recover": 0.9, "cd": 3.0, "radius": 58.0, "dmg": 1.4},
+			{"type": "bite", "trigger": 30.0, "windup": 0.4, "recover": 0.5, "reach": 46.0, "cone": 55.0},
+		],
+		"traits": {"enrage": 0.35}, "drops": [["gorilla_fur", 1, 2, 1.0], ["raw_meat", 2, 3, 0.8]]},
+	"crocodile": {"name": "Crocodile", "biome": "jungle", "lvl": [28, 36], "hp": 2.0, "dmg": 1.5, "speed": 85.0, "radius": 12.0, "scale": 1.3,
+		"temper": "hostile", "aggro": 170.0, "rarity": 3.0, "habitat": {"water": 5.0, "dense": 0.4}, "xp": 1.7,
+		"attacks": [
+			{"type": "lunge", "trigger": 120.0, "windup": 0.45, "recover": 0.9, "cd": 4.0, "speed": 420.0, "time": 0.28, "dmg": 1.6, "effect": {"root": 0.8}},
+			{"type": "bite", "trigger": 32.0, "windup": 0.5, "recover": 0.6, "reach": 50.0, "cone": 45.0},
+		],
+		"traits": {"armored": 0.25}, "drops": [["croc_scale", 1, 3, 1.0], ["raw_meat", 2, 3, 0.8]]},
+	"jaguar": {"name": "Jaguar", "biome": "jungle", "lvl": [27, 35], "alert": 0.6, "hp": 1.2, "dmg": 1.3, "speed": 135.0, "radius": 9.0, "scale": 1.1,
+		"temper": "hostile", "aggro": 260.0, "rarity": 5.0, "habitat": {"dense": 1.8}, "xp": 1.4,
+		"attacks": [
+			{"type": "leap", "trigger": 200.0, "windup": 0.6, "recover": 0.6, "cd": 5.0, "radius": 50.0, "time": 0.4, "dmg": 1.3},
+			{"type": "bite", "trigger": 30.0, "windup": 0.32, "recover": 0.4, "reach": 44.0, "cone": 55.0, "effect": {"bleed": 3.0}},
+		],
+		"traits": {"hit_run": 0.9}, "drops": [["jaguar_pelt", 1, 1, 0.85], ["panther_fang", 1, 1, 0.3], ["raw_meat", 1, 2, 0.7]]},
+	"dart_frog": {"name": "Poison Dart Frog", "biome": "jungle", "lvl": [25, 32], "hp": 0.6, "dmg": 1.0, "speed": 80.0, "radius": 6.0, "scale": 0.9,
+		"temper": "hostile", "aggro": 200.0, "rarity": 6.0, "habitat": {"water": 3.0, "dense": 1.5}, "group": [2, 4], "xp": 0.8,
+		"attacks": [{"type": "shoot", "trigger": 200.0, "windup": 0.6, "recover": 0.9, "style": "orb", "speed": 240.0, "range": 230.0, "radius": 5.0, "dmg": 0.6,
+			"color": [0.6, 1.0, 0.3], "effect": {"poison": 4.0}}],
+		"traits": {"keep_away": 90.0}, "drops": [["frog_venom", 1, 2, 1.0]]},
+	"jungle_widow": {"name": "Jungle Widow", "biome": "jungle", "lvl": [30, 38], "hp": 1.6, "dmg": 1.35, "speed": 100.0, "radius": 11.0, "scale": 1.3,
+		"temper": "hostile", "aggro": 230.0, "rarity": 4.0, "habitat": {"dense": 3.0}, "xp": 1.7,
+		"attacks": [
+			{"type": "shoot", "trigger": 220.0, "windup": 0.55, "recover": 0.6, "cd": 4.5, "style": "web", "speed": 250.0, "range": 260.0, "radius": 7.0, "dmg": 0.4,
+				"effect": {"root": 1.2}},
+			{"type": "bite", "trigger": 30.0, "windup": 0.4, "recover": 0.5, "reach": 46.0, "cone": 55.0, "effect": {"poison": 4.0}},
+		],
+		"drops": [["widow_silk", 1, 3, 1.0], ["frog_venom", 1, 1, 0.3]]},
+	"man_eater": {"name": "Man-Eater Plant", "biome": "jungle", "lvl": [30, 40], "hp": 2.0, "dmg": 1.5, "speed": 0.0, "radius": 11.0, "scale": 1.3,
+		"temper": "hostile", "aggro": 200.0, "rarity": 3.5, "habitat": {"dense": 2.5}, "xp": 1.6,
+		"attacks": [
+			{"type": "aoe_target", "trigger": 200.0, "windup": 0.9, "recover": 0.6, "cd": 4.0, "radius": 40.0, "dmg": 0.8, "effect": {"root": 1.5}, "color": [0.4, 0.9, 0.3]},
+			{"type": "bite", "trigger": 50.0, "windup": 0.45, "recover": 0.5, "reach": 64.0, "cone": 70.0, "effect": {"poison": 3.0}},
+		],
+		"drops": [["jungle_vine", 2, 4, 1.0], ["frog_venom", 1, 1, 0.2]]},
+	"headhunter": {"name": "Headhunter", "biome": "jungle", "lvl": [30, 40], "hp": 1.3, "dmg": 1.3, "speed": 115.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 260.0, "rarity": 2.5, "xp": 1.5,
+		"party": [["headhunter", 1, 2, 0], ["blowgunner", 1, 2, 0]],
+		"attacks": [
+			{"type": "lunge", "trigger": 110.0, "windup": 0.45, "recover": 0.6, "cd": 4.0, "speed": 380.0, "time": 0.25, "dmg": 1.2},
+			{"type": "bite", "trigger": 34.0, "windup": 0.35, "recover": 0.45, "reach": 52.0, "cone": 45.0},
+		],
+		"drops": [["coins", 8, 20, 0.85], ["jade", 1, 1, 0.25], ["greater_heal_potion", 1, 1, 0.1]]},
+	"blowgunner": {"name": "Blowgunner", "biome": "jungle", "lvl": [30, 40], "hp": 0.95, "dmg": 1.1, "speed": 108.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 280.0, "rarity": 0.0, "xp": 1.5,
+		"attacks": [{"type": "shoot", "trigger": 260.0, "windup": 0.6, "recover": 0.9, "style": "arrow", "speed": 380.0, "range": 320.0, "radius": 3.0, "dmg": 0.8,
+			"effect": {"poison": 4.0}}],
+		"traits": {"keep_away": 150.0}, "drops": [["coins", 6, 16, 0.85], ["frog_venom", 1, 1, 0.4], ["toucan_feather", 1, 2, 0.3]]},
+	"shadow_panther": {"name": "Shadow Panther", "biome": "jungle", "lvl": [32, 44], "night": true, "alert": 0.4, "hp": 1.6, "dmg": 1.55, "speed": 145.0, "radius": 9.0, "scale": 1.15,
+		"temper": "hostile", "aggro": 290.0, "rarity": 6.0, "xp": 1.9,
+		"attacks": [
+			{"type": "lunge", "trigger": 150.0, "windup": 0.35, "recover": 0.5, "cd": 3.0, "speed": 450.0, "time": 0.28, "dmg": 1.3},
+			{"type": "bite", "trigger": 30.0, "windup": 0.3, "recover": 0.4, "reach": 44.0, "cone": 55.0, "effect": {"bleed": 3.0}},
+		],
+		"traits": {"hit_run": 1.0, "teleport": 7.0}, "drops": [["panther_fang", 1, 2, 0.8], ["jaguar_pelt", 1, 1, 0.3]]},
+	"silverback": {"name": "Silverback", "biome": "jungle", "lvl": [40, 48], "hp": 4.5, "dmg": 1.9, "speed": 110.0, "radius": 13.0, "scale": 1.7,
+		"temper": "hostile", "aggro": 280.0, "rarity": 1.0, "xp": 6.0,
+		"attacks": [
+			{"type": "leap", "trigger": 220.0, "windup": 0.8, "recover": 0.8, "cd": 6.0, "radius": 66.0, "time": 0.45, "dmg": 1.6, "effect": {"stun": 0.8}},
+			{"type": "slam", "trigger": 44.0, "windup": 0.7, "recover": 0.9, "cd": 3.0, "radius": 66.0, "dmg": 1.4},
+			{"type": "bite", "trigger": 34.0, "windup": 0.4, "recover": 0.5, "reach": 52.0, "cone": 60.0},
+		],
+		"traits": {"enrage": 0.4}, "drops": [["silverback_pelt", 1, 2, 1.0], ["gorilla_fur", 1, 2, 0.6], ["raw_meat", 2, 4, 1.0]]},
+	"temple_golem": {"name": "Temple Golem", "biome": "jungle", "lvl": [46, 50], "hp": 7.5, "dmg": 2.3, "speed": 75.0, "radius": 16.0, "scale": 2.2,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.25, "xp": 11.0,
+		"attacks": [
+			{"type": "charge", "trigger": 220.0, "windup": 1.0, "recover": 1.0, "cd": 6.0, "speed": 340.0, "time": 0.7, "stun": 1.5, "dmg": 1.7},
+			{"type": "aoe_target", "trigger": 340.0, "windup": 1.2, "recover": 0.8, "cd": 5.0, "radius": 70.0, "dmg": 1.6, "effect": {"root": 1.5}, "color": [0.4, 0.9, 0.5]},
+			{"type": "slam", "trigger": 52.0, "windup": 0.9, "recover": 1.0, "radius": 76.0, "dmg": 1.5},
+		],
+		"traits": {"armored": 0.3}, "drops": [["golem_core", 1, 1, 0.5], ["jade_blade", 1, 1, 0.2], ["jade", 2, 4, 1.0], ["gem", 1, 3, 1.0]]},
 	# ============================================================ DUNGEON creatures (rarity 0: only spawned by dungeons)
 	# extra attack types:  summon (kinds, count, max)  spray (count, spread, projectile)  leap (radius, time)
 	#                      explode (radius: dies)  cloud (radius, time, dps; at "self" or the target)
@@ -541,7 +625,7 @@ const CAMP_PARTIES := {
 
 
 # biomes that have their own creatures: there, only those spawn (others use the forest roster, levelled up)
-const BIOME_ROSTERS := {Defs.B_SNOW: "snow", Defs.B_DESERT: "desert"}
+const BIOME_ROSTERS := {Defs.B_SNOW: "snow", Defs.B_DESERT: "desert", Defs.B_JUNGLE: "jungle"}
 
 
 static func get_def(kind: String) -> Dictionary:

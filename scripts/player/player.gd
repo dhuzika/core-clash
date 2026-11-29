@@ -176,10 +176,24 @@ func _ready() -> void:
 
 
 # ================================================================ class / skill state
-func become_class(cls: String) -> void:
+# the starting (apprentice) weapon of every weapon class: chosen on the class screen
+const APPRENTICE := {"sword": "apprentice_sword", "spear": "apprentice_spear", "club": "apprentice_club", "axe": "apprentice_axe",
+	"dagger": "apprentice_dagger", "shield": "apprentice_shield", "shortbow": "apprentice_shortbow", "longbow": "apprentice_longbow",
+	"crossbow": "apprentice_crossbow", "sling": "apprentice_sling", "knife": "apprentice_knife", "quiver": "apprentice_quiver",
+	"staff": "apprentice_staff", "wand": "apprentice_wand", "scepter": "apprentice_scepter", "ritual": "apprentice_ritual_dagger",
+	"runes": "apprentice_runes", "tome": "apprentice_tome"}
+const DEFAULT_START := {"knight": "sword", "archer": "shortbow", "mage": "wand"}
+const DEFAULT_OFFHAND := {"archer": "apprentice_quiver", "mage": "apprentice_tome"}
+const OFFHAND_CLASSES := ["shield", "quiver", "tome"]
+
+
+func become_class(cls: String, start := "") -> void:
 	## Switch the character class (chosen on the class screen). Resets skills and orders.
-	if cls == char_class:
+	## `start` = the weapon class you start with (its apprentice weapon is equipped, its skill goes on Q).
+	if cls == char_class and start == "":
 		return
+	if start == "" or not start in Skills.classes_for(cls):
+		start = DEFAULT_START.get(cls, "sword")
 	char_class = cls
 	orders = {}
 	for o in Orders.for_class(cls):
@@ -194,28 +208,42 @@ func become_class(cls: String) -> void:
 		kit.dismount()
 		kit.queue_free()
 		kit = null
+	var defaults: Array = ["cleave", "block", "thrust"]
 	if cls == "archer":
-		loadout = ["quickdraw", "fire_arrow", "slash", ""] as Array[String]
-		inventory.slots[SLOT_WEAPON] = {"id": "wooden_shortbow", "count": 1}
-		inventory.slots[SLOT_OFFHAND] = {"id": "leather_quiver", "count": 1}
-		inventory.add("hunting_knife", 1)
+		defaults = ["quickdraw", "fire_arrow", "slash"]
 		inventory.add("fire_arrows", 5)
 		sprite.texture = load("res://assets/creatures/archer.png")
 		kit = ArcherKit.new()
 		add_child(kit)
 	elif cls == "mage":
-		loadout = ["magic_missiles", "mana_shield", "arcane_burst", ""] as Array[String]
-		inventory.slots[SLOT_WEAPON] = {"id": "apprentice_wand", "count": 1}
-		inventory.slots[SLOT_OFFHAND] = {"id": "worn_tome", "count": 1}
-		inventory.add("apprentice_staff", 1)
+		defaults = ["magic_missiles", "mana_shield", "arcane_burst"]
 		sprite.texture = load("res://assets/creatures/mage.png")
 		kit = MageKit.new()
 		add_child(kit)
 	else:
-		loadout = ["cleave", "block", "thrust", ""] as Array[String]
-		inventory.slots[SLOT_WEAPON] = {"id": "wooden_sword", "count": 1}
-		inventory.slots[SLOT_OFFHAND] = null
 		sprite.texture = load("res://assets/creatures/player.png")
+	# starting gear: the class's usual weapon (+ quiver / tome), with your chosen apprentice weapon equipped
+	var main_id: String = APPRENTICE[DEFAULT_START.get(cls, "sword")]
+	var off_id: String = DEFAULT_OFFHAND.get(cls, "")
+	var chosen: String = APPRENTICE[start]
+	if start in OFFHAND_CLASSES:
+		off_id = chosen
+	else:
+		if chosen != main_id:
+			inventory.add(main_id, 1)   # keep the usual one in the backpack too
+		main_id = chosen
+		if Items.get_def(chosen).get("two_handed", false) and off_id != "":
+			inventory.add(off_id, 1)   # two hands: the quiver / tome waits in the backpack
+			off_id = ""
+	inventory.slots[SLOT_WEAPON] = {"id": main_id, "count": 1}
+	inventory.slots[SLOT_OFFHAND] = {"id": off_id, "count": 1} if off_id != "" else null
+	var q: String = Skills.STARTERS[start]
+	var lo: Array[String] = [q]
+	for d in defaults:
+		if d != q and lo.size() < 3:
+			lo.append(d)
+	lo.append("")
+	loadout = lo
 	cooldowns = [0.0, 0.0, 0.0, 0.0]
 	_ult_cd = 0.0
 	_sync_companions()

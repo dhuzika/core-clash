@@ -3540,6 +3540,8 @@ def main():
         items[name] = fit32(obj_imgs[name])
     for name in ("wood_wall", "stone_wall", "door", "workbench", "furnace", "anvil", "campfire", "torch"):
         items[name] = fit32(obj_imgs[name])
+    for app, base in [("apprentice_sword", "wooden_sword"), ("apprentice_spear", "copper_spear"), ("apprentice_club", "bone_club"), ("apprentice_axe", "copper_axe"), ("apprentice_dagger", "copper_dagger"), ("apprentice_shield", "wooden_shield"), ("apprentice_shortbow", "wooden_shortbow"), ("apprentice_longbow", "longbow"), ("apprentice_crossbow", "bone_crossbow"), ("apprentice_sling", "sling"), ("apprentice_knife", "hunting_knife"), ("apprentice_quiver", "leather_quiver"), ("apprentice_scepter", "copper_scepter"), ("apprentice_ritual_dagger", "bone_ritual_dagger"), ("apprentice_runes", "carved_runes"), ("apprentice_tome", "worn_tome")]:
+        items[app] = tint_icon(items[base], 1.18)   # starting weapons: a lighter copy of the basic one
     for name, img in items.items():
         img.save(os.path.join(ITEMS, name + ".png"))
 

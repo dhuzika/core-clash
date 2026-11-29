@@ -68,7 +68,7 @@ godot --path . -- --seed=3 --goto=jungle      # start inside a biome (forest bea
 
 ## Knight (scripts/player/skills.gd, knight_tree.gd, ui/skills_panel.gd)
 
-- Pick a class at the start: Knight, Archer or Mage.
+- Pick a class at the start: Knight, Archer or Mage, then your starting weapon: every weapon type has an apprentice version (its first skill goes on Q), so you can level the weapon you want from the start.
 - **6 weapon classes**: Sword, Spear, Club, Axe, Dagger & Claws, Shield (off-hand; two-handed weapons can't
   use one). Each: 1 starter active + 4 more actives + 4 passives, unlocked by that class's weapon level
   (fight with it to level it, max 10, 1 point per level). Skills only work while holding that class.
@@ -123,7 +123,7 @@ Orders (75 pts, passive every 5, ultimate on R at 25/50/75), code in scripts/pla
 
 ## Mage
 
-Pick it on the class screen. Starts with a wand + tome (off-hand) and a staff (two hands) in the bag.
+Pick it on the class screen, then a starting weapon (classic: wand + tome).
 Weapon trees (Q/W/E, need that weapon): Staff (big area spells), Wand (fast bolts, Blink), Scepter (melee battlemage),
 Ritual Dagger (blood magic: pay health for power), Rune Stones (thrown runes, hidden rune traps), Tome (off-hand:
 shields, healing, binds). Code in scripts/player/mage_kit.gd (shared hooks in class_kit.gd).

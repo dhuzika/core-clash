@@ -1835,6 +1835,23 @@ func _archer_checks(w: World, p: Player) -> void:
 		Game.hud.recipe_state(_recipe("wooden_sword")) != 3 and Game.hud.recipe_state(_recipe("wooden_shield")) != 3
 		and Game.hud.recipe_state(_recipe("wooden_shortbow")) == 3 and Game.hud.recipe_state(_recipe("fire_arrows")) == 3
 		and Game.hud.recipe_state(_recipe("apprentice_wand")) == 3 and Game.hud.recipe_state(_recipe("worn_tome")) == 3)
+	# choose your starting (apprentice) weapon on the class screen
+	var no_app := []
+	for c in Skills.ALL_CLASSES:
+		if not Player.APPRENTICE.has(c) or Items.get_def(Player.APPRENTICE[c]).is_empty() or not ResourceLoader.exists("res://assets/items/%s.png" % Player.APPRENTICE[c]):
+			no_app.append(c)
+	_check("every weapon class has an apprentice weapon", no_app.is_empty(), str(no_app))
+	p.become_class("mage", "runes")
+	_check("start as a mage with rune stones: equipped, tome kept, Explosive Rune on Q, wand in the bag",
+		p.inventory.slots[Player.SLOT_WEAPON].id == "apprentice_runes" and p.inventory.slots[Player.SLOT_OFFHAND].id == "apprentice_tome"
+		and p.loadout[0] == "explosive_rune" and p.inventory.count_of("apprentice_wand") >= 1, str(p.loadout))
+	p.become_class("archer", "quiver")
+	_check("start as an archer with the quiver: bow + quiver, Fire Arrow on Q",
+		p.inventory.slots[Player.SLOT_WEAPON].id == "apprentice_shortbow" and p.inventory.slots[Player.SLOT_OFFHAND].id == "apprentice_quiver" and p.loadout[0] == "fire_arrow")
+	p.become_class("knight", "spear")
+	_check("start as a knight with a spear: two-handed, Thrust on Q, no duplicate skills",
+		p.inventory.slots[Player.SLOT_WEAPON].id == "apprentice_spear" and p.inventory.slots[Player.SLOT_OFFHAND] == null and p.loadout[0] == "thrust"
+		and p.loadout.count("thrust") == 1, str(p.loadout))
 	p.become_class("archer")
 	await _wait(2)
 	_check("archer crafting: bows / arrows shown, swords hidden, gathering axe for everyone",
@@ -2083,7 +2100,7 @@ func _mage_checks(w: World, p: Player) -> void:
 		and Game.hud.recipe_state(_recipe("wooden_shortbow")) == 3)
 	_check("mage: class switch (orders, starters, wand + tome, kit)", p.char_class == "mage" and p.orders.has("necromancer") and p.orders.has("elemental")
 		and p.orders.has("chronomancer") and p.skills_owned.has("magic_missiles") and p.weapon_class() == "wand" and p.has_tome() and p.kit is MageKit
-		and p.inventory.count_of("apprentice_staff") == 1 and not p.skills_owned.has("cleave"))
+		and not p.skills_owned.has("cleave"))
 	_check("mage: 6 weapon trees with 9 skills each", Skills.MAGE_CLASSES.all(func(c): return Skills.of_class(c).size() == 9))
 	_check("mage: every mage skill has an icon", Skills.DEFS.keys().filter(func(id): return Skills.DEFS[id].class in Skills.MAGE_CLASSES).all(func(id): return SkillsPanel.skill_icon(id) != null))
 	_check("mage: every mage weapon can be crafted", ["bone_wand", "fairy_wand", "unicorn_wand", "oak_staff", "heartwood_staff", "crystal_staff", "copper_scepter", "iron_scepter",
@@ -2100,10 +2117,13 @@ func _mage_checks(w: World, p: Player) -> void:
 	_check("mage wand shoots magic bolts from range", e.hp < h0 and p.global_position.distance_to(e.global_position) > 100.0)
 	p.target = null
 	# equipping: the staff needs both hands, tomes go in the off-hand
+	if p.inventory.count_of("apprentice_staff") == 0:
+		p.inventory.add("apprentice_staff", 1)
+	var tomes0 := p.inventory.count_of("apprentice_tome")
 	p.use_slot(_slot_of("apprentice_staff"))
-	_check("the staff takes both hands (tome put away)", p.weapon_class() == "staff" and not p.has_tome() and p.inventory.count_of("worn_tome") == 1)
+	_check("the staff takes both hands (tome put away)", p.weapon_class() == "staff" and not p.has_tome() and p.inventory.count_of("apprentice_tome") == tomes0 + 1)
 	p.use_slot(_slot_of("apprentice_wand"))
-	p.use_slot(_slot_of("worn_tome"))
+	p.use_slot(_slot_of("apprentice_tome"))
 	_check("right click a tome: goes in the off-hand", p.has_tome() and p.weapon_class() == "wand")
 	p.inventory.add("hunters_quiver", 1)
 	p.inventory.slots[Player.SLOT_OFFHAND] = null
@@ -2134,7 +2154,7 @@ func _mage_checks(w: World, p: Player) -> void:
 		if d.kind == "teleport":
 			aim = p.global_position + Vector2(0, 120)
 		var ok := p.cast(0, aim)
-		await _wait(80 if d.kind in ["rain", "stance"] else 40)
+		await _wait((80 + int(float(d.get("time", 0.0)) * 60.0)) if d.kind in ["rain", "stance"] else 40)   # multi-drop rains (Rune Storm) take their whole duration
 		match d.kind:
 			"barrier":
 				ok = ok and (p.barrier > 0.0 or d.has("heal"))

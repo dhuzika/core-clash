@@ -139,7 +139,7 @@ func _apply_self(p: Player, e: Array) -> void:
 	p.sprite.frame = e[3]
 	p.sprite.offset.y = e[5]
 	p.sprite.modulate = e[6]
-	if p.kit != null:
+	if p.kit is ArcherKit:
 		p.kit._horse.visible = e[14] != ""
 		if e[14] != "":
 			if p.kit._horse.texture == null or not p.kit._horse.texture.resource_path.ends_with(String(e[14]) + ".png"):

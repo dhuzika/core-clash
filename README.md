@@ -67,7 +67,7 @@ godot --path . -- --seed=3 --goto=jungle      # start inside a biome (forest bea
 
 ## Knight (scripts/player/skills.gd, knight_tree.gd, ui/skills_panel.gd)
 
-- Pick a class at the start (Knight now; Mage / Archer coming).
+- Pick a class at the start: Knight, Archer or Mage.
 - **6 weapon classes**: Sword, Spear, Club, Axe, Dagger & Claws, Shield (off-hand; two-handed weapons can't
   use one). Each: 1 starter active + 4 more actives + 4 passives, unlocked by that class's weapon level
   (fight with it to level it, max 10, 1 point per level). Skills only work while holding that class.
@@ -118,6 +118,18 @@ Orders (75 pts, passive every 5, ultimate on R at 25/50/75), code in scripts/pla
   / Dragon Rider (fireballs + extreme speed, 10s)
 - Trickster (traps + poison): venom stacks, trap upgrades, decoys, Trick Chest. R: Puppet Show / Mirage Snare (hunts the
   nearest enemy, blinds 20s, bosses 8s) / Phantom Titan (15s)
+
+## Mage
+
+Pick it on the class screen. Starts with a wand + tome (off-hand) and a staff (two hands) in the bag.
+Weapon trees (Q/W/E, need that weapon): Staff (big area spells), Wand (fast bolts, Blink), Scepter (melee battlemage),
+Ritual Dagger (blood magic: pay health for power), Rune Stones (thrown runes, hidden rune traps), Tome (off-hand:
+shields, healing, binds). Code in scripts/player/mage_kit.gd (shared hooks in class_kit.gd).
+- Necromancer: R is PASSIVE — monsters you kill (any monster) rise as your undead: up to 3 at 25 pts, 6 at 50, 20 at 75.
+  Souls, curses, corpse explosions, Unholy Bond.
+- Elemental Mage: passives every 5; at 25 pts choose FIRE / WATER / AIR forever (Tab). R by element:
+  Fire: Fireball / Meteor / Phoenix Form · Water: Tidal Wave / Maelstrom / Deluge · Air: Wind Blades / Thunderstorm / Eye of the Hurricane
+- Chronomancer: haste, echoes, cooldown tricks. R: Rewind (12s cooldown) / Time Bubble / Time Stop (4s, everything but you)
 
 ## Defenses (early game)
 

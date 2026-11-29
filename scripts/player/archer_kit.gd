@@ -1,12 +1,10 @@
 class_name ArcherKit
-extends Node2D
+extends ClassKit
 ## Everything only the Archer has, kept out of player.gd:
 ##   the horse (Outrider), Tailwind (Sylph), venom stacks and trap tricks (Trickster)
 ##   and all nine archer ultimates. Player calls in through small hooks.
 
-var p: Player
 # horse
-var mounted := false
 var horse_hp := 0.0
 var horse_respawn := 0.0
 var horse_look := "horse"      # horse / nightmare_horse / dragon

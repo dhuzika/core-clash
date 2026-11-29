@@ -3140,6 +3140,78 @@ def archer_sheets():
     return sheets
 
 
+# ================================================================= mage
+def mage_sheets():
+    F = hexc
+    return {
+        "mage": humanoid2({"skin": F("f1c27d"), "hair": F("8a8a9a"), "shirt": F("3a4a9a"), "pants": F("2e3a7a"), "boots": F("2a2a3a")},
+                          hat=F("34428a"), weapon="staff", orb=F("80a0ff")),
+        "mage_necromancer": humanoid2({"skin": F("c8d0c0"), "hair": F("1a1a1a"), "shirt": F("2a2a30"), "pants": F("1e1e24"), "boots": F("141418")},
+                                      hood=F("1a1a20"), glow_eyes=F("60ff80"), weapon="staff", orb=F("50ff70")),
+        "mage_elemental": humanoid2({"skin": F("f1c27d"), "hair": F("c04020"), "shirt": F("a83a20"), "pants": F("6a2a1a"), "boots": F("3a1a10")},
+                                    pauldrons=F("e08030"), eyes=F("ffb040"), weapon="staff", orb=F("ff8030")),
+        "mage_chronomancer": humanoid2({"skin": F("f1c27d"), "hair": F("e8e0c0"), "shirt": F("2a5a6a"), "pants": F("1e4450"), "boots": F("1a2a30")},
+                                       hat=F("c8a040"), starry=True, eyes=F("ffe080"), weapon="staff", orb=F("ffd860")),
+    }
+
+
+def mage_icons():
+    F = hexc
+    def wand(col, tip):
+        img = new(16)
+        for t in range(11):
+            put(img, 3 + t, 13 - t, col); put(img, 4 + t, 13 - t, mul(col, 0.75))
+        blob(img, 13, 2, 1.8, 1.8, tip, light=0.5)
+        return x2(img)
+    def staff(col, orb):
+        img = new(16)
+        for t in range(13):
+            put(img, 2 + t, 15 - t, col); put(img, 3 + t, 15 - t, mul(col, 0.7))
+        blob(img, 13, 2.5, 2.6, 2.6, orb, light=0.5)
+        return x2(img)
+    def scepter(col, gem):
+        img = new(16)
+        rect(img, 7, 6, 8, 15, col)
+        blob(img, 7.5, 4, 3.2, 3.2, col, light=0.5)
+        blob(img, 7.5, 4, 1.5, 1.5, gem, light=0.6)
+        rect(img, 5, 7, 10, 7, mul(col, 0.8))
+        return x2(img)
+    def rdagger(blade, hilt):
+        img = new(16)
+        for t in range(9):
+            put(img, 4 + t, 11 - t, blade); put(img, 5 + t, 11 - t, mul(blade, 0.75))
+        rect(img, 2, 11, 5, 12, hilt); rect(img, 1, 13, 3, 14, hilt)
+        put(img, 12, 2, F("ff3040"))
+        return x2(img)
+    def runes(col, glow):
+        img = new(16)
+        for (cx, cy) in ((5, 6), (11, 7), (8, 12)):
+            blob(img, cx, cy, 3, 2.6, col, light=0.4)
+            put(img, cx, cy, glow); put(img, cx, cy - 1, glow); put(img, cx + 1, cy, glow)
+        return x2(img)
+    def tome(cover, trim):
+        img = new(16)
+        rect(img, 3, 2, 12, 14, cover); rect(img, 3, 2, 4, 14, mul(cover, 0.7))
+        rect(img, 5, 3, 12, 3, trim); rect(img, 5, 13, 12, 13, trim)
+        blob(img, 8.5, 8, 2, 2, trim, light=0.5)
+        rect(img, 12, 3, 12, 13, F("e8dcb8"))
+        return x2(img)
+    return {
+        "apprentice_wand": wand(F("a87444"), F("c090ff")), "bone_wand": wand(F("ece4d2"), F("a0ff90")),
+        "fairy_wand": wand(F("d0a0e0"), F("ffa0f0")), "unicorn_wand": wand(F("f8f8ff"), F("a0e0ff")),
+        "apprentice_staff": staff(F("8a5a30"), F("80a0ff")), "oak_staff": staff(F("6a4422"), F("90b0ff")),
+        "heartwood_staff": staff(F("5a7a3a"), F("80ff80")), "crystal_staff": staff(F("c8c8d8"), F("b0e8ff")),
+        "copper_scepter": scepter(F("d27d46"), F("80a0ff")), "iron_scepter": scepter(F("b8b8c4"), F("ff6060")),
+        "gold_scepter": scepter(F("e8c040"), F("60ffe0")),
+        "bone_ritual_dagger": rdagger(F("ece4d2"), F("5a3a2a")), "venom_ritual_dagger": rdagger(F("a060d0"), F("3a2a3a")),
+        "blood_ritual_dagger": rdagger(F("c02030"), F("2a1a1a")),
+        "carved_runes": runes(F("8a8a90"), F("70e8f0")), "glowing_runes": runes(F("7a8a80"), F("90ffb0")),
+        "ancient_runes": runes(F("9a8a60"), F("ffe070")),
+        "worn_tome": tome(F("6a4a2a"), F("c8a060")), "spell_tome": tome(F("3a4a9a"), F("e0c060")),
+        "necronomicon": tome(F("2a2a2a"), F("70ff80")), "tome_of_ages": tome(F("2a5a6a"), F("ffd860")),
+    }
+
+
 def siege_bomb():
     img = i_bomb()
     rect(img, 4, 6, 11, 7, hexc("8a6a3a")); rect(img, 4, 10, 11, 11, hexc("8a6a3a"))
@@ -3287,6 +3359,7 @@ def main():
     sheets.update(bestiary())
     sheets.update(dungeon_bestiary())
     sheets.update(archer_sheets())
+    sheets.update(mage_sheets())
     for name, img in sheets.items():
         img.save(os.path.join(CREATURES, name + ".png"))
 
@@ -3373,16 +3446,33 @@ def main():
         "slash": ("knife", "arc"), "kick_back": ("knife", "dash"), "gut": ("knife", "arc"), "hamstring": ("knife", "arc"), "flip_strike": ("knife", "blink"),
         "fire_arrow": ("quiver", "around"), "poison_arrow": ("quiver", "throw"), "frost_arrow": ("quiver", "around"), "net_arrow": ("quiver", "stance"), "tracer_arrow": ("quiver", "line"),
     })
+    SK.update({"staff": hexc("8ca6ff"), "wand": hexc("d999ff"), "scepter": hexc("ffd973"),
+               "ritual": hexc("d94066"), "runes": hexc("73e6f2"), "tome": hexc("99ffa6")})
+    skills.update({
+        "arcane_burst": ("staff", "around"), "force_wave": ("staff", "arc"), "frost_nova": ("staff", "around"), "arcane_orb": ("staff", "throw"), "arcane_comet": ("staff", "launch"),
+        "magic_missiles": ("wand", "multi"), "chain_spark": ("wand", "throw"), "blink": ("wand", "blink"), "disintegrate": ("wand", "line"), "spellstorm": ("wand", "stance"),
+        "arcane_slash": ("scepter", "arc"), "power_strike": ("scepter", "arc"), "spell_shield": ("scepter", "stance"), "blink_strike": ("scepter", "blink"), "arcane_shockwave": ("scepter", "around"),
+        "siphon": ("ritual", "arc"), "hex": ("ritual", "throw"), "blood_pact": ("ritual", "stance"), "soul_rend": ("ritual", "arc"), "sacrifice": ("ritual", "around"),
+        "explosive_rune": ("runes", "around"), "frost_rune": ("runes", "around"), "rune_trap": ("runes", "stance"), "rune_ward": ("runes", "stance"), "rune_storm": ("runes", "multi"),
+        "mana_shield": ("tome", "stance"), "mend": ("tome", "passive"), "bind": ("tome", "throw"), "arcane_surge": ("tome", "stance"), "mass_bind": ("tome", "around"),
+    })
     for cls in SK:
         skills["passive_" + cls] = (cls, "passive")
     OC = {"bastion": hexc("8cb8ff"), "blood": hexc("ff4d59"), "constellation": hexc("b3bfff"),
-          "sylph": hexc("8cf2bf"), "outrider": hexc("f2b366"), "trickster": hexc("b373f2")}
+          "sylph": hexc("8cf2bf"), "outrider": hexc("f2b366"), "trickster": hexc("b373f2"),
+          "necromancer": hexc("8ce68c"), "fire": hexc("ff8033"), "water": hexc("59a6ff"), "air": hexc("bfffe6"), "chronomancer": hexc("ffd966")}
     ults = {"rampart": ("bastion", "stance"), "retribution": ("bastion", "around"), "citadel": ("bastion", "stance"),
             "bloodletting": ("blood", "multi"), "exsanguinate": ("blood", "around"), "crimson_avatar": ("blood", "passive"),
             "call_the_hunt": ("constellation", "throw"), "starbound_blade": ("constellation", "arc"), "supernova": ("constellation", "passive"),
             "cyclone": ("sylph", "around"), "fairy_court": ("sylph", "stance"), "wrath_sky_god": ("sylph", "passive"),
             "trample": ("outrider", "dash"), "nightmare_steed": ("outrider", "blink"), "dragon_rider": ("outrider", "passive"),
-            "puppet_show": ("trickster", "multi"), "mirage_snare": ("trickster", "throw"), "phantom_titan": ("trickster", "passive")}
+            "puppet_show": ("trickster", "multi"), "mirage_snare": ("trickster", "throw"), "phantom_titan": ("trickster", "passive"),
+            "raise_dead": ("necromancer", "multi"), "lord_of_bones": ("necromancer", "around"), "army_of_the_dead": ("necromancer", "passive"),
+            "element_1": ("fire", "passive"), "element_2": ("water", "passive"), "element_3": ("air", "passive"),
+            "fireball": ("fire", "throw"), "meteor": ("fire", "launch"), "phoenix_form": ("fire", "passive"),
+            "tidal_wave": ("water", "line"), "maelstrom": ("water", "around"), "deluge": ("water", "passive"),
+            "wind_blades": ("air", "multi"), "thunderstorm": ("air", "around"), "hurricane": ("air", "passive"),
+            "rewind": ("chronomancer", "blink"), "time_bubble": ("chronomancer", "around"), "time_stop": ("chronomancer", "passive")}
     for uid, (o, glyph) in ults.items():
         img = skill_icon(OC[o], glyph)
         for i in range(32):  # golden frame marks an ultimate
@@ -3431,6 +3521,7 @@ def main():
     })
     items.update(dungeon_icons(obj_imgs))
     items.update(archer_icons(obj_imgs))
+    items.update(mage_icons())
     items["core"] = fit32(obj_imgs["core"])
     for name in ("arrow_tower", "ballista", "stone_thrower", "flame_brazier", "tar_pit", "watch_bell", "palisade"):
         items[name] = fit32(obj_imgs[name])

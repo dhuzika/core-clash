@@ -120,6 +120,7 @@ func _player_tab() -> void:
 	var cr := _row()
 	_btn(cr, "Play as Knight", func(): p.become_class("knight"); refresh())
 	_btn(cr, "Play as Archer", func(): p.become_class("archer"); refresh())
+	_btn(cr, "Play as Mage", func(): p.become_class("mage"); refresh())
 	_head("%s Orders  (sets points directly, ignores the main-order rule)" % p.class_title())
 	for o in p.orders:
 		var r := _row()
@@ -130,6 +131,9 @@ func _player_tab() -> void:
 		r.add_child(l)
 		for n in [0, 5, 10, 20, 25, 50, 75]:
 			_btn(r, str(n), func(): set_order(o, n); refresh())
+		if o == "elemental":
+			for el in Orders.ELEMENTS:
+				_btn(r, Orders.ELEMENT_NAMES[el], func(): p.element = el; p._ult_cd = 0.0; Game.message("Element set to %s." % Orders.ELEMENT_NAMES[el], Orders.ELEMENT_COLORS[el]); refresh())
 	_head("Weapons + skills")
 	var r4 := _row()
 	_btn(r4, "Max all weapon levels", func():

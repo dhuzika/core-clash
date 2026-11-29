@@ -26,6 +26,7 @@ const KINDS := {
 }
 
 var kind := "hunter"
+var custom_def: Dictionary = {}   # undead: built from the monster that was raised
 var life := 20.0
 var permanent := false
 var owner_player: Player = null   # who summoned us (defaults to the local player)
@@ -42,12 +43,15 @@ var _casting := 0.0           # wind-up of a special (stands still)
 
 
 func _ready() -> void:
-	_def = KINDS[kind]
+	_def = custom_def if not custom_def.is_empty() else KINDS[kind]
 	var p := _owner()
 	team = p.team
 	display_name = _def.name
 	taunt = _def.get("taunt", false)
-	max_hp = roundf(p.max_hp * float(_def.hp) * (1.0 + p.order_minor("summon_hp")) * (2.0 if p.has_milestone("zodiac") else 1.0))
+	if _def.has("hp_abs"):
+		max_hp = roundf(float(_def.hp_abs) * (1.0 + p.order_minor("summon_hp")) * (2.0 if p.has_milestone("undying_horde") else 1.0))
+	else:
+		max_hp = roundf(p.max_hp * float(_def.hp) * (1.0 + p.order_minor("summon_hp")) * (2.0 if p.has_milestone("zodiac") else 1.0))
 	hp = max_hp
 	speed = float(_def.speed)
 	tint = Color(0.65, 0.8, 1.9)
@@ -56,20 +60,24 @@ func _ready() -> void:
 	var sheet: String = _def.sheet
 	if sheet == "":   # decoys look like you
 		sheet = p.sprite.texture.resource_path.get_file().get_basename()
-	radius = 24.0 if kind == "titan" else 9.0
+	radius = 24.0 if kind == "titan" else float(_def.get("radius", 9.0))
 	_setup_body("res://assets/creatures/%s.png" % sheet, 16, float(_def.scale))
 	add_to_group("allies")
 	var l := PointLight2D.new()
 	l.texture = Game.light_texture()
 	l.texture_scale = 0.45
-	l.color = Color(0.6, 0.75, 1.0)
+	l.color = Color(0.5, 1.0, 0.6) if _def.get("undead", false) else Color(0.6, 0.75, 1.0)
 	l.energy = 0.7
 	add_child(l)
 	Effect.burst(global_position, Color(0.7, 0.8, 1.0), 24.0)
+	if _def.get("undead", false):
+		add_to_group("undead_minions")
 
 
 func damage() -> float:
 	var p := _owner()
+	if _def.has("dmg_abs"):   # undead hit like the monster they were
+		return float(_def.dmg_abs) * (1.0 + p.order_minor("summon_dmg")) * (1.3 if p.has_milestone("dark_pact") else 1.0)
 	var d := p.attack_damage() * float(_def.dmg) * (1.0 + p.order_minor("summon_dmg"))
 	if p.has_milestone("celestial_guidance"):
 		d *= 1.3
@@ -103,6 +111,13 @@ func _after_physics(delta: float) -> void:
 		return
 	if _def.get("sapper", false) and _sapper_tick(p, delta):
 		return
+	if _def.get("undead", false):
+		if p.has_milestone("undying_horde") and hp < max_hp:
+			hp = minf(max_hp, hp + max_hp * 0.02 * delta)
+		if global_position.distance_to(p.global_position) > 600.0:   # left behind: catch up
+			global_position = p.global_position + Vector2.from_angle(randf() * TAU) * 40.0
+			stop()
+			Effect.burst(global_position, Color(0.4, 1.0, 0.5), 16.0)
 	if _def.get("heal", false) and p._since_combat > 4.0:
 		p.heal_quiet(p.max_hp * 0.015 * delta)
 	if _think <= 0.0:
@@ -148,6 +163,10 @@ func _after_physics(delta: float) -> void:
 					pr.hit_radius = 5.0
 					if _def.get("heal", false) and p.has_milestone("will_o_wisp"):
 						pr.effect = {"blind": 2.0}
+					if _def.get("undead", false):
+						pr.color = Color(0.5, 1.0, 0.6)
+						if p.has_milestone("grave_chill"):
+							pr.effect = {"slow": 1.0}
 					Game.world.overlay.add_child(pr)
 		else:
 			if in_reach(_foe, 20.0):
@@ -164,6 +183,8 @@ func _after_physics(delta: float) -> void:
 					_cd = 1.0
 					_foe.take_damage(damage(), self)
 					Effect.burst(_foe.global_position + Vector2(0, -8), Color(0.7, 0.85, 1.0), 10.0)
+					if _def.get("undead", false) and p.has_milestone("grave_chill") and is_instance_valid(_foe) and not _foe.dead:
+						_foe.add_status("slow", 1.0)
 					if kind == "serpent" and is_instance_valid(_foe) and not _foe.dead:
 						_foe.poison(damage() * 0.3, 4.0)
 						if randf() < (0.6 if p.has_milestone("gravity_well") else 0.3):
@@ -256,10 +277,10 @@ func _maul(at: Vector2) -> void:
 				e._last_attacker = self   # roar: it turns on the bear
 
 
-func _spit(foe: Creature) -> void:
+func _spit(foe) -> void:   # untyped: the target may be gone when the timer fires
 	if dead:
 		return
-	var aim := foe.global_position if is_instance_valid(foe) else global_position + facing * 100.0
+	var aim: Vector2 = foe.global_position if is_instance_valid(foe) else global_position + facing * 100.0
 	var dir := (aim - global_position).normalized()
 	var pr := Projectile.new()
 	pr.team = team

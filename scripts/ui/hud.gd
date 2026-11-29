@@ -359,6 +359,10 @@ func _process(delta: float) -> void:
 	_zone.text = "%s   ·   Danger level %d" % [bio.name, lvl]
 	_zone.modulate = Color(0.6, 1, 0.6) if lvl < 25 else (Color(1, 0.9, 0.4) if lvl < 50 else (Color(1, 0.6, 0.3) if lvl < 70 else Color(1, 0.35, 0.3)))
 	_stats.text = "Atk %d  Def %d\nDodge %d%% Spd %+d%%" % [int(p.attack_damage()), int(p.defense()), int(p.dodge_chance() * 100), int(p.speed_bonus() * 100)]
+	if p.kit is MageKit:
+		var mk := p.kit as MageKit
+		if mk.undead_cap() > 0 or p.has_milestone("soul_harvest"):
+			_stats.text += "\nSouls %d  Undead %d/%d" % [mk.souls, mk.undead_alive(), mk.undead_cap()]
 	var bb: Dictionary = Game.dungeons.boss_bar() if Game.dungeons else {}
 	_boss_box.visible = not bb.is_empty()
 	if not bb.is_empty():
@@ -509,7 +513,8 @@ func _accepts(slot: int, id: String) -> bool:
 		return Items.get_def(id).has("ammo")
 	if slot == Player.SLOT_OFFHAND:
 		var p := Game.player
-		return Items.get_def(id).has("shield") and not p.weapon_def().get("two_handed", false)
+		var od := Items.get_def(id)
+		return (od.has("shield") or od.has("quiver") or od.has("tome")) and not p.weapon_def().get("two_handed", false)
 	if slot == Player.SLOT_WEAPON:
 		return Items.get_def(id).has("weapon") and not (Items.get_def(id).get("two_handed", false) and Game.player.inventory.slots[Player.SLOT_OFFHAND] != null)
 	return true
@@ -569,7 +574,7 @@ func recipe_state(r: Dictionary, who: Player = null) -> int:
 
 static func craft_category(id: String) -> String:
 	var d := Items.get_def(id)
-	if d.has("weapon") or d.has("tool") or d.has("gear") or d.get("charm", "") != "":
+	if d.has("weapon") or d.has("tool") or d.has("gear") or d.has("quiver") or d.has("tome") or d.get("charm", "") != "":
 		return "Weapons & Tools"
 	if d.has("armor") or d.has("shield") or d.has("boots") or d.has("ring") or d.has("amulet"):
 		return "Armor"
@@ -748,7 +753,12 @@ class AbilitySlot extends Control:
 					_icon = load(path)
 		if index == 3:
 			var u: Dictionary = p.current_ultimate()
-			tooltip_text = "No ultimate yet — reach 25 points in one of your sub-classes (Tab)." if u.is_empty() else "%s  [R]  ULTIMATE (%s)\n%s\nStamina %d   Cooldown %ss" % [u.name, Orders.ORDERS[u.order].name, u.desc, int(u.cost), str(u.cd)]
+			if u.is_empty():
+				tooltip_text = "No ultimate yet — reach 25 points in one of your sub-classes (Tab)."
+			elif u.get("passive", false) or u.get("choose", false):
+				tooltip_text = "%s  [R]  ULTIMATE (%s)\n%s" % [u.name, Orders.ORDERS[u.order].name, u.desc]
+			else:
+				tooltip_text = "%s  [R]  ULTIMATE (%s)\n%s\nStamina %d   Cooldown %ss" % [u.name, Orders.ORDERS[u.order].name, u.desc, int(u.cost), str(u.cd)]
 			queue_redraw()
 			return
 		var id: String = p.loadout[index]
@@ -769,12 +779,12 @@ class AbilitySlot extends Control:
 			var u: Dictionary = p.current_ultimate()
 			if not u.is_empty():
 				var tex: Texture2D = _icon
-				var ok: bool = p.mana >= float(u.cost) and not p.dead
+				var ok: bool = p.mana >= float(u.get("cost", 0)) and not p.dead
 				if tex:
 					draw_texture_rect(tex, r.grow(-4), false, Color.WHITE if ok else Color(0.35, 0.35, 0.45))
 				var cdu: float = p._ult_cd
 				if cdu > 0.0:
-					var ku: float = clampf(cdu / float(u.cd), 0.0, 1.0)
+					var ku: float = clampf(cdu / maxf(float(u.get("cd", 1.0)), 0.1), 0.0, 1.0)
 					draw_rect(Rect2(4, 4 + (size.y - 8) * (1.0 - ku), size.x - 8, (size.y - 8) * ku), Color(0, 0, 0, 0.65))
 					var tu := str(ceili(cdu))
 					draw_string_outline(f, Vector2(0, size.y / 2 + 7), tu, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, 5, Color.BLACK)

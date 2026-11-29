@@ -35,6 +35,8 @@ var _stuck_t := 0.0
 var _forced_vel := Vector2.ZERO
 var _forced_t := 0.0
 var _bar: Node2D
+var _ts_frame := 0
+var _ts_tinted := false
 
 
 func _setup_body(sheet: String, layer: int, scale_k: float = 1.0) -> void:
@@ -146,6 +148,24 @@ func force_move(vel: Vector2, duration: float) -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
+	# time magic: frozen = stopped completely, timeslow = only every 8th frame runs (almost frozen)
+	if has_status("frozen") or has_status("timeslow"):
+		_ts_frame += 1
+		if has_status("frozen") or _ts_frame % 8 != 0:
+			for n in ["frozen", "timeslow"]:
+				if status.has(n):
+					status[n] -= delta
+					if status[n] <= 0.0:
+						status.erase(n)
+			velocity = Vector2.ZERO
+			if sprite:
+				sprite.modulate = Color(0.75, 0.8, 1.15) if has_status("frozen") else Color(1.1, 1.0, 0.75)
+				_ts_tinted = true
+			return
+	if _ts_tinted:
+		_ts_tinted = false
+		if sprite:
+			sprite.modulate = tint
 	for n in status.keys():
 		status[n] -= delta
 		if status[n] <= 0.0:

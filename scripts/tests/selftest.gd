@@ -89,6 +89,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_MAGE") != "":
+		await _mage_checks(w, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_ARCHER") != "":
 		await _archer_checks(w, p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -255,6 +260,7 @@ func _run() -> void:
 	await _dungeon_checks(w, p)
 	await _defense_checks(w, p)
 	await _archer_checks(w, p)
+	await _mage_checks(w, p)
 	await _siege_checks(w, p)
 	await _pvp_checks(w, p)
 	await _misc_checks(w, p)
@@ -464,7 +470,8 @@ func _monster_checks(w: World, p: Player) -> void:
 	var rh := runner.hp
 	runner.global_position += Vector2(120, 0)  # steps out of range mid-swing
 	await _wait(10)
-	_check("a started attack lands even if the target steps away", not is_instance_valid(runner) or runner.hp < rh)
+	_check("a started attack lands even if the target steps away", not is_instance_valid(runner) or runner.hp < rh,
+		"hp %s -> %s, target=%s windup=%s wc=%s status=%s stance=%s dead=%s" % [rh, runner.hp if is_instance_valid(runner) else -1, p.target, p._windup, p.weapon_class(), p.status, p.stances, p.dead])
 	p.target = null
 	await _clear_enemies()
 	# respawn point follows you every 2 minutes
@@ -1098,7 +1105,8 @@ func _knight_checks(w: World, p: Player) -> void:
 	p.hp = p.max_hp
 	# every active skill fires without errors with the right weapon in hand
 	var weapon_for := {"sword": "iron_sword", "spear": "tusk_spear", "club": "spiked_club", "axe": "battle_axe", "dagger": "goblin_dagger", "shield": "wooden_sword",
-		"shortbow": "wooden_shortbow", "longbow": "longbow", "crossbow": "crossbow", "sling": "sling", "knife": "hunting_knife", "quiver": "wooden_shortbow"}
+		"shortbow": "wooden_shortbow", "longbow": "longbow", "crossbow": "crossbow", "sling": "sling", "knife": "hunting_knife", "quiver": "wooden_shortbow",
+		"staff": "apprentice_staff", "wand": "apprentice_wand", "scepter": "copper_scepter", "ritual": "bone_ritual_dagger", "runes": "carved_runes", "tome": "apprentice_wand"}
 	for am in ["fire_arrows", "poison_arrows", "frost_arrows", "net_arrows", "tracer_arrows"]:
 		p.inventory.add(am, 20)
 	var fired := 0
@@ -1111,7 +1119,7 @@ func _knight_checks(w: World, p: Player) -> void:
 		await _clear_enemies()
 		_clear_area(p.cell(), 6)
 		p.inventory.slots[Player.SLOT_WEAPON] = {"id": weapon_for[d.class], "count": 1}
-		p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "wooden_shield", "count": 1} if d.class == "shield" else ({"id": "leather_quiver", "count": 1} if d.class == "quiver" else null)
+		p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "wooden_shield", "count": 1} if d.class == "shield" else ({"id": "leather_quiver", "count": 1} if d.class == "quiver" else ({"id": "worn_tome", "count": 1} if d.class == "tome" else null))
 		p.skills_owned[id] = true
 		p.set_loadout(0, id)
 		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
@@ -1129,6 +1137,11 @@ func _knight_checks(w: World, p: Player) -> void:
 		await _wait(25)
 	_check("all %d active skills fire" % actives, fired == actives, "%d / %d" % [fired, actives])
 	# reset the knight for the rest of the tests
+	p.barrier = 0.0
+	for c in w.overlay.get_children():
+		if c is MageKit.RuneMine:
+			c.queue_free()
+	MageKit.fields.clear()
 	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
 	p.level = 1
 	p.xp = 0
@@ -1859,7 +1872,7 @@ func _archer_checks(w: World, p: Player) -> void:
 	p.kit.toggle_mount()
 	_check("F mounts the horse: much faster", p.kit.mounted and p.move_mult() > sp0 * 1.5)
 	p.hp = p.max_hp
-	var hh := p.kit.horse_hp
+	var hh: float = p.kit.horse_hp
 	p.take_damage(40.0, null)
 	_check("the horse (with barding) takes half the hit", p.kit.horse_hp < hh and p.max_hp - p.hp <= 21.0)
 	p.kit.horse_hp = 1.0
@@ -2006,6 +2019,285 @@ func _archer_checks(w: World, p: Player) -> void:
 
 
 
+func _mage_dummy(w: World, p: Player, e: Enemy, dist: float = 120.0) -> Enemy:
+	if e == null or not is_instance_valid(e) or e.dead:
+		e = await _troll_dummy(w, p.global_position + Vector2(dist, 0))
+	e.global_position = p.global_position + Vector2(dist, 0)
+	e.home = e.global_position
+	e.velocity = Vector2.ZERO
+	e.status.clear()
+	e.hp = e.max_hp
+	e._poison_t = 0.0
+	e.state = "recover"
+	e._state_t = 999.0
+	e.stop()
+	return e
+
+
+func _mage_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	_clear_area(p.cell(), 14)
+	p.become_class("mage")
+	await _wait(2)
+	_check("mage: class switch (orders, starters, wand + tome, kit)", p.char_class == "mage" and p.orders.has("necromancer") and p.orders.has("elemental")
+		and p.orders.has("chronomancer") and p.skills_owned.has("magic_missiles") and p.weapon_class() == "wand" and p.has_tome() and p.kit is MageKit
+		and p.inventory.count_of("apprentice_staff") == 1 and not p.skills_owned.has("cleave"))
+	_check("mage: 6 weapon trees with 9 skills each", Skills.MAGE_CLASSES.all(func(c): return Skills.of_class(c).size() == 9))
+	_check("mage: every mage skill has an icon", Skills.DEFS.keys().filter(func(id): return Skills.DEFS[id].class in Skills.MAGE_CLASSES).all(func(id): return SkillsPanel.skill_icon(id) != null))
+	_check("mage: every mage weapon can be crafted", ["bone_wand", "fairy_wand", "unicorn_wand", "oak_staff", "heartwood_staff", "crystal_staff", "copper_scepter", "iron_scepter",
+		"gold_scepter", "bone_ritual_dagger", "venom_ritual_dagger", "blood_ritual_dagger", "carved_runes", "glowing_runes", "ancient_runes", "spell_tome",
+		"necronomicon", "tome_of_ages"].all(func(id): return Items.recipes.any(func(r): return r.result == id)))
+	p.level = 80
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	p.mana = p.max_mana
+	# basic attack: a magic bolt from range
+	var e := await _troll_dummy(w, p.global_position + Vector2(150, 0))
+	var h0 := e.hp
+	p.target = e
+	await _wait(60)
+	_check("mage wand shoots magic bolts from range", e.hp < h0 and p.global_position.distance_to(e.global_position) > 100.0)
+	p.target = null
+	# equipping: the staff needs both hands, tomes go in the off-hand
+	p.use_slot(_slot_of("apprentice_staff"))
+	_check("the staff takes both hands (tome put away)", p.weapon_class() == "staff" and not p.has_tome() and p.inventory.count_of("worn_tome") == 1)
+	p.use_slot(_slot_of("apprentice_wand"))
+	p.use_slot(_slot_of("worn_tome"))
+	_check("right click a tome: goes in the off-hand", p.has_tome() and p.weapon_class() == "wand")
+	p.inventory.add("hunters_quiver", 1)
+	p.inventory.slots[Player.SLOT_OFFHAND] = null
+	p.use_slot(_slot_of("hunters_quiver"))
+	_check("quivers can be equipped with a right click too", p.has_quiver())
+	p.inventory.remove("hunters_quiver", p.inventory.count_of("hunters_quiver"))
+	p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "worn_tome", "count": 1}
+	# every active mage skill does what it says
+	var weapon_for := {"staff": "apprentice_staff", "wand": "apprentice_wand", "scepter": "copper_scepter", "ritual": "bone_ritual_dagger", "runes": "carved_runes", "tome": "apprentice_wand"}
+	for id in Skills.DEFS:
+		var d: Dictionary = Skills.DEFS[id]
+		if not d.class in Skills.MAGE_CLASSES or d.kind == "passive":
+			continue
+		p.skills_owned[id] = true
+		p.inventory.slots[Player.SLOT_WEAPON] = {"id": weapon_for[d.class], "count": 1}
+		p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "worn_tome", "count": 1} if d.class != "staff" else null
+		p.set_loadout(0, id)
+		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+		p.mana = p.max_mana
+		p.hp = p.max_hp
+		p.barrier = 0.0
+		p.stances.clear()
+		var close: bool = d.kind in ["arc", "around", "blink"] or id == "rune_trap"
+		e = await _mage_dummy(w, p, e, 40.0 if close else 120.0)
+		await _wait(1)
+		var start := p.global_position
+		h0 = e.hp
+		var aim := e.global_position
+		if d.kind == "teleport":
+			aim = p.global_position + Vector2(0, 120)
+		var ok := p.cast(0, aim)
+		await _wait(80 if d.kind in ["rain", "stance"] else 40)
+		match d.kind:
+			"barrier":
+				ok = ok and (p.barrier > 0.0 or d.has("heal"))
+			"teleport":
+				ok = ok and p.global_position.distance_to(start) > 60.0
+			"stance":
+				ok = ok and (id != "blood_pact" or p.hp < p.max_hp) and (id != "spellstorm" or not is_instance_valid(e) or e.hp < h0)
+			"rune_trap":
+				ok = ok and (not is_instance_valid(e) or e.hp < h0)
+			_:
+				ok = ok and (not is_instance_valid(e) or e.hp < h0)
+		_check("mage skill works: %s" % id, ok, "hp %d -> %d" % [h0, e.hp if is_instance_valid(e) else -1])
+		p.global_position = start
+		p.stop()
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_wand", "count": 1}
+	p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "worn_tome", "count": 1}
+	p.loadout = ["magic_missiles", "mana_shield", "arcane_burst", ""] as Array[String]
+	p.stances.clear()
+	# blood magic can't kill you
+	p.skills_owned["sacrifice"] = true
+	p.hp = 5.0
+	_check("Sacrifice won't go through when it would kill you", not Skills.execute(p, "sacrifice", p.global_position) and p.hp == 5.0)
+	p.hp = p.max_hp
+	# weaken: cursed monsters hit softer
+	e = await _mage_dummy(w, p, e)
+	var dn := 0.0
+	var dw := 0.0
+	for k in 40:
+		dn += e._dmg()
+	e.add_status("weaken", 5.0)
+	for k in 40:
+		dw += e._dmg()
+	_check("cursed (weakened) monsters deal less damage", dw < dn * 0.92)
+	e.status.clear()
+	# ---- Necromancer: kills rise as undead, up to the cap
+	p.orders = {"necromancer": 25, "elemental": 0, "chronomancer": 0}
+	var mk := p.kit as MageKit
+	_check("necromancer R is passive", p.current_ultimate().get("passive", false) and not p.cast(3, p.global_position))
+	for u in get_tree().get_nodes_in_group("allies"):
+		u.queue_free()
+	await _wait(2)
+	mk.undead.clear()
+	for k in 4:
+		var v := Spawner.spawn(["wolf", "slime", "troll", "boar"][k], p.global_position + Vector2(60 + 20 * k, 40), 5)
+		await _wait(2)
+		v._last_attacker = p
+		v.take_damage(99999.0, p)
+		await _wait(3)
+	await _wait(5)
+	_check("necromancer: kills rise as undead (cap 3)", mk.undead_alive() == 3, str(mk.undead_alive()))
+	_check("undead look like the monster they were", mk.undead.all(func(u): return u.custom_def.get("undead", false) and u.team == p.team and u.display_name.begins_with("Undead")))
+	var troll_u = mk.undead.filter(func(u): return u.custom_def.sheet == "troll")
+	_check("any monster can rise (even a troll)", troll_u.size() == 1)
+	p.orders.necromancer = 50
+	_check("Lord of Bones: up to 6", mk.undead_cap() == 6)
+	p.orders.necromancer = 75
+	_check("Army of the Dead: up to 20", mk.undead_cap() == 20)
+	e = await _mage_dummy(w, p, e, 90.0)
+	h0 = e.hp
+	await _wait(120)
+	_check("the undead fight for you", not is_instance_valid(e) or e.hp < h0)
+	for u in mk.undead:
+		if is_instance_valid(u):
+			u.queue_free()
+	mk.undead.clear()
+	# souls
+	mk.souls = 0
+	var v2 := Spawner.spawn("slime", p.global_position + Vector2(60, 0), 5)
+	await _wait(2)
+	v2.take_damage(99999.0, p)
+	await _wait(3)
+	_check("Soul Harvest: kills give souls", mk.souls >= 1)
+	for u in get_tree().get_nodes_in_group("allies"):
+		u.queue_free()
+	mk.undead.clear()
+	await _wait(2)
+	# ---- Elemental Mage: choose an element, element ultimates
+	p.orders = {"necromancer": 0, "elemental": 25, "chronomancer": 0}
+	p.element = ""
+	_check("elemental: R asks you to choose an element", p.current_ultimate().get("choose", false) and not p.cast(3, p.global_position))
+	p.choose_element("fire")
+	_check("element chosen: Fire → Fireball on R", p.element == "fire" and p.current_ultimate().get("id", "") == "fireball")
+	p.choose_element("water")
+	_check("the element choice is forever", p.element == "fire")
+	for el in Orders.ELEMENTS:
+		p.element = el
+		for tier in [25, 50, 75]:
+			p.orders.elemental = tier
+			var u: Dictionary = p.current_ultimate()
+			p._ult_cd = 0.0
+			p.mana = p.max_mana
+			p.hp = p.max_hp
+			e = await _mage_dummy(w, p, e, 40.0 if u.get("id", "") == "phoenix_form" else 110.0)
+			await _wait(1)
+			h0 = e.hp
+			var ok := p.cast(3, e.global_position)
+			await _wait(90)
+			ok = ok and (not is_instance_valid(e) or e.hp < h0)
+			_check("elemental ultimate (%s %d): %s" % [el, tier, u.get("id", "?")], ok, "hp %d -> %d" % [h0, e.hp if is_instance_valid(e) else -1])
+			mk.phoenix_t = 0.0
+			mk.storm_t = 0.0
+			mk.hurricane_t = 0.0
+			p.sprite.offset.y = 4.0 - 16.0
+	_check("fireball cooldown is short", float(Orders.element_ult("fire", 1).cd) <= 10.0)
+	# phoenix revives
+	p.element = "fire"
+	p.orders.elemental = 75
+	p._ult_cd = 0.0
+	p.mana = p.max_mana
+	p.cast(3, p.global_position + Vector2(50, 0))
+	p.hp = 10.0
+	p.take_damage(9999.0, null)
+	await _wait(3)
+	_check("Phoenix Form: you rise again instead of dying", not p.dead and p.hp >= p.max_hp * 0.45)
+	mk.phoenix_t = 0.0
+	p.sprite.offset.y = 4.0 - 16.0
+	# ---- Chronomancer
+	p.orders = {"necromancer": 0, "elemental": 0, "chronomancer": 25}
+	p.element = ""
+	_check("chronomancer: Rewind on R with a low cooldown", p.current_ultimate().get("id", "") == "rewind" and float(p.current_ultimate().cd) <= 15.0)
+	p.hp = p.max_hp
+	await _wait(260)   # build history
+	var past := p.global_position
+	p.global_position += Vector2(200, 0)
+	p.hp = p.max_hp * 0.4
+	p._ult_cd = 0.0
+	p.mana = p.max_mana
+	await _wait(2)
+	p.cast(3, p.global_position)
+	await _wait(2)
+	_check("Rewind: back where you were, with the health you had", p.global_position.distance_to(past) < 40.0 and p.hp > p.max_hp * 0.9, "%d px, %d hp" % [int(p.global_position.distance_to(past)), int(p.hp)])
+	p.orders.chronomancer = 50
+	e = await _mage_dummy(w, p, e, 80.0)
+	p._ult_cd = 0.0
+	p.mana = p.max_mana
+	p.cast(3, p.global_position)
+	await _wait(10)
+	_check("Time Bubble: enemies inside are almost frozen", is_instance_valid(e) and e.has_status("timeslow"))
+	# a monster arrow inside the bubble crawls
+	var pr := Projectile.new()
+	pr.team = "monster"
+	pr.position = e.global_position
+	pr.vel = Vector2(-300, 0)
+	pr.max_range = 500.0
+	pr.damage = 1.0
+	w.overlay.add_child(pr)
+	var p0 := pr.position
+	await _wait(10)
+	_check("...and so are their projectiles", is_instance_valid(pr) and pr.position.distance_to(p0) < 20.0)
+	if is_instance_valid(pr):
+		pr.queue_free()
+	await _wait(380)
+	p.orders.chronomancer = 75
+	e = await _mage_dummy(w, p, e, 100.0)
+	e.def.attacks = Monsters.get_def("troll").attacks
+	p._ult_cd = 0.0
+	p.mana = p.max_mana
+	p.cast(3, p.global_position)
+	await _wait(2)
+	var ep := e.global_position
+	e.move_to(e.global_position + Vector2(100, 0))
+	await _wait(60)
+	_check("Time Stop: everything else stops", e.has_status("frozen") and e.global_position.distance_to(ep) < 2.0)
+	var mv := p.global_position
+	p.move_to(p.global_position + Vector2(0, 80))
+	await _wait(30)
+	_check("...except you", p.global_position.distance_to(mv) > 20.0)
+	await _wait(200)
+	_check("time starts again", is_instance_valid(e) and not e.has_status("frozen"))
+	MageKit.fields.clear()
+	# time slip / foresight / temporal echo exist and don't break things
+	p.orders = {"necromancer": 0, "elemental": 0, "chronomancer": 45}
+	mk._since_hit = 10.0
+	var hp1 := p.hp
+	p.take_damage(30.0, null)
+	_check("Foresight: the first hit after a while is dodged", p.hp == hp1)
+	# 1v1: the mage's state travels to the host (element included)
+	p.orders = {"necromancer": 0, "elemental": 30, "chronomancer": 0}
+	p.element = "air"
+	var st := p.export_state()
+	var r := Player.new()
+	r.remote = true
+	r.team = "raider"
+	r.global_position = p.global_position + Vector2(-200, 0)
+	w.ysort.add_child(r)
+	await _wait(2)
+	r.import_state(st)
+	await _wait(2)
+	_check("1v1: a mage raider keeps class, kit and element", r.char_class == "mage" and r.kit is MageKit and r.element == "air" and r.current_ultimate().get("id", "") == "wind_blades")
+	r.queue_free()
+	await _clear_enemies()
+	for u in get_tree().get_nodes_in_group("allies"):
+		u.queue_free()
+	p.become_class("knight")
+	p.level = 1
+	p.xp = 0
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	p.barrier = 0.0
+	await _wait(2)
+	_check("mage -> knight works", p.char_class == "knight" and p.kit == null and p.element == "")
+
+
 func _siege_checks(w: World, p: Player) -> void:
 	await _clear_enemies()
 	var home := p.cell()
@@ -2118,7 +2410,8 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p.level = 60
 	p._apply_level_stats()
 	var weapon_for := {"sword": "iron_sword", "spear": "tusk_spear", "club": "spiked_club", "axe": "battle_axe", "dagger": "goblin_dagger", "shield": "wooden_sword",
-		"shortbow": "wooden_shortbow", "longbow": "longbow", "crossbow": "crossbow", "sling": "sling", "knife": "hunting_knife", "quiver": "wooden_shortbow"}
+		"shortbow": "wooden_shortbow", "longbow": "longbow", "crossbow": "crossbow", "sling": "sling", "knife": "hunting_knife", "quiver": "wooden_shortbow",
+		"staff": "apprentice_staff", "wand": "apprentice_wand", "scepter": "copper_scepter", "ritual": "bone_ritual_dagger", "runes": "carved_runes", "tome": "apprentice_wand"}
 	for am in ["fire_arrows", "poison_arrows", "frost_arrows", "net_arrows", "tracer_arrows"]:
 		r.inventory.add(am, 20)
 	var basic_fail := []
@@ -2140,11 +2433,11 @@ func _pvp_checks(w: World, p: Player) -> void:
 	var tried := 0
 	for id in Skills.DEFS:
 		var d: Dictionary = Skills.DEFS[id]
-		if d.kind in ["passive", "stance", "vault"]:
+		if d.kind in ["passive", "stance", "vault", "barrier", "teleport"]:   # these don't hurt anyone
 			continue
 		tried += 1
 		r.inventory.slots[Player.SLOT_WEAPON] = {"id": weapon_for[d.class], "count": 1}
-		r.inventory.slots[Player.SLOT_OFFHAND] = {"id": "wooden_shield", "count": 1} if d.class == "shield" else ({"id": "leather_quiver", "count": 1} if d.class == "quiver" else null)
+		r.inventory.slots[Player.SLOT_OFFHAND] = {"id": "wooden_shield", "count": 1} if d.class == "shield" else ({"id": "leather_quiver", "count": 1} if d.class == "quiver" else ({"id": "worn_tome", "count": 1} if d.class == "tome" else null))
 		r.skills_owned[id] = true
 		r.loadout[0] = id
 		r.cooldowns = [0.0, 0.0, 0.0, 0.0]
@@ -2152,11 +2445,15 @@ func _pvp_checks(w: World, p: Player) -> void:
 		r.global_position = p.global_position + Vector2(36, 0)
 		r.face_toward(p.global_position)
 		p.hp = p.max_hp
+		p.barrier = 0.0
 		p.status.clear()
-		r.cast(0, p.global_position)
-		await _wait(120 if d.kind == "rain" else 45 + int(float(d.get("delay", 0.0)) * 60.0))
-		if p.hp >= p.max_hp:
-			skill_fail.append(id)
+		var casted := r.cast(0, p.global_position)
+		var low := p.hp
+		for f in (120 if d.kind == "rain" else 45 + int(float(d.get("delay", 0.0)) * 60.0)):
+			await _wait(1)
+			low = minf(low, p.hp)
+		if low >= p.max_hp:
+			skill_fail.append(id + ("" if casted else " (didn't cast: %s)" % [r.status]))
 		p.global_position = r.global_position - Vector2(36, 0)
 	_check("pvp: every damaging skill (%d) hurts the other player" % tried, skill_fail.is_empty(), str(skill_fail))
 	p.level = 1

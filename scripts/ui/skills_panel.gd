@@ -133,11 +133,39 @@ func _orders_tab() -> void:
 		var list := VBoxContainer.new()
 		list.add_theme_constant_override("separation", 2)
 		scroll.add_child(list)
+		if o == "elemental" and n >= 25 and p.element == "":   # the forever choice
+			var pick := Label.new()
+			pick.text = "Choose your element (forever):"
+			pick.modulate = od.color
+			col.add_child(pick)
+			var er := HBoxContainer.new()
+			for el in Orders.ELEMENTS:
+				var eb := Button.new()
+				eb.text = Orders.ELEMENT_NAMES[el]
+				eb.modulate = Orders.ELEMENT_COLORS[el]
+				eb.custom_minimum_size = Vector2(92, 30)
+				eb.tooltip_text = "\n".join(Orders.ELEMENT_ULTS[el].map(func(u): return "%s — %s" % [u.name, u.desc]))
+				eb.mouse_entered.connect(func(): show_info("%s: %s" % [Orders.ELEMENT_NAMES[el], ", ".join(Orders.ELEMENT_ULTS[el].map(func(u): return u.name))]))
+				eb.pressed.connect(func():
+					p.choose_element(el)
+					refresh())
+				er.add_child(eb)
+			col.add_child(er)
+		elif o == "elemental" and p.element != "":
+			var tag := Label.new()
+			tag.text = "Element: %s" % Orders.ELEMENT_NAMES[p.element]
+			tag.modulate = Orders.ELEMENT_COLORS[p.element]
+			col.add_child(tag)
 		var ms: Dictionary = od.milestones
 		var keys := ms.keys()
 		keys.sort()
 		for k in keys:
 			var m: Dictionary = ms[k]
+			if m.has("element_ult") and p.element != "":   # show the chosen element's ultimate
+				m = m.duplicate()
+				var eu := Orders.element_ult(p.element, int(m.element_ult))
+				m["name"] = eu.name
+				m["desc"] = eu.desc
 			var l := Label.new()
 			var got := n >= int(k)
 			var tag := "R" if m.get("ult", false) else "•"

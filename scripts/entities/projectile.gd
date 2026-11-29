@@ -34,7 +34,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var step := vel * delta
+	var tk := MageKit.time_factor(position, team)   # time bubble / time stop
+	if tk <= 0.0:
+		return
+	var step := vel * delta * tk
 	position += step
 	_travelled += step.length()
 	_trail.push_front(position)

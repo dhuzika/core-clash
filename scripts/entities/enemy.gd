@@ -115,6 +115,8 @@ func _dmg(mult: float = 1.0) -> float:
 	var d := Monsters.dmg_at(def, level) * mult * buff_mult * randf_range(0.85, 1.15)
 	if _poison_t > 0.0 and _killer() and _killer().has_milestone("neurotoxin"):
 		d *= 0.8
+	if has_status("weaken"):   # Hex, Curse of Weakness
+		d *= 0.85
 	return d
 
 
@@ -125,6 +127,8 @@ func poison(dps: float, t: float) -> void:
 		add_status("slow", minf(t, 2.0))
 	if pl:
 		dps *= 1.0 + pl.order_minor("poison_dmg")
+		if pl.kit != null:
+			dps *= pl.kit.dot_mult()
 	super(dps, t)
 
 
@@ -814,6 +818,10 @@ func die() -> void:
 	if is_instance_valid(_last_attacker) and _last_attacker is Player:
 		var xp := Monsters.xp_for(def, level, _last_attacker.level)
 		_last_attacker.on_kill(self, xp)
+	elif is_instance_valid(_last_attacker) and _last_attacker is Ally:   # killed by a summon: its master gets the kill effects
+		var op: Player = _last_attacker._owner()
+		if op != null and op.kit != null:
+			op.kit.on_kill(self)
 	var by_player := is_instance_valid(_last_attacker) and _last_attacker is Player
 	var drops: Array = def.get("drops", [])
 	var luck := 1.5 if by_player and _last_attacker.has_charm("luck") else 1.0

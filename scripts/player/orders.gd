@@ -156,7 +156,108 @@ const ORDERS := {
 			75: {"id": "phantom_titan", "name": "Phantom Titan", "ult": true, "cd": 80.0, "cost": 40, "desc": "ULTIMATE: conjure a huge imaginary titan for 15s. It hunts down your enemies and smashes them for massive damage."},
 		},
 	},
+	# ================================================================ MAGE ORDERS
+	"necromancer": {
+		"class": "mage",
+		"name": "Necromancer", "color": Color(0.55, 0.9, 0.55),
+		"desc": "Death magic. The monsters you kill rise again and fight for you. Your ultimate is PASSIVE: it raises the dead on its own.",
+		"minors": [["summon_dmg", 0.04, "+4% undead damage"], ["summon_hp", 0.04, "+4% undead health"], ["skill_dmg", 0.02, "+2% skill damage"],
+			["lifesteal", 0.004, "+0.4% lifesteal"], ["stamina", 4.0, "+4 max stamina"]],
+		"milestones": {
+			5: {"id": "soul_harvest", "name": "Soul Harvest", "desc": "Kills give you a soul (up to 10): each +2% skill damage. Souls fade slowly out of combat."},
+			10: {"id": "life_drain", "name": "Life Drain", "desc": "Your basic attacks heal you for 5% of the damage."},
+			15: {"id": "bone_armor", "name": "Bone Armor", "desc": "Hit while under 50% health with 5+ souls: spend 5 souls for a bone barrier worth 20% of your max health (20s cooldown)."},
+			20: {"id": "curse_weakness", "name": "Curse of Weakness", "desc": "Enemies you hit deal 15% less damage for 4s."},
+			25: {"id": "raise_dead", "name": "Raise Dead", "ult": true, "passive": true, "cap": 3, "desc": "PASSIVE ULTIMATE: monsters you kill rise as your undead (any monster, even big ones). Up to 3 at a time; a new one replaces the oldest."},
+			30: {"id": "corpse_explosion", "name": "Corpse Explosion", "desc": "When one of your undead falls, it explodes, hurting enemies around it."},
+			35: {"id": "grave_chill", "name": "Grave Chill", "desc": "Your undead's attacks slow enemies."},
+			40: {"id": "unholy_bond", "name": "Unholy Bond", "desc": "Your nearest undead takes 30% of the damage aimed at you."},
+			45: {"id": "dark_pact", "name": "Dark Pact", "desc": "Your undead deal 30% more damage."},
+			50: {"id": "lord_of_bones", "name": "Lord of Bones", "ult": true, "passive": true, "cap": 6, "desc": "PASSIVE ULTIMATE: up to 6 undead at a time."},
+			55: {"id": "plague", "name": "Plague", "desc": "Cursed enemies that die spread the curse and a sickness to enemies around them."},
+			60: {"id": "grave_pact", "name": "Grave Pact", "desc": "Once every 60s, a killing blow leaves you at 1 health instead."},
+			65: {"id": "soul_siphon", "name": "Soul Siphon", "desc": "+2% damage for each of your undead (up to +20%)."},
+			70: {"id": "undying_horde", "name": "Undying Horde", "desc": "Your undead have double health and slowly heal."},
+			75: {"id": "army_of_the_dead", "name": "Army of the Dead", "ult": true, "passive": true, "cap": 20, "desc": "PASSIVE ULTIMATE: up to 20 undead at a time. An army."},
+		},
+	},
+	"elemental": {
+		"class": "mage",
+		"name": "Elemental Mage", "color": Color(1.0, 0.6, 0.35),
+		"desc": "Master of the elements. At 25 points choose FIRE, WATER or AIR (forever): all your ultimates come from that element.",
+		"minors": [["skill_dmg", 0.025, "+2.5% skill damage"], ["stam_regen", 0.04, "+4% stamina regeneration"], ["stamina", 4.0, "+4 max stamina"],
+			["cdr", 0.015, "1.5% shorter cooldowns"], ["max_hp_flat", 3.0, "+3 max health"]],
+		"milestones": {
+			5: {"id": "elemental_attunement", "name": "Elemental Attunement", "desc": "Skill hits have a 25% chance to burn, chill (slow) or shock (stun). Once you choose an element, always its effect: fire burns, water chills, air shocks."},
+			10: {"id": "mana_font", "name": "Mana Font", "desc": "+30% stamina regeneration."},
+			15: {"id": "elemental_shield", "name": "Elemental Shield", "desc": "Every 20s you gain a barrier worth 10% of your max health."},
+			20: {"id": "overload", "name": "Overload", "desc": "Every 5th skill you cast deals +50% damage."},
+			25: {"id": "element_1", "name": "Element: First Ultimate", "ult": true, "element_ult": 1, "desc": "Choose FIRE (Fireball), WATER (Tidal Wave) or AIR (Wind Blades). The choice is forever."},
+			30: {"id": "elemental_mastery", "name": "Elemental Mastery", "desc": "+15% skill damage."},
+			35: {"id": "elemental_weakness", "name": "Elemental Weakness", "desc": "Burned, chilled or shocked enemies take 15% more damage from you."},
+			40: {"id": "arcane_flow", "name": "Arcane Flow", "desc": "Skills cost 20% less stamina."},
+			45: {"id": "elemental_ward", "name": "Elemental Ward", "desc": "Above 70% stamina you take 15% less damage."},
+			50: {"id": "element_2", "name": "Element: Second Ultimate", "ult": true, "element_ult": 2, "desc": "FIRE: Meteor. WATER: Maelstrom. AIR: Thunderstorm."},
+			55: {"id": "cascade", "name": "Cascade", "desc": "Overload triggers every 3rd skill instead of every 5th."},
+			60: {"id": "storm_heart", "name": "Storm Heart", "desc": "Basic attacks have a 15% chance to fire a free elemental bolt."},
+			65: {"id": "resonance", "name": "Resonance", "desc": "Each different skill you use within 6s gives +8% damage (up to 3)."},
+			70: {"id": "archmage", "name": "Archmage", "desc": "15% shorter cooldowns."},
+			75: {"id": "element_3", "name": "Element: Third Ultimate", "ult": true, "element_ult": 3, "desc": "FIRE: Phoenix Form. WATER: Deluge. AIR: Eye of the Hurricane."},
+		},
+	},
+	"chronomancer": {
+		"class": "mage",
+		"name": "Chronomancer", "color": Color(1.0, 0.85, 0.4),
+		"desc": "Time magic. Slow your enemies, speed yourself up, undo mistakes, and stop time itself.",
+		"minors": [["cdr", 0.015, "1.5% shorter cooldowns"], ["move_spd", 0.01, "+1% move speed"], ["atk_speed", 0.015, "+1.5% attack speed"],
+			["dodge", 0.005, "+0.5% dodge"], ["skill_dmg", 0.02, "+2% skill damage"]],
+		"milestones": {
+			5: {"id": "haste", "name": "Haste", "desc": "Every skill you cast gives +10% move speed for 3s."},
+			10: {"id": "slow_touch", "name": "Slow Touch", "desc": "Your basic attacks slow enemies."},
+			15: {"id": "temporal_echo", "name": "Temporal Echo", "desc": "20% chance a skill casts itself again 0.5s later, for free."},
+			20: {"id": "borrowed_time", "name": "Borrowed Time", "desc": "Your cooldowns tick 15% faster."},
+			25: {"id": "rewind", "name": "Rewind", "ult": true, "cd": 12.0, "cost": 15, "desc": "ULTIMATE: jump back to where you were 4s ago, with the health you had then (if it was more). Short cooldown."},
+			30: {"id": "time_slip", "name": "Time Slip", "desc": "20% chance to undo a big hit (more than 15% of your max health)."},
+			35: {"id": "accelerate", "name": "Accelerate", "desc": "Kills take 2s off all your skill cooldowns."},
+			40: {"id": "decay", "name": "Decay", "desc": "Slowed, rooted or stunned enemies take 20% more damage from you."},
+			45: {"id": "foresight", "name": "Foresight", "desc": "After 4s without being hit, you dodge the next attack."},
+			50: {"id": "time_bubble", "name": "Time Bubble", "ult": true, "cd": 35.0, "cost": 30, "desc": "ULTIMATE: a big dome for 6s: enemies and their projectiles inside it are almost frozen, while you move normally."},
+			55: {"id": "paradox", "name": "Paradox", "desc": "Rewind also resets your skill cooldowns."},
+			60: {"id": "entropy", "name": "Entropy", "desc": "Your bleeding, burning and poison deal 50% more damage."},
+			65: {"id": "stasis", "name": "Stasis", "desc": "Dropping below 20% health: you freeze in time for 2s (nothing can hurt you) and heal 15%. (90s cooldown)"},
+			70: {"id": "quickening", "name": "Quickening", "desc": "+15% attack speed and 10% shorter cooldowns."},
+			75: {"id": "time_stop", "name": "Time Stop", "ult": true, "cd": 70.0, "cost": 40, "desc": "ULTIMATE: for 4s EVERYTHING stops except you: monsters, players, arrows."},
+		},
+	},
 }
+
+# The Elemental Mage's ultimates, by element (chosen at 25 points, forever).
+const ELEMENTS := ["fire", "water", "air"]
+const ELEMENT_NAMES := {"fire": "Fire", "water": "Water", "air": "Air"}
+const ELEMENT_COLORS := {"fire": Color(1.0, 0.5, 0.2), "water": Color(0.35, 0.65, 1.0), "air": Color(0.75, 1.0, 0.9)}
+const ELEMENT_ULTS := {
+	"fire": [
+		{"id": "fireball", "name": "Fireball", "cd": 9.0, "cost": 20, "desc": "ULTIMATE: hurl a huge, fast fireball (easy to hit): it explodes, burning everything around."},
+		{"id": "meteor", "name": "Meteor", "cd": 30.0, "cost": 30, "desc": "ULTIMATE: a meteor crashes where you aim after a moment: massive damage, stun and burning."},
+		{"id": "phoenix_form", "name": "Phoenix Form", "cd": 75.0, "cost": 40, "desc": "ULTIMATE: for 10s you fly in flames: melee and traps can't touch you, everything near you burns, and if you'd die, you rise again with half your health."},
+	],
+	"water": [
+		{"id": "tidal_wave", "name": "Tidal Wave", "cd": 14.0, "cost": 22, "desc": "ULTIMATE: a wave crashes forward, hitting, pushing and slowing everything in a wide line."},
+		{"id": "maelstrom", "name": "Maelstrom", "cd": 35.0, "cost": 30, "desc": "ULTIMATE: a whirlpool for 6s drags enemies to its center, slowing and hurting them."},
+		{"id": "deluge", "name": "Deluge", "cd": 70.0, "cost": 40, "desc": "ULTIMATE: a giant flood around you: huge damage, every enemy frozen solid for 3s, and you heal 30%."},
+	],
+	"air": [
+		{"id": "wind_blades", "name": "Wind Blades", "cd": 12.0, "cost": 20, "desc": "ULTIMATE: a fan of 7 slicing gusts that pass through enemies."},
+		{"id": "thunderstorm", "name": "Thunderstorm", "cd": 35.0, "cost": 30, "desc": "ULTIMATE: for 6s lightning strikes the enemies around you again and again, stunning them."},
+		{"id": "hurricane", "name": "Eye of the Hurricane", "cd": 70.0, "cost": 40, "desc": "ULTIMATE: for 8s a storm whirls around you: you move very fast, enemies near you are hit and thrown back, and their arrows are blown away."},
+	],
+}
+
+
+static func element_ult(element: String, tier: int) -> Dictionary:
+	if not ELEMENT_ULTS.has(element):
+		return {}
+	return ELEMENT_ULTS[element][clampi(tier, 1, 3) - 1]
 
 
 static func for_class(char_class: String) -> Array:

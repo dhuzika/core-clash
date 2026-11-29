@@ -17,16 +17,22 @@ class_name Skills
 
 const CLASSES := ["sword", "spear", "club", "axe", "dagger", "shield"]            # knight
 const ARCHER_CLASSES := ["shortbow", "longbow", "crossbow", "sling", "knife", "quiver"]
-const ALL_CLASSES := CLASSES + ARCHER_CLASSES
+const MAGE_CLASSES := ["staff", "wand", "scepter", "ritual", "runes", "tome"]
+const ALL_CLASSES := CLASSES + ARCHER_CLASSES + MAGE_CLASSES
 const CLASS_NAMES := {"sword": "Sword", "spear": "Spear", "club": "Club", "axe": "Axe", "dagger": "Dagger & Claws", "shield": "Shield",
-	"shortbow": "Shortbow", "longbow": "Longbow", "crossbow": "Crossbow", "sling": "Sling", "knife": "Hunting Knife", "quiver": "Quiver"}
+	"shortbow": "Shortbow", "longbow": "Longbow", "crossbow": "Crossbow", "sling": "Sling", "knife": "Hunting Knife", "quiver": "Quiver",
+	"staff": "Staff", "wand": "Wand", "scepter": "Scepter", "ritual": "Ritual Dagger", "runes": "Rune Stones", "tome": "Tome"}
 const CLASS_COLORS := {"sword": Color(0.75, 0.8, 0.95), "spear": Color(0.95, 0.85, 0.5), "club": Color(0.75, 0.55, 0.35),
 	"axe": Color(0.9, 0.45, 0.35), "dagger": Color(0.6, 0.9, 0.6), "shield": Color(0.55, 0.7, 1.0),
 	"shortbow": Color(0.6, 0.9, 0.5), "longbow": Color(0.95, 0.8, 0.45), "crossbow": Color(0.75, 0.75, 0.85),
-	"sling": Color(0.75, 0.65, 0.5), "knife": Color(0.9, 0.55, 0.5), "quiver": Color(1.0, 0.55, 0.3)}
+	"sling": Color(0.75, 0.65, 0.5), "knife": Color(0.9, 0.55, 0.5), "quiver": Color(1.0, 0.55, 0.3),
+	"staff": Color(0.55, 0.65, 1.0), "wand": Color(0.85, 0.6, 1.0), "scepter": Color(1.0, 0.85, 0.45),
+	"ritual": Color(0.85, 0.25, 0.4), "runes": Color(0.45, 0.9, 0.95), "tome": Color(0.6, 1.0, 0.65)}
 
 
 static func classes_for(char_class: String) -> Array:
+	if char_class == "mage":
+		return MAGE_CLASSES
 	return ARCHER_CLASSES if char_class == "archer" else CLASSES
 # weapon level needed for each tier
 const TIER_LEVEL := {1: 1, 2: 2, 3: 4, 4: 7}
@@ -213,6 +219,98 @@ const DEFS := {
 	"qv_potent": {"class": "quiver", "tier": 3, "kind": "passive", "name": "Potent Tips", "desc": "Special arrow effects last 30% longer."},
 	"qv_draw": {"class": "quiver", "tier": 3, "kind": "passive", "name": "Practiced Draw", "desc": "+10% attack speed with a quiver."},
 	"qv_bundle": {"class": "quiver", "tier": 4, "kind": "passive", "name": "Fletcher", "desc": "Crafting special arrows makes 50% more."},
+	# ================================================================ STAFF (two hands) — big area spells
+	"arcane_burst": {"class": "staff", "tier": 1, "kind": "rain", "name": "Arcane Burst", "cd": 5.0, "cost": 16,
+		"count": 1, "radius": 54.0, "mult": 1.6, "range": 260.0, "color": [0.55, 0.65, 1.0], "desc": "Arcane force bursts where you aim, hitting everything there."},
+	"force_wave": {"class": "staff", "tier": 2, "kind": "arc", "name": "Force Wave", "cd": 8.0, "cost": 18,
+		"radius": 80.0, "angle": 60.0, "mult": 1.0, "knock": 280.0, "desc": "A wave of force that throws enemies away."},
+	"frost_nova": {"class": "staff", "tier": 2, "kind": "around", "name": "Frost Nova", "cd": 9.0, "cost": 20,
+		"radius": 72.0, "mult": 0.8, "slow": 2.5, "root": 0.8, "desc": "A ring of frost around you: freezes enemies in place for a moment, then slows them."},
+	"arcane_orb": {"class": "staff", "tier": 3, "kind": "shot", "name": "Arcane Orb", "cd": 9.0, "cost": 22,
+		"mult": 1.4, "pierce": true, "hit_r": 13.0, "slow": 1.0, "style": "orb", "color": [0.6, 0.6, 1.0], "speed": 240.0, "range": 340.0,
+		"desc": "A slow, big orb that passes through everything in its way."},
+	"arcane_comet": {"class": "staff", "tier": 4, "kind": "rain", "name": "Arcane Comet", "cd": 15.0, "cost": 30,
+		"count": 1, "radius": 80.0, "mult": 3.2, "stun": 1.0, "range": 300.0, "color": [0.7, 0.6, 1.0], "desc": "Call down a comet: huge damage in a wide area and a stun."},
+	"st_power": {"class": "staff", "tier": 2, "kind": "passive", "name": "Channeling", "desc": "+15% damage with a staff."},
+	"st_wide": {"class": "staff", "tier": 3, "kind": "passive", "name": "Wide Weave", "desc": "Staff area spells are 20% bigger."},
+	"st_reach": {"class": "staff", "tier": 3, "kind": "passive", "name": "Far Sight", "desc": "+40 range with a staff."},
+	"st_focus": {"class": "staff", "tier": 4, "kind": "passive", "name": "Focus", "desc": "Standing still for 1s: staff spells deal +25%."},
+	# ================================================================ WAND — fast, precise
+	"magic_missiles": {"class": "wand", "tier": 1, "kind": "shot", "name": "Magic Missiles", "cd": 4.0, "cost": 14,
+		"count": 3, "gap": 0.12, "mult": 0.6, "style": "orb", "color": [0.85, 0.6, 1.0], "speed": 560.0, "range": 270.0, "desc": "Three quick missiles toward the mouse."},
+	"chain_spark": {"class": "wand", "tier": 2, "kind": "shot", "name": "Chain Spark", "cd": 7.0, "cost": 16,
+		"mult": 0.9, "bounce": 3, "style": "orb", "color": [1.0, 0.95, 0.5], "speed": 620.0, "range": 240.0, "desc": "A spark that jumps between up to 4 enemies."},
+	"blink": {"class": "wand", "tier": 2, "kind": "teleport", "name": "Blink", "cd": 8.0, "cost": 15, "move": true,
+		"distance": 150.0, "desc": "Teleport toward the mouse (over walls, traps and creatures)."},
+	"disintegrate": {"class": "wand", "tier": 3, "kind": "line", "name": "Disintegrate", "cd": 9.0, "cost": 20,
+		"length": 260.0, "width": 14.0, "mult": 1.8, "desc": "An instant beam that hits everything in a long line."},
+	"spellstorm": {"class": "wand", "tier": 4, "kind": "stance", "name": "Spellstorm", "cd": 14.0, "cost": 28, "time": 2.5, "mult": 0.55,
+		"desc": "For 2.5s your wand fires at the nearest enemy every 0.2s. You can keep moving."},
+	"wd_quick": {"class": "wand", "tier": 2, "kind": "passive", "name": "Quick Flick", "desc": "Wands attack 15% faster."},
+	"wd_mana": {"class": "wand", "tier": 3, "kind": "passive", "name": "Mana Tap", "desc": "Wand hits restore 2 stamina."},
+	"wd_pierce": {"class": "wand", "tier": 3, "kind": "passive", "name": "Piercing Bolts", "desc": "Wand bolts pass through enemies."},
+	"wd_crit": {"class": "wand", "tier": 4, "kind": "passive", "name": "Precision", "desc": "+10% critical hit chance with a wand."},
+	# ================================================================ SCEPTER — the battlemage, up close
+	"arcane_slash": {"class": "scepter", "tier": 1, "kind": "arc", "name": "Arcane Slash", "cd": 4.0, "cost": 14,
+		"radius": 50.0, "angle": 70.0, "mult": 1.5, "desc": "A sweeping arc of arcane energy in front of you."},
+	"power_strike": {"class": "scepter", "tier": 2, "kind": "arc", "name": "Power Strike", "cd": 8.0, "cost": 16,
+		"radius": 40.0, "angle": 40.0, "mult": 2.0, "stun": 1.0, "desc": "A charged blow that stuns."},
+	"spell_shield": {"class": "scepter", "tier": 2, "kind": "barrier", "name": "Spell Shield", "cd": 14.0, "cost": 20,
+		"shield": 0.2, "desc": "A shield of light absorbs damage worth 20% of your max health."},
+	"blink_strike": {"class": "scepter", "tier": 3, "kind": "blink", "name": "Blink Strike", "cd": 10.0, "cost": 18, "move": true,
+		"range": 220.0, "mult": 1.8, "desc": "Blink behind the enemy nearest the mouse and strike."},
+	"arcane_shockwave": {"class": "scepter", "tier": 4, "kind": "around", "name": "Arcane Shockwave", "cd": 14.0, "cost": 28,
+		"radius": 90.0, "mult": 2.0, "knock": 260.0, "desc": "Slam the scepter down: a shockwave hits and throws back everything around you."},
+	"sc_edge": {"class": "scepter", "tier": 2, "kind": "passive", "name": "Empowered", "desc": "+15% damage with a scepter."},
+	"sc_charge": {"class": "scepter", "tier": 3, "kind": "passive", "name": "Spell Charge", "desc": "Scepter hits restore 3 stamina."},
+	"sc_ward": {"class": "scepter", "tier": 3, "kind": "passive", "name": "Warding", "desc": "+3 defense with a scepter."},
+	"sc_surge": {"class": "scepter", "tier": 4, "kind": "passive", "name": "Surge", "desc": "Every 4th scepter hit releases an arcane burst around the target."},
+	# ================================================================ RITUAL DAGGER — blood magic
+	"siphon": {"class": "ritual", "tier": 1, "kind": "arc", "name": "Siphon", "cd": 5.0, "cost": 14,
+		"radius": 36.0, "angle": 50.0, "mult": 1.3, "drain": 0.5, "desc": "A cut that heals you for half the damage."},
+	"hex": {"class": "ritual", "tier": 2, "kind": "shot", "name": "Hex", "cd": 8.0, "cost": 14,
+		"mult": 0.6, "weaken": 6.0, "slow": 1.5, "style": "orb", "color": [0.7, 0.2, 0.6], "speed": 480.0, "range": 260.0,
+		"desc": "Curse an enemy: it deals 15% less damage and is slowed."},
+	"blood_pact": {"class": "ritual", "tier": 2, "kind": "stance", "name": "Blood Pact", "cd": 16.0, "cost": 0, "time": 6.0, "hp_cost": 0.1,
+		"desc": "Pay 10% of your max health: +30% damage for 6s."},
+	"soul_rend": {"class": "ritual", "tier": 3, "kind": "arc", "name": "Soul Rend", "cd": 8.0, "cost": 16,
+		"radius": 38.0, "angle": 55.0, "mult": 1.0, "bleed": 6.0, "drain": 0.3, "desc": "A deep ritual cut: bleeds, and heals you a little."},
+	"sacrifice": {"class": "ritual", "tier": 4, "kind": "around", "name": "Sacrifice", "cd": 14.0, "cost": 10, "hp_cost": 0.15,
+		"radius": 80.0, "mult": 2.6, "drain": 0.4, "desc": "Pay 15% of your max health: blood bursts from you, hitting everything around, and you heal 40% of the damage."},
+	"rd_drain": {"class": "ritual", "tier": 2, "kind": "passive", "name": "Bloodthirst", "desc": "Ritual dagger hits heal you for 5% of the damage."},
+	"rd_quick": {"class": "ritual", "tier": 3, "kind": "passive", "name": "Quick Rites", "desc": "Ritual daggers attack 15% faster."},
+	"rd_curse": {"class": "ritual", "tier": 3, "kind": "passive", "name": "Lingering Curse", "desc": "Ritual dagger hits make enemies deal 15% less damage for 2s."},
+	"rd_blood": {"class": "ritual", "tier": 4, "kind": "passive", "name": "Blood Magic", "desc": "+20% damage while under 50% health."},
+	# ================================================================ RUNE STONES — thrown and placed runes
+	"explosive_rune": {"class": "runes", "tier": 1, "kind": "rain", "name": "Explosive Rune", "cd": 5.0, "cost": 15,
+		"count": 1, "radius": 50.0, "mult": 1.6, "range": 240.0, "color": [0.45, 0.9, 0.95], "desc": "Throw a rune that explodes where it lands."},
+	"frost_rune": {"class": "runes", "tier": 2, "kind": "rain", "name": "Frost Rune", "cd": 8.0, "cost": 16,
+		"count": 1, "radius": 60.0, "mult": 0.9, "slow": 3.0, "root": 1.0, "range": 240.0, "color": [0.6, 0.85, 1.0], "desc": "A rune of ice: roots, then slows everything nearby."},
+	"rune_trap": {"class": "runes", "tier": 2, "kind": "rune_trap", "name": "Rune Trap", "cd": 6.0, "cost": 14,
+		"radius": 50.0, "mult": 2.0, "stun": 1.0, "range": 200.0, "desc": "Place a hidden rune (up to 3). The first enemy that steps near it sets it off: damage and a stun."},
+	"rune_ward": {"class": "runes", "tier": 3, "kind": "barrier", "name": "Rune of Warding", "cd": 14.0, "cost": 20,
+		"shield": 0.15, "slow_around": 80.0, "desc": "Runes circle you: a shield worth 15% of your max health, and enemies near you are slowed."},
+	"rune_storm": {"class": "runes", "tier": 4, "kind": "rain", "name": "Rune Storm", "cd": 14.0, "cost": 28,
+		"count": 8, "radius": 90.0, "time": 1.5, "mult": 0.7, "range": 280.0, "color": [0.45, 0.9, 0.95], "desc": "A storm of exploding runes over a wide area."},
+	"rn_power": {"class": "runes", "tier": 2, "kind": "passive", "name": "Carved Deep", "desc": "+15% damage with rune stones."},
+	"rn_range": {"class": "runes", "tier": 3, "kind": "passive", "name": "Long Throw", "desc": "+40 range with rune stones."},
+	"rn_chill": {"class": "runes", "tier": 3, "kind": "passive", "name": "Frost Etching", "desc": "Rune explosions also slow."},
+	"rn_mines": {"class": "runes", "tier": 4, "kind": "passive", "name": "Minefield", "desc": "Up to 5 rune traps, and they hit 30% harder."},
+	# ================================================================ TOME (off-hand) — protection and control
+	"mana_shield": {"class": "tome", "tier": 1, "kind": "barrier", "name": "Mana Shield", "cd": 12.0, "cost": 22,
+		"shield": 0.2, "desc": "A shield of mana absorbs damage worth 20% of your max health."},
+	"mend": {"class": "tome", "tier": 2, "kind": "barrier", "name": "Mend", "cd": 14.0, "cost": 25,
+		"heal": 0.2, "desc": "Heal 20% of your max health."},
+	"bind": {"class": "tome", "tier": 2, "kind": "shot", "name": "Bind", "cd": 9.0, "cost": 14,
+		"mult": 0.5, "root": 2.5, "style": "orb", "color": [0.6, 1.0, 0.65], "speed": 520.0, "range": 260.0, "desc": "Glowing chains root the first enemy hit for 2.5s."},
+	"arcane_surge": {"class": "tome", "tier": 3, "kind": "stance", "name": "Arcane Surge", "cd": 20.0, "cost": 0, "time": 6.0,
+		"desc": "For 6s your skills cost no stamina and deal 15% more damage."},
+	"mass_bind": {"class": "tome", "tier": 4, "kind": "around", "name": "Mass Bind", "cd": 16.0, "cost": 25,
+		"radius": 100.0, "mult": 0.6, "root": 2.0, "desc": "Chains burst out of the tome and root everything around you."},
+	"tm_wisdom": {"class": "tome", "tier": 2, "kind": "passive", "name": "Wisdom", "desc": "+20 max stamina with a tome."},
+	"tm_regen": {"class": "tome", "tier": 3, "kind": "passive", "name": "Meditation", "desc": "+25% stamina regeneration with a tome."},
+	"tm_scholar": {"class": "tome", "tier": 3, "kind": "passive", "name": "Scholar", "desc": "+10% skill damage with a tome."},
+	"tm_quick": {"class": "tome", "tier": 4, "kind": "passive", "name": "Quick Study", "desc": "5% shorter cooldowns with a tome."},
 }
 
 # ---------------------------------------------------------------- upgrades
@@ -225,6 +323,7 @@ const RANK_SCALE := {
 	"range": [0.15, "%+d%% range"], "speed": [0.10, "%+d%% projectile speed"], "time": [0.15, "%+d%% duration"],
 	"stun": [0.15, "%+d%% stun"], "slow": [0.15, "%+d%% slow"], "bleed": [0.15, "%+d%% bleeding"], "knock": [0.15, "%+d%% knockback"],
 	"cd": [-0.08, "%+d%% cooldown"], "cost": [-0.06, "%+d%% stamina cost"],
+	"shield": [0.15, "%+d%% shield"], "heal": [0.15, "%+d%% healing"], "root": [0.15, "%+d%% root"],
 }
 
 
@@ -258,7 +357,8 @@ static func rank_text(id: String) -> String:
 
 
 const STARTERS := {"sword": "cleave", "spear": "thrust", "club": "smash", "axe": "chop", "dagger": "flurry", "shield": "block",
-	"shortbow": "quickdraw", "longbow": "power_shot", "crossbow": "heavy_bolt", "sling": "skipping_stone", "knife": "slash", "quiver": "fire_arrow"}
+	"shortbow": "quickdraw", "longbow": "power_shot", "crossbow": "heavy_bolt", "sling": "skipping_stone", "knife": "slash", "quiver": "fire_arrow",
+	"staff": "arcane_burst", "wand": "magic_missiles", "scepter": "arcane_slash", "ritual": "siphon", "runes": "explosive_rune", "tome": "mana_shield"}
 
 
 static func xp_to_next(lvl: int) -> int:
@@ -311,6 +411,8 @@ static func hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool 
 	if not is_instance_valid(e) or e.dead:
 		return
 	var dmg := p.attack_damage() * mult * p.skill_mult(skill) * p.situational_mult(e)
+	if p.kit != null:
+		dmg *= p.kit.class_mult(String(d.get("class", "")), skill)
 	if d.has("execute") and e.hp < e.max_hp * 0.3:
 		dmg *= float(d.execute)
 	if d.has("behind") and p.is_behind(e):
@@ -318,8 +420,16 @@ static func hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool 
 		Game.float_text(e.global_position + Vector2(0, -44), "Backstab!", Color(1, 0.6, 0.3))
 	e.take_damage(dmg, p, not skill)
 	p.on_dealt_damage(e, dmg, String(d.get("class", "")))
+	if d.has("drain"):
+		p.heal_quiet(dmg * float(d.drain))
 	if e.dead:
 		return
+	if d.has("weaken"):
+		e.add_status("weaken", float(d.weaken))
+	if skill and p.kit != null:
+		p.kit.on_skill_hit(e, d)
+		if not is_instance_valid(e) or e.dead:
+			return
 	if d.has("stun"):
 		e.add_status("stun", float(d.stun))
 	if d.has("slow"):
@@ -342,7 +452,16 @@ static func hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool 
 static func execute(p: Player, id: String, aim: Vector2) -> bool:
 	var d: Dictionary = ranked(id, p.skill_rank(id))
 	d["class"] = DEFS[id].class
+	if p.kit != null:
+		d = p.kit.adjust_skill(id, d)
 	var col: Color = CLASS_COLORS[d.class]
+	if d.has("hp_cost"):   # blood magic: pay with health
+		var hc := p.max_hp * float(d.hp_cost)
+		if p.hp <= hc + 1.0:
+			p.msg("Too weak to pay %d health." % int(hc), Color(0.9, 0.4, 0.4))
+			return false
+		p.hp -= hc
+		Game.float_text(p.global_position + Vector2(0, -40), "-%d" % int(hc), Color(0.9, 0.2, 0.25))
 	var dir := (aim - p.global_position).normalized()
 	if dir == Vector2.ZERO:
 		dir = p.facing
@@ -434,6 +553,34 @@ static func execute(p: Player, id: String, aim: Vector2) -> bool:
 			p.vault_to(land)
 		"stance":
 			p.start_stance(id, float(d.time))
+		"teleport":
+			var w := Game.world
+			var land := p.global_position + dir * minf(float(d.distance), maxf(40.0, aim.distance_to(p.global_position)))
+			var tries := 0
+			while not w.is_walkable_static(w.world_to_cell(land)) and tries < 12:
+				land -= dir * 12.0
+				tries += 1
+			if not w.is_walkable_static(w.world_to_cell(land)) or land.distance_to(p.global_position) < 20.0:
+				p.msg("Nowhere to blink.", Color(1, 0.7, 0.5))
+				return false
+			Effect.burst(p.global_position, col, 18.0)
+			p.global_position = land
+			p._last_cell = p.cell()
+			p.stop()
+			Effect.burst(land, col, 18.0)
+		"barrier":
+			if d.has("shield"):
+				p.barrier = maxf(p.barrier, p.max_hp * float(d.shield))
+				Game.float_text(p.global_position + Vector2(0, -44), "+%d shield" % int(p.max_hp * float(d.shield)), col)
+			if d.has("heal"):
+				p.heal(p.max_hp * float(d.heal))
+			Effect.ring(p.global_position, col, 26.0, 0.45)
+			if d.has("slow_around"):
+				Effect.ring(p.global_position, col, float(d.slow_around), 0.4)
+				for e in in_circle(p.global_position, float(d.slow_around), p.team):
+					e.add_status("slow", 3.0)
+		"rune_trap":
+			return MageKit.place_rune(p, p.global_position + (aim - p.global_position).limit_length(float(d.range)), d)
 		"shot":
 			return _shot(p, id, d, dir, aim, col)
 		"rain":
@@ -569,7 +716,7 @@ static func fire_shot(p: Player, d: Dictionary, dir: Vector2, col: Color, from: 
 	pr.vel = dir * float(d.get("speed", 520.0)) * p.arrow_speed_mult()
 	pr.max_range = float(d.get("range", 260.0)) * p.arrow_speed_mult()
 	pr.damage = 0.0
-	pr.hit_radius = 6.0 if pr.style == "rock" else 5.0
+	pr.hit_radius = float(d.get("hit_r", 6.0 if pr.style == "rock" else 5.0))
 	pr.color = col
 	pr.pierce = d.get("pierce", false)
 	pr.weapon_class = d.class
@@ -646,6 +793,8 @@ static func _pull_to(p: Player, at: Vector2) -> void:
 
 
 static func _rain(p: Player, d: Dictionary, aim: Vector2, col: Color) -> void:
+	if d.has("color"):
+		col = Color(d.color[0], d.color[1], d.color[2])
 	var at := p.global_position + (aim - p.global_position).limit_length(float(d.range))
 	var r := float(d.radius)
 	var count := int(d.count)

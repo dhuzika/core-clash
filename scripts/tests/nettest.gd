@@ -70,7 +70,7 @@ func _host_tick(mm: MatchManager) -> void:
 		w.place(c + Vector2i(0, 2), Items.get_def("arrow_tower"))
 		_ok["core_placed"] = mm.core_cell == c
 		p.global_position = w.cell_pos(c + Vector2i(-2, 0))
-		if mode != "pvp":
+		if not mode.begins_with("pvp"):
 			Game.cheats["god"] = true   # keep the defender standing; we test the raid itself
 	if mm.raider != null and not _buffed:
 		_buffed = true
@@ -78,12 +78,13 @@ func _host_tick(mm: MatchManager) -> void:
 		r.level = 60
 		r._apply_level_stats()
 		r.hp = r.max_hp
-		if mode != "pvp":
+		if not mode.begins_with("pvp"):
 			r.inventory.slots[Player.SLOT_WEAPON] = {"id": "huge_club", "count": 1}
 		_ok["raider_class"] = r.char_class
+		_ok["raider_kit"] = r.kit.get_script().get_global_name() if r.kit != null else "none"
 		_ok["mercs_arrived"] = get_tree().get_nodes_in_group("allies").filter(func(a): return a.team == "raider" and a.kind.begins_with("merc")).size()
 		_ok["raider_spawned"] = r.team == "raider" and r.remote
-	if mode == "pvp" and mm.phase == "raid" and mm.raider != null and is_instance_valid(mm.raider):
+	if mode.begins_with("pvp") and mm.phase == "raid" and mm.raider != null and is_instance_valid(mm.raider):
 		var r := mm.raider
 		if _pvp_start.is_empty():
 			p.global_position = r.global_position + Vector2(60, 0)   # walk up to the raider
@@ -130,12 +131,13 @@ var _click_t := 0.0
 
 func _client_tick(mm: MatchManager) -> void:
 	var p := Game.player
-	if mode == "pvp" and mm.phase == "prep" and p.char_class != "archer" and not Net.in_raid_view:
-		p.become_class("archer")   # the case that failed in a real match: an archer raider
+	var want_cls := "mage" if mode == "pvpmage" else "archer"
+	if mode.begins_with("pvp") and mm.phase == "prep" and p.char_class != want_cls and not Net.in_raid_view:
+		p.become_class(want_cls)   # archer: the case that failed in a real match; mage: the newest class
 		p.inventory.add("merc_brute_contract", 1)
 		p.inventory.add("merc_sapper_contract", 1)
 		p.inventory.add("spyglass", 1)
-	if mode == "pvp" and mm.phase == "prep" and not _ok.has("scout_sent") and _t > 4.0:
+	if mode.begins_with("pvp") and mm.phase == "prep" and not _ok.has("scout_sent") and _t > 4.0:
 		_ok["scout_sent"] = true
 		p.use_slot(p.inventory.bag_indices().filter(func(i): return p.inventory.slots[i] != null and p.inventory.slots[i]["id"] == "spyglass")[0])
 	if not mm.last_scout.is_empty():
@@ -148,7 +150,7 @@ func _client_tick(mm: MatchManager) -> void:
 		_ok["sees_puppets"] = true
 	if p.max_hp > 500.0:
 		_ok["host_state_arrives"] = true
-	if mm.phase == "raid" and mode == "pvp" and Net.view != null:
+	if mm.phase == "raid" and mode.begins_with("pvp") and Net.view != null:
 		_click_t -= get_process_delta_time()
 		if _click_t <= 0.0:
 			_click_t = 0.5
@@ -161,6 +163,10 @@ func _client_tick(mm: MatchManager) -> void:
 					var pid: int = Net.view.puppet_at(pup.position)
 					_ok["client_finds_defender"] = pid == id
 					Game.player._net("attack_id", [pid])
+					if mode == "pvpmage":   # and a spell at them
+						Game.player.cooldowns[0] = 0.0
+						Game.player.cast(0, pup.position)
+						_ok["spell_sent"] = true
 					break
 	if mm.phase == "raid" and mode == "core":
 		_click_t -= get_process_delta_time()

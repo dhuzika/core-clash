@@ -58,8 +58,9 @@ var _skill_combo := false
 
 # ---- knight orders (sub-classes)
 var orders: Dictionary = {"bastion": 0, "blood": 0, "constellation": 0}
-var char_class := "knight"       # knight / archer
-var kit: ArcherKit = null        # archer-only mechanics (horse, tailwind, venom, ultimates)
+var char_class := "knight"       # knight / archer / mage
+var kit: ClassKit = null         # class-only mechanics: ArcherKit (horse, tailwind...) / MageKit (undead, elements, time)
+var element := ""                # Elemental Mage: fire / water / air, chosen at 25 points (forever)
 var remote := false              # 1v1 host: this Player is the raider, driven by the other computer
 var net_proxy := false           # 1v1 raider's own screen: a mirror of the host's copy; input goes to the host
 var peer_id := 0
@@ -188,6 +189,11 @@ func become_class(cls: String) -> void:
 	for c in Skills.classes_for(cls):
 		skills_owned[Skills.STARTERS[c]] = true
 	look_order = ""
+	element = ""
+	if kit != null:   # a new class brings its own kit
+		kit.dismount()
+		kit.queue_free()
+		kit = null
 	if cls == "archer":
 		loadout = ["quickdraw", "fire_arrow", "slash", ""] as Array[String]
 		inventory.slots[SLOT_WEAPON] = {"id": "wooden_shortbow", "count": 1}
@@ -195,18 +201,21 @@ func become_class(cls: String) -> void:
 		inventory.add("hunting_knife", 1)
 		inventory.add("fire_arrows", 5)
 		sprite.texture = load("res://assets/creatures/archer.png")
-		if kit == null:
-			kit = ArcherKit.new()
-			add_child(kit)
+		kit = ArcherKit.new()
+		add_child(kit)
+	elif cls == "mage":
+		loadout = ["magic_missiles", "mana_shield", "arcane_burst", ""] as Array[String]
+		inventory.slots[SLOT_WEAPON] = {"id": "apprentice_wand", "count": 1}
+		inventory.slots[SLOT_OFFHAND] = {"id": "worn_tome", "count": 1}
+		inventory.add("apprentice_staff", 1)
+		sprite.texture = load("res://assets/creatures/mage.png")
+		kit = MageKit.new()
+		add_child(kit)
 	else:
 		loadout = ["cleave", "block", "thrust", ""] as Array[String]
 		inventory.slots[SLOT_WEAPON] = {"id": "wooden_sword", "count": 1}
 		inventory.slots[SLOT_OFFHAND] = null
 		sprite.texture = load("res://assets/creatures/player.png")
-		if kit != null:
-			kit.dismount()
-			kit.queue_free()
-			kit = null
 	cooldowns = [0.0, 0.0, 0.0, 0.0]
 	_ult_cd = 0.0
 	_sync_companions()
@@ -214,7 +223,7 @@ func become_class(cls: String) -> void:
 
 
 func class_title() -> String:
-	return "Archer" if char_class == "archer" else "Knight"
+	return {"archer": "Archer", "mage": "Mage"}.get(char_class, "Knight")
 
 
 func weapon_def() -> Dictionary:
@@ -236,9 +245,32 @@ func has_quiver() -> bool:
 	return s != null and Items.get_def(s["id"]).get("quiver", false)
 
 
+func has_tome() -> bool:
+	var s = inventory.slots[SLOT_OFFHAND]
+	return s != null and Items.get_def(s["id"]).get("tome", false)
+
+
+func choose_element(el: String) -> void:
+	## Elemental Mage, at 25 points: pick fire, water or air. Forever.
+	if _net("choose_element", [el]):
+		element = el
+		return
+	if element != "" or not el in Orders.ELEMENTS or int(orders.get("elemental", 0)) < 25:
+		return
+	element = el
+	_ult_cd = 0.0
+	var col: Color = Orders.ELEMENT_COLORS[el]
+	Effect.ring(global_position, col, 50.0, 0.7)
+	msg("You are bound to %s. Your ultimates: %s." % [Orders.ELEMENT_NAMES[el].to_upper(),
+		", ".join(Orders.ELEMENT_ULTS[el].map(func(u): return u.name))], col)
+	update_look()
+
+
 func holds_class(cls: String) -> bool:
 	if cls == "shield":
 		return has_shield()
+	if cls == "tome":
+		return has_tome()
 	if cls == "quiver":
 		return has_quiver() and weapon_def().get("ranged", false)
 	return weapon_class() == cls
@@ -269,7 +301,17 @@ func order_minor(key: String) -> float:
 
 
 func current_ultimate() -> Dictionary:
-	return Orders.ultimate(orders)
+	var u := Orders.ultimate(orders)
+	if u.has("element_ult"):
+		if element == "":
+			u["choose"] = true
+			u["name"] = "Choose your element"
+			u["desc"] = "Open the skill panel (Tab) and choose FIRE, WATER or AIR."
+			return u
+		var eu := Orders.element_ult(element, int(u.element_ult))
+		for k in eu:
+			u[k] = eu[k]
+	return u
 
 
 func knight_points() -> int:
@@ -365,7 +407,7 @@ func add_order_point(o: String) -> bool:
 
 
 func update_look() -> void:
-	if char_class == "archer":
+	if char_class != "knight":
 		_update_archer_look()
 		return
 	## Your Main Order decides your armor; before that, the order with the most points (5+).
@@ -395,7 +437,7 @@ func _update_archer_look() -> void:
 	if o == look_order:
 		return
 	look_order = o
-	sprite.texture = load("res://assets/creatures/%s.png" % ("archer_" + o if o != "" else "archer"))
+	sprite.texture = load("res://assets/creatures/%s.png" % ((char_class + "_" + o) if o != "" else char_class))
 	if o != "":
 		Effect.ring(global_position, Orders.ORDERS[o].color, 34.0, 0.6)
 
@@ -446,7 +488,7 @@ func _apply_level_stats() -> void:
 	var first := max_hp <= 0.0
 	max_hp = (100.0 + 14.0 * (level - 1) + order_minor("max_hp_flat") + gear_stat("max_hp")) * (1.0 + order_minor("hp_pct"))
 	hp = max_hp if first else minf(hp, max_hp)
-	max_mana = 100.0 + 5.0 * (level - 1) + order_minor("stamina") + gear_stat("stamina")
+	max_mana = 100.0 + 5.0 * (level - 1) + order_minor("stamina") + gear_stat("stamina") + (kit.stamina_bonus() if kit != null else 0.0)
 	mana = minf(mana, max_mana)
 
 
@@ -463,7 +505,7 @@ func gain_xp(n: int) -> void:
 		mana = max_mana
 		Effect.ring(global_position, Color(1, 0.9, 0.4), 40.0, 0.6)
 		Game.float_text(global_position + Vector2(0, -52), "LEVEL %d!" % level, Color(1, 0.9, 0.3))
-		Game.message("You reached level %d! (+1 knight point — press Tab)" % level, Color(1, 0.9, 0.4))
+		Game.message("You reached level %d! (+1 %s point — press Tab)" % [level, class_title().to_lower()], Color(1, 0.9, 0.4))
 
 
 func attack_damage() -> float:
@@ -497,6 +539,10 @@ func attack_damage() -> float:
 		d *= 1.2
 	if cls == "longbow" and skills_owned.has("lb_steady") and _still_t >= 1.0:
 		d *= 1.2
+	if kit != null:
+		d *= kit.damage_mult()
+	if has_status("weaken"):   # cursed (Hex, Curse of Weakness) in a 1v1
+		d *= 0.85
 	return d
 
 
@@ -528,6 +574,8 @@ func attack_speed() -> float:
 		t /= 1.15
 	if has_quiver() and skills_owned.has("qv_draw"):
 		t /= 1.1
+	if kit != null:
+		t /= kit.atk_speed_mult()
 	return t
 
 
@@ -545,6 +593,8 @@ func situational_mult(e: Creature) -> float:
 		m *= 1.0 + 0.06 * _rage
 	if has_milestone("hemorrhage") and e._poison_t > 0.0:
 		m *= 1.2
+	if kit != null:
+		m *= kit.target_mult(e)
 	return m
 
 
@@ -601,6 +651,8 @@ func defense() -> float:
 	if has_milestone("constellation_link") and _companion_count() >= 3:
 		t *= 1.15
 	t += potion("stoneskin")
+	if kit != null:
+		t += kit.defense_bonus()
 	return t
 
 
@@ -651,6 +703,8 @@ func reach() -> float:
 			rr += 60.0
 		if stances.has("eagle_eye"):
 			rr *= 1.4
+		if kit != null:
+			rr += kit.reach_bonus()
 		return rr
 	var r := float(weapon_def().get("reach", ATTACK_RANGE))
 	if weapon_class() == "spear" and skills_owned.has("spear_reach"):
@@ -663,7 +717,7 @@ func move_mult() -> float:
 		return 1.0
 	if not can_move() or _fortress_t > 0.0:
 		return 0.0
-	var slow_k := 0.55 if has_status("slow") else 1.0
+	var slow_k := (0.55 if has_status("slow") else 1.0) * (0.12 if has_status("timeslow") else 1.0)
 	var fast_k := 2.5 if Game.cheats.get("fast", false) and not remote else 1.0
 	var kit_k := kit.speed_mult() if kit != null else 1.0
 	return slow_k * buff_mult * (1.0 + speed_bonus()) * fast_k * kit_k
@@ -735,9 +789,11 @@ func _process(delta: float) -> void:
 			_respawn()
 		return
 	_survival(delta)
-	mana = minf(max_mana, mana + 8.0 * (1.0 + order_minor("stam_regen")) * delta)
+	var regen_k := kit.regen_mult() if kit != null else 1.0
+	var cd_k := kit.cd_tick_mult() if kit != null else 1.0
+	mana = minf(max_mana, mana + 8.0 * (1.0 + order_minor("stam_regen")) * regen_k * delta)
 	for i in cooldowns.size():
-		cooldowns[i] = maxf(0.0, cooldowns[i] - delta)
+		cooldowns[i] = maxf(0.0, cooldowns[i] - delta * cd_k)
 	_apply_cheats()
 	for t in ["_attack_cd", "_coat_poison_t", "_rage_t", "_invuln_t", "_fortress_t", "_fortress_cd", "_frenzy_t", "_frenzy_cd",
 			"_unbreak_cd", "_bloodlet_t", "_avatar_t", "_citadel_t", "_hunt_t", "_starbound_t", "_ult_cd"]:
@@ -757,13 +813,14 @@ func _process(delta: float) -> void:
 		stances[s] -= delta
 		if stances[s] <= 0.0:
 			stances.erase(s)
-	if stances.has("barrage"):
-		_barrage_t -= delta
-		if _barrage_t <= 0.0:
-			_barrage_t = 0.22
-			var bt: Creature = nearest_enemy(global_position, reach())
-			if bt != null and is_ranged():
-				fire_arrow(bt, float(Skills.ranked("barrage", skill_rank("barrage")).mult))
+	for auto in ["barrage", "spellstorm"]:   # stances that keep firing on their own
+		if stances.has(auto) and not has_status("frozen"):
+			_barrage_t -= delta
+			if _barrage_t <= 0.0:
+				_barrage_t = 0.22 if auto == "barrage" else 0.2
+				var bt: Creature = nearest_enemy(global_position, reach())
+				if bt != null and is_ranged():
+					fire_arrow(bt, float(Skills.ranked(auto, skill_rank(auto)).mult))
 	if stances.has("whirlwind"):
 		_whirl_tick -= delta
 		if _whirl_tick <= 0.0:
@@ -881,6 +938,9 @@ func heal_quiet(amount: float) -> void:
 
 
 func _after_physics(delta: float) -> void:
+	if kit != null and kit.frozen():
+		stop()
+		return
 	if _vault_t > 0.0:
 		_vault_t -= delta
 		sprite.offset.y = (4.0 - 16.0) - sin(clampf(1.0 - _vault_t / maxf(_vault_len, 0.01), 0.0, 1.0) * PI) * 14.0
@@ -1039,8 +1099,10 @@ func fire_arrow(t: Creature, mult: float) -> void:
 	pr.max_range = reach() + 40.0
 	pr.hit_radius = 5.0
 	pr.weapon_class = weapon_class()
-	pr.pierce = weapon_class() == "longbow" and skills_owned.has("lb_pierce")
+	pr.pierce = (weapon_class() == "longbow" and skills_owned.has("lb_pierce")) or (kit != null and kit.basic_pierce())
 	var bounce := (weapon_class() == "shortbow" and skills_owned.has("sb_ricochet") and randf() < 0.25) or (weapon_class() == "sling" and skills_owned.has("sl_bounce"))
+	if wd.has("color"):   # magic bolts
+		pr.color = Color(wd.color[0], wd.color[1], wd.color[2])
 	if not fx.is_empty():
 		pr.color = Color(fx.color[0], fx.color[1], fx.color[2])
 		pr.style = "orb"
@@ -1220,6 +1282,8 @@ func on_dealt_damage(e: Creature, dmg: float, cls: String) -> void:
 
 func on_kill(e: Enemy, xp_gain: int) -> void:
 	gain_xp(xp_gain)
+	if kit != null:
+		kit.on_kill(e)
 	if has_milestone("feast"):
 		heal(max_hp * 0.06)
 	if has_milestone("blood_moon"):
@@ -1242,6 +1306,8 @@ func cast(i: int, aim: Variant = null) -> bool:
 	if _net("cast", [i, aim if aim != null else get_global_mouse_position()]):
 		return true
 	var m: Vector2 = aim if aim != null else aim_pos()
+	if has_status("frozen") or (kit != null and kit.frozen()):
+		return false
 	if i == 3:
 		return cast_ultimate(m)
 	var id := loadout[i]
@@ -1273,7 +1339,9 @@ func cast(i: int, aim: Variant = null) -> bool:
 	if d.get("move", false) and kit != null:
 		kit.on_move_skill(cast_from)
 	_blood_paid = false
-	cooldowns[i] = float(d.cd) * maxf(0.4, 1.0 - order_minor("cdr") - gear_stat("cdr"))
+	cooldowns[i] = float(d.cd) * maxf(0.4, 1.0 - order_minor("cdr") - gear_stat("cdr")) * (kit.cd_mult() if kit != null else 1.0)
+	if kit != null:
+		kit.on_skill_cast(id, m)
 	if id == "wall_breaker" and skills_owned.has("club_demolish"):
 		cooldowns[i] *= 0.6
 	if id == "block" and skills_owned.has("shield_quick"):
@@ -1323,6 +1391,8 @@ func move_to(p: Vector2) -> bool:
 func _pay(cost: float) -> bool:
 	if Game.cheats.get("stamina", false) and not remote:
 		return true
+	if kit != null:
+		cost *= kit.cost_mult()
 	if mana >= cost:
 		mana -= cost
 		return true
@@ -1368,7 +1438,13 @@ func _starlight_trail() -> void:
 func cast_ultimate(m: Vector2) -> bool:
 	var u := current_ultimate()
 	if u.is_empty():
-		Game.message("No ultimate yet — reach 25 points in one of your sub-classes (Tab).", Color(0.8, 0.8, 1))
+		msg("No ultimate yet — reach 25 points in one of your sub-classes (Tab).", Color(0.8, 0.8, 1))
+		return false
+	if u.get("passive", false):
+		msg("%s is passive: the monsters you kill rise as your undead (up to %d)." % [u.name, int(u.cap)], Orders.ORDERS.necromancer.color)
+		return false
+	if u.get("choose", false):
+		msg("Choose your element first: Tab → Elemental Mage → Fire / Water / Air.", Orders.ORDERS.elemental.color)
 		return false
 	if _ult_cd > 0.0:
 		Game.message("%s is on cooldown." % u.name, Color(0.8, 0.8, 1))
@@ -1376,12 +1452,16 @@ func cast_ultimate(m: Vector2) -> bool:
 	if not _pay(float(u.cost)):
 		return false
 	var col: Color = Orders.ORDERS[u.order].color
+	if element != "" and u.has("element_ult"):
+		col = Orders.ELEMENT_COLORS[element]
 	var dir := (m - global_position).normalized()
 	if dir == Vector2.ZERO:
 		dir = facing
 	face_toward(global_position + dir)
 	match String(u.id):
-		"cyclone", "fairy_court", "wrath_sky_god", "trample", "nightmare_steed", "dragon_rider", "puppet_show", "mirage_snare", "phantom_titan":
+		"cyclone", "fairy_court", "wrath_sky_god", "trample", "nightmare_steed", "dragon_rider", "puppet_show", "mirage_snare", "phantom_titan", \
+				"fireball", "meteor", "phoenix_form", "tidal_wave", "maelstrom", "deluge", "wind_blades", "thunderstorm", "hurricane", \
+				"rewind", "time_bubble", "time_stop":
 			if kit == null:
 				return false
 			kit.ultimate(String(u.id), m, dir)
@@ -1446,7 +1526,7 @@ func cast_ultimate(m: Vector2) -> bool:
 						c.hp = c.max_hp)
 	Effect.ring(global_position, col, 30.0, 0.5)
 	Game.float_text(global_position + Vector2(0, -52), u.name + "!", col)
-	_ult_cd = float(u.cd) * (1.0 - order_minor("cdr"))
+	_ult_cd = float(u.cd) * (1.0 - order_minor("cdr")) * (kit.cd_mult() if kit != null else 1.0)
 	_blood_paid = false
 	return true
 
@@ -1678,7 +1758,7 @@ func export_state() -> Dictionary:
 	return {"char_class": char_class, "level": level, "xp": xp, "slots": inventory.slots.duplicate(true),
 		"skills": skills_owned.keys(), "ranks": skill_ranks.duplicate(), "orders": orders.duplicate(),
 		"wlevel": weapon_level.duplicate(), "wxp": weapon_xp.duplicate(), "loadout": Array(loadout), "food": food,
-		"selected": selected, "look": look_order}
+		"selected": selected, "look": look_order, "element": element}
 
 
 func import_state(st: Dictionary) -> void:
@@ -1692,6 +1772,7 @@ func import_state(st: Dictionary) -> void:
 		skills_owned[id] = true
 	skill_ranks = (st.ranks as Dictionary).duplicate()
 	orders = (st.orders as Dictionary).duplicate()
+	element = String(st.get("element", ""))
 	weapon_level = (st.wlevel as Dictionary).duplicate()
 	weapon_xp = (st.wxp as Dictionary).duplicate()
 	var lo: Array[String] = []
@@ -2156,7 +2237,7 @@ func use_slot(i: int) -> void:
 		_swap_into(i, rs)
 	elif d.has("amulet"):
 		_swap_into(i, SLOT_AMULET)
-	elif d.has("shield"):
+	elif d.has("shield") or d.has("quiver") or d.has("tome"):
 		if weapon_def().get("two_handed", false):
 			Game.message("Your %s needs both hands." % Items.name_of(inventory.slots[SLOT_WEAPON]["id"]), Color(1, 0.7, 0.5))
 			return
@@ -2465,6 +2546,8 @@ func action_progress() -> float:
 func take_damage(amount: float, attacker: Creature = null, melee: bool = false) -> void:
 	if dead or _invuln_t > 0.0 or (Game.cheats.get("god", false) and not remote):
 		return
+	if kit != null and kit.frozen():
+		return
 	if kit != null and amount > 0.0:
 		var melee_hit: bool = attacker is Enemy and attacker.state in ["windup", "lunging", "recover"] and attacker.global_position.distance_to(global_position) < 90.0
 		amount = kit.filter_damage(amount, attacker, melee_hit)
@@ -2553,9 +2636,13 @@ func take_damage(amount: float, attacker: Creature = null, melee: bool = false) 
 	# Crimson Frenzy / Crimson Avatar: can't die from anything (hits, poison, bleeding...)
 	if amount > 0.0 and hp - roundf(amount) <= 0.0 and (_frenzy_t > 0.0 or _avatar_t > AVATAR_LEN - AVATAR_IMMORTAL):
 		amount = maxf(0.0, hp - 1.0)
+	if amount > 0.0 and hp - roundf(amount) <= 0.0 and kit != null and kit.prevent_death():
+		amount = maxf(0.0, hp - 1.0)
 	super(amount, attacker, melee)
 	if dead:
 		return
+	if kit != null:
+		kit.after_damaged()
 	if has_milestone("crimson_frenzy") and _frenzy_cd <= 0.0 and hp < max_hp * 0.2:
 		_frenzy_cd = 90.0
 		_frenzy_t = 4.0

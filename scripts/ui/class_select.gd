@@ -37,7 +37,7 @@ func _ready() -> void:
 	vb.add_child(row)
 	for c in [
 		["knight", "Knight", "Three orders:\nBastion — the protector\nBlood — the risk-taker\nConstellation — the mystic\n+ 6 weapon skill trees", true],
-		["mage", "Mage", "Coming soon.", false],
+		["mage", "Mage", "Three orders:\nNecromancer — the dead rise for you\nElemental — fire, water or air\nChronomancer — time magic\n+ 6 weapon skill trees", true],
 		["archer", "Archer", "Three orders:\nSylph — wind and fairies\nOutrider — the horse archer\nTrickster — traps and poison\n+ 6 weapon skill trees", true]]:
 		var card := VBoxContainer.new()
 		card.custom_minimum_size = Vector2(260, 300)
@@ -51,7 +51,7 @@ func _ready() -> void:
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		var at := AtlasTexture.new()
-		at.atlas = load("res://assets/creatures/%s.png" % ("archer" if c[0] == "archer" else "player"))
+		at.atlas = load("res://assets/creatures/%s.png" % {"archer": "archer", "mage": "mage"}.get(c[0], "player"))
 		at.region = Rect2(0, 0, 32, 32)
 		img.texture = at
 		img.modulate = Color.WHITE if c[3] else Color(0.3, 0.3, 0.3)
@@ -79,7 +79,9 @@ func _pick(cls: String) -> void:
 	get_tree().paused = false
 	Game.player.become_class(cls)
 	chosen.emit(cls)
-	if cls == "archer":
+	if cls == "mage":
+		Game.message("You are a Mage. Press Tab for your skill trees. Right click to cast bolts; your skills depend on the staff, wand, scepter, ritual dagger, rune stones or tome you hold.", Color(1, 0.9, 0.6))
+	elif cls == "archer":
 		Game.message("You are an Archer. Press Tab for your skill trees. Right click to shoot; your skills depend on the weapon you hold.", Color(1, 0.9, 0.6))
 	else:
 		Game.message("You are a Knight. Press Tab for your skill trees. Your skills depend on the weapon you hold.", Color(1, 0.9, 0.6))

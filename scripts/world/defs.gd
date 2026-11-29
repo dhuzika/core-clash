@@ -1,0 +1,446 @@
+class_name Defs
+## Ground, object and biome definitions. Ids map to atlas positions made by tools/gen_art.py:
+##   ground id N  -> ground.png row N-1 (4 variants)
+##   object id N  -> objects.png column N-1 (64x64)
+
+# ================================================================ biomes
+const B_OCEAN := 0
+const B_FOREST := 1
+const B_BEACH := 2
+const B_JUNGLE := 3
+const B_DESERT := 4
+const B_SNOW := 5
+const B_HILLS := 6
+const B_VOLCANO := 7
+const B_CAVE := 8
+const B_DUNGEON := 9
+
+const BIOMES := {
+	B_OCEAN: {"name": "Ocean", "tier": 0, "color": Color(0.15, 0.32, 0.55)},
+	B_FOREST: {"name": "Forest", "tier": 1, "color": Color(0.28, 0.55, 0.22)},
+	B_BEACH: {"name": "Beach", "tier": 1, "color": Color(0.9, 0.82, 0.55)},
+	B_JUNGLE: {"name": "Jungle", "tier": 2, "color": Color(0.1, 0.4, 0.18)},
+	B_DESERT: {"name": "Desert", "tier": 2, "color": Color(0.93, 0.74, 0.4)},
+	B_SNOW: {"name": "Snow", "tier": 2, "color": Color(0.92, 0.95, 0.98)},
+	B_HILLS: {"name": "Hills", "tier": 3, "color": Color(0.6, 0.6, 0.38)},
+	B_VOLCANO: {"name": "Volcano", "tier": 4, "color": Color(0.45, 0.18, 0.12)},
+	B_CAVE: {"name": "Cave", "tier": 2, "color": Color(0.3, 0.26, 0.22)},
+	B_DUNGEON: {"name": "Dungeon", "tier": 1, "color": Color(0.25, 0.24, 0.3)},
+}
+# monster level range per tier (tier 4 = volcano)
+const TIER_LEVELS := {1: Vector2(1, 25), 2: Vector2(25, 50), 3: Vector2(50, 75), 4: Vector2(70, 100)}
+
+# ================================================================ ground
+const G_GRASS := 1
+const G_DIRT := 2
+const G_SAND := 3
+const G_WATER := 4
+const G_MOUNTAIN := 5
+const G_STONE_FLOOR := 6
+const G_WOOD_FLOOR := 7
+const G_SHALLOW := 8
+const G_JUNGLE_GRASS := 9
+const G_MUD := 10
+const G_DESERT_SAND := 11
+const G_SANDSTONE_FLOOR := 12
+const G_SNOW := 13
+const G_ICE := 14
+const G_DRY_GRASS := 15
+const G_ROCK_GROUND := 16
+const G_ASH := 17
+const G_LAVA := 18
+const G_CAVE_FLOOR := 19
+const G_CAVE_WALL := 20
+const G_BRIDGE := 21
+const G_DUNGEON_FLOOR := 22
+const G_DUNGEON_WALL := 23
+const G_CHASM := 24
+const G_BOG := 25
+const G_MOSS_FLOOR := 26
+const GROUND_COUNT := 26
+
+const GROUND := {
+	G_GRASS: {"name": "grass", "walk": true, "color": Color(0.33, 0.62, 0.26)},
+	G_DIRT: {"name": "dirt", "walk": true, "color": Color(0.53, 0.38, 0.25)},
+	G_SAND: {"name": "sand", "walk": true, "color": Color(0.86, 0.77, 0.54)},
+	G_WATER: {"name": "water", "walk": false, "low": true, "color": Color(0.19, 0.43, 0.72)},
+	G_MOUNTAIN: {"name": "mountain", "walk": false, "color": Color(0.38, 0.37, 0.35)},
+	G_STONE_FLOOR: {"name": "stone floor", "walk": true, "color": Color(0.55, 0.55, 0.58), "build": "stone_floor"},
+	G_WOOD_FLOOR: {"name": "wooden floor", "walk": true, "color": Color(0.66, 0.46, 0.25), "build": "wood_floor"},
+	G_SHALLOW: {"name": "shallow water", "walk": true, "color": Color(0.33, 0.6, 0.8)},
+	G_JUNGLE_GRASS: {"name": "jungle floor", "walk": true, "color": Color(0.18, 0.48, 0.2)},
+	G_MUD: {"name": "mud", "walk": true, "color": Color(0.35, 0.29, 0.2)},
+	G_DESERT_SAND: {"name": "desert sand", "walk": true, "color": Color(0.9, 0.76, 0.48)},
+	G_SANDSTONE_FLOOR: {"name": "sandstone", "walk": true, "color": Color(0.82, 0.68, 0.47)},
+	G_SNOW: {"name": "snow", "walk": true, "color": Color(0.93, 0.95, 0.97)},
+	G_ICE: {"name": "ice", "walk": true, "color": Color(0.75, 0.88, 0.95)},
+	G_DRY_GRASS: {"name": "dry grass", "walk": true, "color": Color(0.54, 0.6, 0.3)},
+	G_ROCK_GROUND: {"name": "rocky ground", "walk": true, "color": Color(0.54, 0.52, 0.47)},
+	G_ASH: {"name": "ash", "walk": true, "color": Color(0.29, 0.27, 0.27)},
+	G_LAVA: {"name": "lava", "walk": false, "low": true, "color": Color(1.0, 0.45, 0.1)},
+	G_CAVE_FLOOR: {"name": "cave floor", "walk": true, "color": Color(0.29, 0.25, 0.22)},
+	G_CAVE_WALL: {"name": "cave wall", "walk": false, "color": Color(0.1, 0.09, 0.08)},
+	G_BRIDGE: {"name": "bridge", "walk": true, "color": Color(0.6, 0.42, 0.24)},
+	# "low": you can see / shoot / glide over it, but not walk on it and a hook can't grab it
+	G_DUNGEON_FLOOR: {"name": "flagstones", "walk": true, "color": Color(0.36, 0.35, 0.4)},
+	G_DUNGEON_WALL: {"name": "dungeon wall", "walk": false, "high": true, "color": Color(0.13, 0.12, 0.16)},
+	G_CHASM: {"name": "chasm", "walk": false, "low": true, "color": Color(0.02, 0.02, 0.03)},
+	G_BOG: {"name": "bog", "walk": true, "bog": true, "color": Color(0.27, 0.3, 0.18)},
+	G_MOSS_FLOOR: {"name": "mossy stones", "walk": true, "color": Color(0.3, 0.38, 0.28)},
+}
+
+# ================================================================ objects
+const O_TREE := 1
+const O_PINE := 2
+const O_STUMP := 3
+const O_BUSH := 4
+const O_BUSH_EMPTY := 5
+const O_ROCK := 6
+const O_COPPER_ROCK := 7
+const O_IRON_ROCK := 8
+const O_CACTUS := 9
+const O_FLOWERS := 10
+const O_TUFT := 11
+const O_PEBBLES := 12
+const O_WOOD_WALL := 13
+const O_STONE_WALL := 14
+const O_DOOR := 15
+const O_DOOR_OPEN := 16
+const O_WORKBENCH := 17
+const O_FURNACE := 18
+const O_ANVIL := 19
+const O_CAMPFIRE := 20
+const O_TORCH := 21
+const O_PALM := 22
+const O_JUNGLE_TREE := 23
+const O_FERN := 24
+const O_VINE_BUSH := 25
+const O_SNOW_PINE := 26
+const O_ICE_ROCK := 27
+const O_SILVER_ROCK := 28
+const O_DEAD_TREE := 29
+const O_SANDSTONE_ROCK := 30
+const O_GOLD_ROCK := 31
+const O_BONES := 32
+const O_SHELL := 33
+const O_DRIFTWOOD := 34
+const O_OBSIDIAN_ROCK := 35
+const O_FIRE_CRYSTAL := 36
+const O_COAL_ROCK := 37
+const O_GEM_ROCK := 38
+const O_MUSHROOM := 39
+const O_CAVE_ENTRANCE := 40
+const O_CAVE_EXIT := 41
+const O_CHEST := 42
+const O_CHEST_OPEN := 43
+const O_TENT := 44
+const O_FENCE := 45
+const O_RUIN_WALL := 46
+const O_SANDSTONE_WALL := 47
+const O_CRATE := 48
+const O_BOULDER := 49
+const O_ANTHILL := 50
+const O_OAK_SMALL := 51
+const O_BIRCH := 52
+const O_OLD_OAK := 53
+const O_FALLEN_LOG := 54
+const O_MOSSY_ROCK := 55
+const O_ROCK_CLUSTER := 56
+const O_REEDS := 57
+const O_LILY := 58
+const O_SAPLING := 59
+const O_WEB := 60
+const O_EGG_SAC := 61
+const O_DEN := 62
+const O_BEAR_CAVE := 63
+const O_TOTEM := 64
+const O_WATCHTOWER := 65
+const O_GRAVE := 66
+const O_FAIRY_STONE := 67
+const O_STATUE := 68
+const O_WELL := 69
+const O_CROPS := 70
+const O_SCARECROW := 71
+const O_WAGON := 72
+const O_BARREL := 73
+const O_LOGPILE := 74
+const O_ASHPIT := 75
+const O_LOG_SEAT := 76
+const O_RACK := 77
+const O_RUBBLE := 78
+const O_GOO := 79
+const O_FLOWERS2 := 80
+const O_QUEEN_MOUND := 81
+const O_SLIME_TRAP := 82
+const O_SPIKE_TRAP := 83
+const O_TRIPWIRE := 84
+const O_WEB_TRAP := 85
+const O_BARRICADE := 86
+const O_BONE_LURE := 87
+const O_COIN_LURE := 88
+const O_MEAT_BAIT := 89
+const O_ALCHEMY_TABLE := 90
+const O_DUNGEON_ENTRANCE := 91
+const O_DUNGEON_EXIT := 92
+const O_DCHEST := 93
+const O_DCHEST_RICH := 94
+const O_BOSS_CHEST := 95
+const O_LOCKED_DOOR := 96
+const O_DOOR_UNLOCKED := 97
+const O_CRACKED_WALL := 98
+const O_ROTTEN_BARRICADE := 99
+const O_PIT := 100
+const O_PIT_ROPED := 101
+const O_ROPE_UP := 102
+const O_SPIKE_PLATE := 103
+const O_SPIKE_PLATE_UP := 104
+const O_ARROW_TRAP := 105
+const O_VENT := 106
+const O_BRAZIER := 107
+const O_PILLAR := 108
+const O_COFFIN := 109
+const O_COFFIN_OPEN := 110
+const O_BOOKSHELF := 111
+const O_SHRINE := 112
+const O_SHRINE_USED := 113
+const O_PORTAL := 114
+const O_URN := 115
+const O_SKULL_PILE := 116
+const O_ARROW_TOWER := 117
+const O_BALLISTA := 118
+const O_STONE_THROWER := 119
+const O_FLAME_BRAZIER := 120
+const O_TAR_PIT := 121
+const O_WATCH_BELL := 122
+const O_PALISADE := 123
+const O_TRICK_CHEST := 124
+const O_CORE := 125
+const OBJECT_COUNT := 125
+
+# block:    can't walk through
+# harvest:  right-click to gather. tool "" = bare hands. becomes = object left behind (0 = nothing)
+#           regrow = seconds until it turns back into the original
+# build:    item returned when the player dismantles it (shift + right-click)
+# use:      right-click swaps to this object (doors)
+# deco:     decoration that building can overwrite
+# cave:     "enter" / "exit" — right-click to go underground / back up
+# chest:    right-click to loot
+const OBJECTS := {
+	O_TREE: {"name": "oak tree", "block": true, "color": Color(0.18, 0.42, 0.17),
+		"harvest": {"tool": "axe", "time": 2.0, "drops": [["wood", 2, 4]], "becomes": O_STUMP, "regrow": 240.0}},
+	O_PINE: {"name": "pine tree", "block": true, "color": Color(0.14, 0.36, 0.2),
+		"harvest": {"tool": "axe", "time": 2.4, "drops": [["wood", 3, 5]], "becomes": O_STUMP, "regrow": 300.0}},
+	O_STUMP: {"name": "tree stump", "block": false, "deco": true},
+	O_BUSH: {"name": "berry bush", "block": true, "color": Color(0.22, 0.5, 0.2),
+		"harvest": {"tool": "", "time": 0.8, "drops": [["berries", 2, 4]], "becomes": O_BUSH_EMPTY, "regrow": 150.0}},
+	O_BUSH_EMPTY: {"name": "bush", "block": true, "color": Color(0.22, 0.5, 0.2),
+		"harvest": {"tool": "axe", "time": 1.0, "drops": [["wood", 1, 1]], "becomes": 0}},
+	O_ROCK: {"name": "rock", "block": true, "color": Color(0.52, 0.51, 0.49),
+		"harvest": {"tool": "pickaxe", "time": 2.5, "drops": [["stone", 2, 4]], "becomes": O_PEBBLES}},
+	O_COPPER_ROCK: {"name": "copper vein", "block": true, "color": Color(0.75, 0.45, 0.25),
+		"harvest": {"tool": "pickaxe", "time": 3.0, "drops": [["copper_ore", 2, 3], ["stone", 0, 1]], "becomes": O_PEBBLES}},
+	O_IRON_ROCK: {"name": "iron vein", "block": true, "color": Color(0.7, 0.6, 0.52),
+		"harvest": {"tool": "pickaxe", "time": 3.6, "drops": [["iron_ore", 2, 3], ["stone", 0, 1]], "becomes": O_PEBBLES}},
+	O_CACTUS: {"name": "cactus", "block": true, "color": Color(0.3, 0.6, 0.28)},
+	O_FLOWERS: {"name": "flowers", "block": false, "deco": true},
+	O_TUFT: {"name": "grass", "block": false, "deco": true},
+	O_PEBBLES: {"name": "pebbles", "block": false, "deco": true},
+	O_WOOD_WALL: {"hp": 250.0, "name": "wooden wall", "block": true, "build": "wood_wall", "color": Color(0.55, 0.36, 0.19)},
+	O_STONE_WALL: {"hp": 600.0, "name": "stone wall", "block": true, "build": "stone_wall", "color": Color(0.6, 0.6, 0.64)},
+	O_DOOR: {"hp": 200.0, "name": "door (closed)", "block": true, "build": "door", "use": O_DOOR_OPEN, "color": Color(0.45, 0.29, 0.16)},
+	O_DOOR_OPEN: {"hp": 200.0, "name": "door (open)", "block": false, "build": "door", "use": O_DOOR, "color": Color(0.45, 0.29, 0.16)},
+	O_WORKBENCH: {"hp": 150.0, "name": "workbench", "block": true, "build": "workbench", "station": "workbench", "color": Color(0.6, 0.42, 0.24)},
+	O_FURNACE: {"hp": 200.0, "name": "furnace", "block": true, "build": "furnace", "station": "furnace", "light": 0.8, "color": Color(0.5, 0.5, 0.54)},
+	O_ANVIL: {"hp": 250.0, "name": "anvil", "block": true, "build": "anvil", "station": "anvil", "color": Color(0.3, 0.3, 0.34)},
+	O_CAMPFIRE: {"hp": 100.0, "name": "campfire", "block": true, "build": "campfire", "station": "campfire", "light": 1.4, "color": Color(0.9, 0.5, 0.2)},
+	O_TORCH: {"hp": 40.0, "name": "torch", "block": false, "build": "torch", "light": 1.0, "color": Color(0.9, 0.7, 0.3)},
+	O_PALM: {"name": "palm tree", "block": true, "color": Color(0.3, 0.55, 0.25),
+		"harvest": {"tool": "axe", "time": 1.8, "drops": [["wood", 2, 3]], "becomes": O_STUMP, "regrow": 240.0}},
+	O_JUNGLE_TREE: {"name": "giant jungle tree", "block": true, "color": Color(0.08, 0.3, 0.12),
+		"harvest": {"tool": "axe", "time": 3.5, "drops": [["hardwood", 2, 4], ["vine", 0, 2]], "becomes": O_STUMP, "regrow": 360.0}},
+	O_FERN: {"name": "fern", "block": false, "deco": true},
+	O_VINE_BUSH: {"name": "vine bush", "block": true, "color": Color(0.12, 0.4, 0.16),
+		"harvest": {"tool": "", "time": 1.0, "drops": [["vine", 1, 3]], "becomes": O_FERN, "regrow": 200.0}},
+	O_SNOW_PINE: {"name": "snowy pine", "block": true, "color": Color(0.55, 0.7, 0.6),
+		"harvest": {"tool": "axe", "time": 2.6, "drops": [["wood", 3, 5]], "becomes": O_STUMP, "regrow": 320.0}},
+	O_ICE_ROCK: {"name": "ice boulder", "block": true, "color": Color(0.65, 0.82, 0.92),
+		"harvest": {"tool": "pickaxe", "time": 2.0, "drops": [["stone", 1, 2]], "becomes": 0}},
+	O_SILVER_ROCK: {"name": "silver vein", "block": true, "color": Color(0.78, 0.8, 0.86),
+		"harvest": {"tool": "pickaxe", "time": 4.0, "drops": [["silver_ore", 2, 3], ["stone", 0, 1]], "becomes": O_PEBBLES}},
+	O_DEAD_TREE: {"name": "dead tree", "block": true, "color": Color(0.4, 0.35, 0.3),
+		"harvest": {"tool": "axe", "time": 1.5, "drops": [["wood", 1, 2]], "becomes": 0}},
+	O_SANDSTONE_ROCK: {"name": "sandstone rock", "block": true, "color": Color(0.78, 0.6, 0.38),
+		"harvest": {"tool": "pickaxe", "time": 2.2, "drops": [["sandstone", 2, 4]], "becomes": O_PEBBLES}},
+	O_GOLD_ROCK: {"name": "gold vein", "block": true, "color": Color(0.9, 0.72, 0.2),
+		"harvest": {"tool": "pickaxe", "time": 4.5, "drops": [["gold_ore", 1, 3], ["stone", 0, 1]], "becomes": O_PEBBLES}},
+	O_BONES: {"name": "old bones", "block": false, "deco": true,
+		"harvest": {"tool": "", "time": 0.6, "drops": [["bone", 1, 2]], "becomes": 0}},
+	O_SHELL: {"name": "seashell", "block": false, "deco": true,
+		"harvest": {"tool": "", "time": 0.4, "drops": [["shell", 1, 1]], "becomes": 0}},
+	O_DRIFTWOOD: {"name": "driftwood", "block": false, "deco": true,
+		"harvest": {"tool": "", "time": 0.8, "drops": [["wood", 1, 2]], "becomes": 0}},
+	O_OBSIDIAN_ROCK: {"name": "obsidian", "block": true, "color": Color(0.2, 0.15, 0.25),
+		"harvest": {"tool": "pickaxe", "time": 5.0, "drops": [["obsidian", 1, 3]], "becomes": O_PEBBLES}},
+	O_FIRE_CRYSTAL: {"name": "fire crystal", "block": true, "light": 0.8, "color": Color(1.0, 0.45, 0.2),
+		"harvest": {"tool": "pickaxe", "time": 3.0, "drops": [["fire_crystal", 1, 2]], "becomes": 0}},
+	O_COAL_ROCK: {"name": "coal vein", "block": true, "color": Color(0.2, 0.2, 0.2),
+		"harvest": {"tool": "pickaxe", "time": 3.0, "drops": [["coal", 2, 4]], "becomes": O_PEBBLES}},
+	O_GEM_ROCK: {"name": "gem vein", "block": true, "color": Color(0.6, 0.3, 0.85),
+		"harvest": {"tool": "pickaxe", "time": 5.0, "drops": [["gem", 1, 2], ["stone", 1, 1]], "becomes": O_PEBBLES}},
+	O_MUSHROOM: {"name": "mushrooms", "block": false, "deco": true,
+		"harvest": {"tool": "", "time": 0.5, "drops": [["mushroom", 1, 2]], "becomes": 0, "regrow": 180.0}},
+	O_CAVE_ENTRANCE: {"name": "cave entrance", "block": true, "cave": "enter", "color": Color(0.05, 0.04, 0.04)},
+	O_CAVE_EXIT: {"name": "ladder up", "block": false, "cave": "exit", "light": 0.7, "color": Color(0.9, 0.85, 0.6)},
+	O_CHEST: {"name": "chest", "block": true, "chest": true, "color": Color(0.85, 0.65, 0.2)},
+	O_CHEST_OPEN: {"name": "empty chest", "block": true, "color": Color(0.5, 0.35, 0.2)},
+	O_TENT: {"name": "tent", "block": true, "color": Color(0.75, 0.68, 0.5)},
+	O_FENCE: {"name": "fence", "block": true, "color": Color(0.5, 0.33, 0.18)},
+	O_RUIN_WALL: {"name": "ruined wall", "block": true, "color": Color(0.5, 0.5, 0.52)},
+	O_SANDSTONE_WALL: {"name": "sandstone wall", "block": true, "color": Color(0.8, 0.66, 0.44)},
+	O_CRATE: {"name": "crate", "block": true, "color": Color(0.6, 0.42, 0.24),
+		"harvest": {"tool": "", "time": 1.0, "drops": [["wood", 1, 3]], "becomes": 0}},
+	O_BOULDER: {"name": "boulder", "block": true, "color": Color(0.5, 0.48, 0.45)},
+	O_ANTHILL: {"name": "anthill", "block": true, "color": Color(0.55, 0.35, 0.2)},
+	O_OAK_SMALL: {"name": "young oak", "block": true, "color": Color(0.22, 0.48, 0.2),
+		"harvest": {"tool": "axe", "time": 1.2, "drops": [["wood", 1, 2]], "becomes": O_SAPLING, "regrow": 200.0}},
+	O_BIRCH: {"name": "birch tree", "block": true, "color": Color(0.45, 0.62, 0.3),
+		"harvest": {"tool": "axe", "time": 1.8, "drops": [["wood", 2, 3]], "becomes": O_STUMP, "regrow": 260.0}},
+	O_OLD_OAK: {"name": "ancient oak", "block": true, "color": Color(0.12, 0.35, 0.14),
+		"harvest": {"tool": "axe", "time": 5.0, "drops": [["wood", 6, 10], ["hardwood", 1, 2]], "becomes": O_STUMP, "regrow": 600.0}},
+	O_FALLEN_LOG: {"name": "fallen log", "block": true, "color": Color(0.4, 0.28, 0.16),
+		"harvest": {"tool": "axe", "time": 2.0, "drops": [["wood", 3, 5]], "becomes": 0}},
+	O_MOSSY_ROCK: {"name": "mossy rock", "block": true, "color": Color(0.42, 0.5, 0.38),
+		"harvest": {"tool": "pickaxe", "time": 2.5, "drops": [["stone", 2, 4]], "becomes": O_PEBBLES}},
+	O_ROCK_CLUSTER: {"name": "stones", "block": false, "deco": true,
+		"harvest": {"tool": "pickaxe", "time": 1.4, "drops": [["stone", 1, 3]], "becomes": 0}},
+	O_REEDS: {"name": "reeds", "block": false, "deco": true,
+		"harvest": {"tool": "", "time": 0.5, "drops": [["vine", 1, 1]], "becomes": 0, "regrow": 180.0}},
+	O_LILY: {"name": "lily pads", "block": false, "deco": true},
+	O_SAPLING: {"name": "sapling", "block": false, "deco": true},
+	O_WEB: {"name": "spider web", "block": false, "web": true, "color": Color(0.85, 0.85, 0.9),
+		"harvest": {"tool": "", "time": 0.6, "drops": [], "becomes": 0}},
+	O_EGG_SAC: {"name": "spider egg sac", "block": true, "nest": true, "color": Color(0.9, 0.88, 0.8),
+		"harvest": {"tool": "", "time": 3.5, "drops": [], "loot": true, "xp": 60, "becomes": O_WEB}},
+	O_DEN: {"name": "wolf den", "block": true, "nest": true, "color": Color(0.35, 0.33, 0.3),
+		"harvest": {"tool": "pickaxe", "time": 4.0, "drops": [["hide", 1, 3]], "loot": true, "xp": 60, "becomes": O_RUBBLE}},
+	O_BEAR_CAVE: {"name": "bear cave", "block": true, "nest": true, "color": Color(0.3, 0.3, 0.28),
+		"harvest": {"tool": "pickaxe", "time": 5.0, "drops": [["stone", 3, 6]], "loot": true, "xp": 90, "becomes": O_RUBBLE}},
+	O_TOTEM: {"name": "goblin totem", "block": true, "nest": true, "color": Color(0.7, 0.4, 0.2),
+		"harvest": {"tool": "axe", "time": 3.0, "drops": [["wood", 2, 4]], "loot": true, "xp": 80, "becomes": O_RUBBLE}},
+	O_WATCHTOWER: {"name": "watchtower", "block": true, "color": Color(0.5, 0.33, 0.18)},
+	O_GRAVE: {"name": "gravestone", "block": true, "color": Color(0.55, 0.55, 0.58)},
+	O_FAIRY_STONE: {"name": "fairy stone", "block": true, "nest": true, "light": 0.9, "color": Color(0.6, 0.95, 0.85),
+		"harvest": {"tool": "pickaxe", "time": 4.0, "drops": [["gem", 1, 1]], "loot": true, "xp": 80, "becomes": O_RUBBLE}},
+	O_STATUE: {"name": "old statue", "block": true, "color": Color(0.6, 0.6, 0.64)},
+	O_WELL: {"name": "well", "block": true, "color": Color(0.45, 0.45, 0.5)},
+	O_CROPS: {"name": "wild wheat", "block": false, "deco": true, "color": Color(0.8, 0.72, 0.35),
+		"harvest": {"tool": "", "time": 0.8, "drops": [["berries", 1, 2]], "becomes": O_TUFT, "regrow": 240.0}},
+	O_SCARECROW: {"name": "scarecrow", "block": true, "color": Color(0.6, 0.5, 0.3)},
+	O_WAGON: {"name": "broken wagon", "block": true, "color": Color(0.5, 0.33, 0.18),
+		"harvest": {"tool": "axe", "time": 3.0, "drops": [["wood", 4, 7]], "becomes": O_RUBBLE}},
+	O_BARREL: {"name": "barrel", "block": true, "color": Color(0.5, 0.33, 0.18),
+		"harvest": {"tool": "", "time": 1.0, "drops": [["wood", 1, 2], ["lesser_heal_potion", 0, 1], ["berries", 0, 3]], "becomes": 0}},
+	O_LOGPILE: {"name": "log pile", "block": true, "color": Color(0.7, 0.55, 0.35),
+		"harvest": {"tool": "", "time": 2.0, "drops": [["wood", 4, 8]], "becomes": 0}},
+	O_ASHPIT: {"name": "old fire pit", "block": false, "deco": true},
+	O_LOG_SEAT: {"name": "log seat", "block": false, "deco": true},
+	O_RACK: {"name": "drying rack", "block": true, "color": Color(0.55, 0.4, 0.25),
+		"harvest": {"tool": "", "time": 1.2, "drops": [["hide", 1, 2]], "becomes": 0}},
+	O_RUBBLE: {"name": "rubble", "block": false, "deco": true},
+	O_GOO: {"name": "slime goo", "block": false, "deco": true,
+		"harvest": {"tool": "", "time": 0.5, "drops": [["gel", 1, 2]], "becomes": 0, "regrow": 180.0}},
+	O_FLOWERS2: {"name": "wildflowers", "block": false, "deco": true},
+	O_QUEEN_MOUND: {"name": "ant queen's mound", "block": true, "nest": true, "color": Color(0.55, 0.38, 0.25),
+		"harvest": {"tool": "pickaxe", "time": 5.0, "drops": [["stone", 2, 4]], "loot": true, "xp": 80, "becomes": O_RUBBLE}},
+	# ---- traps + lures you can build (trap effects hit monsters; in raids: the other player)
+	O_SLIME_TRAP: {"hp": 60.0, "name": "slime puddle", "block": false, "build": "slime_trap", "trap": {"slip": 0.5}, "color": Color(0.4, 0.9, 0.5)},
+	O_SPIKE_TRAP: {"hp": 80.0, "name": "spike trap", "block": false, "build": "spike_trap", "trap": {"damage": 14.0, "slow": 1.0}, "color": Color(0.6, 0.45, 0.3)},
+	O_TRIPWIRE: {"hp": 40.0, "name": "tripwire", "block": false, "build": "tripwire", "trap": {"stun": 1.5, "consume": true}, "color": Color(0.6, 0.5, 0.35)},
+	O_WEB_TRAP: {"hp": 40.0, "name": "web trap", "block": false, "build": "web_trap", "trap": {"slow": 3.0, "consume": true}, "color": Color(0.9, 0.9, 0.95)},
+	O_BARRICADE: {"hp": 300.0, "name": "spiked barricade", "block": true, "build": "barricade", "thorns": 6.0, "color": Color(0.6, 0.4, 0.22)},
+	O_BONE_LURE: {"hp": 40.0, "name": "bone lure", "block": false, "build": "bone_lure", "lure": ["skeleton", "skeleton_archer", "zombie", "wolf", "dire_wolf", "black_bear", "skeleton_warrior", "ghoul", "giant_rat"], "color": Color(0.9, 0.88, 0.8)},
+	O_COIN_LURE: {"hp": 40.0, "name": "coin pouch lure", "block": false, "build": "coin_lure", "lure": ["bandit", "bandit_archer", "bandit_chief", "goblin", "goblin_archer", "goblin_shaman", "goblin_brute", "kobold", "kobold_trapper", "kobold_sapper"], "color": Color(0.9, 0.75, 0.25)},
+	O_ALCHEMY_TABLE: {"hp": 150.0, "name": "alchemy table", "block": true, "build": "alchemy_table", "station": "alchemy_table", "color": Color(0.55, 0.4, 0.6)},
+	# ---- defenses you build (DefenseManager fires them). dmg grows with your level ("lvl" per level)
+	O_ARROW_TOWER: {"hp": 350.0, "name": "arrow tower", "block": true, "build": "arrow_tower", "color": Color(0.55, 0.4, 0.25),
+		"defense": {"type": "arrow", "range": 230.0, "cd": 1.1, "dmg": 8.0, "lvl": 1.0}},
+	O_BALLISTA: {"hp": 400.0, "name": "ballista", "block": true, "build": "ballista", "color": Color(0.5, 0.35, 0.2),
+		"defense": {"type": "bolt", "range": 340.0, "cd": 3.2, "dmg": 26.0, "lvl": 2.8}},
+	O_STONE_THROWER: {"hp": 400.0, "name": "stone thrower", "block": true, "build": "stone_thrower", "color": Color(0.5, 0.4, 0.3),
+		"defense": {"type": "lob", "range": 330.0, "min": 90.0, "cd": 4.5, "dmg": 20.0, "lvl": 2.2, "radius": 56.0}},
+	O_FLAME_BRAZIER: {"hp": 300.0, "name": "flame brazier", "block": true, "build": "flame_brazier", "light": 1.2, "color": Color(1.0, 0.5, 0.2),
+		"defense": {"type": "flame", "range": 58.0, "cd": 1.5, "dmg": 5.0, "lvl": 0.6, "burn": 3.0}},
+	O_TAR_PIT: {"hp": 80.0, "name": "tar pit", "block": false, "build": "tar_pit", "trap": {"slow": 3.0}, "color": Color(0.12, 0.1, 0.1)},
+	O_WATCH_BELL: {"hp": 200.0, "name": "watch bell", "block": true, "build": "watch_bell", "color": Color(0.8, 0.65, 0.3),
+		"defense": {"type": "bell", "range": 320.0, "cd": 25.0}},
+	O_CORE: {"name": "core", "block": true, "build": "core", "core": true, "hp": 3000.0, "light": 1.6, "color": Color(0.4, 0.9, 1.0)},
+	O_TRICK_CHEST: {"hp": 60.0, "name": "chest", "block": true, "build": "trick_chest", "lure": ["*"], "color": Color(0.85, 0.65, 0.2),
+		"defense": {"type": "trick", "range": 40.0, "cd": 0.3, "dmg": 20.0, "lvl": 2.0}},
+	O_PALISADE: {"hp": 400.0, "name": "palisade", "block": true, "build": "palisade", "thorns": 9.0, "color": Color(0.55, 0.38, 0.2)},
+	# ---- dungeons
+	O_DUNGEON_ENTRANCE: {"name": "dungeon entrance", "block": true, "dungeon": "enter", "light": 0.6, "color": Color(0.35, 0.33, 0.4)},
+	O_DUNGEON_EXIT: {"name": "stairs up", "block": false, "dungeon": "exit", "light": 0.9, "color": Color(0.8, 0.75, 0.6)},
+	O_DCHEST: {"name": "old chest", "block": true, "chest": true, "dchest": "normal", "color": Color(0.7, 0.5, 0.25)},
+	O_DCHEST_RICH: {"name": "treasure chest", "block": true, "chest": true, "dchest": "rich", "light": 0.5, "color": Color(0.95, 0.8, 0.3)},
+	O_BOSS_CHEST: {"name": "boss chest", "block": true, "chest": true, "dchest": "boss", "light": 1.2, "color": Color(1.0, 0.6, 0.9)},
+	O_LOCKED_DOOR: {"name": "locked iron door", "block": true, "locked": true, "color": Color(0.4, 0.4, 0.45)},
+	O_DOOR_UNLOCKED: {"name": "open iron door", "block": false, "deco": true, "color": Color(0.4, 0.4, 0.45)},
+	O_CRACKED_WALL: {"name": "cracked wall", "block": true, "flood": true, "color": Color(0.3, 0.28, 0.32),
+		"harvest": {"tool": "pickaxe", "time": 2.5, "drops": [["stone", 1, 2]], "becomes": O_RUBBLE}},
+	O_ROTTEN_BARRICADE: {"name": "rotten barricade", "block": true, "flood": true, "color": Color(0.4, 0.3, 0.2),
+		"harvest": {"tool": "axe", "time": 2.0, "drops": [["wood", 1, 2]], "becomes": O_RUBBLE}},
+	O_PIT: {"name": "deep pit", "block": true, "pit": true, "color": Color(0.02, 0.02, 0.03)},
+	O_PIT_ROPED: {"name": "pit with a rope", "block": true, "pit": true, "roped": true, "color": Color(0.5, 0.4, 0.25)},
+	O_ROPE_UP: {"name": "rope", "block": false, "rope_up": true, "light": 0.5, "color": Color(0.7, 0.55, 0.3)},
+	O_SPIKE_PLATE: {"name": "loose flagstone", "block": false, "dtrap": {"damage": 0.9, "slow": 1.0}, "color": Color(0.38, 0.37, 0.42)},
+	O_SPIKE_PLATE_UP: {"name": "spikes", "block": false, "color": Color(0.6, 0.6, 0.65)},
+	O_ARROW_TRAP: {"name": "arrow slit", "block": true, "arrow_trap": true, "color": Color(0.25, 0.24, 0.28)},
+	O_VENT: {"name": "gas vent", "block": false, "vent": true, "color": Color(0.35, 0.45, 0.3)},
+	O_BRAZIER: {"name": "brazier", "block": true, "light": 1.4, "color": Color(1.0, 0.6, 0.2)},
+	O_PILLAR: {"name": "pillar", "block": true, "color": Color(0.45, 0.44, 0.5)},
+	O_COFFIN: {"name": "sarcophagus", "block": true, "coffin": true, "color": Color(0.5, 0.48, 0.52)},
+	O_COFFIN_OPEN: {"name": "open sarcophagus", "block": true, "color": Color(0.4, 0.38, 0.42)},
+	O_BOOKSHELF: {"name": "bookshelf", "block": true, "color": Color(0.45, 0.3, 0.18),
+		"harvest": {"tool": "", "time": 1.5, "drops": [["wood", 1, 2], ["old_page", 0, 2]], "becomes": O_RUBBLE}},
+	O_SHRINE: {"name": "ancient shrine", "block": true, "shrine": true, "light": 1.0, "color": Color(0.6, 0.9, 1.0)},
+	O_SHRINE_USED: {"name": "dim shrine", "block": true, "color": Color(0.4, 0.45, 0.5)},
+	O_PORTAL: {"name": "exit portal", "block": false, "dungeon": "exit", "light": 1.8, "color": Color(0.6, 0.4, 1.0)},
+	O_URN: {"name": "old urn", "block": true, "color": Color(0.6, 0.45, 0.3),
+		"harvest": {"tool": "", "time": 0.6, "drops": [["coins", 0, 6], ["lesser_heal_potion", 0, 1], ["bone", 0, 1]], "becomes": O_RUBBLE}},
+	O_SKULL_PILE: {"name": "pile of skulls", "block": false, "deco": true},
+	O_MEAT_BAIT: {"hp": 40.0, "name": "meat bait", "block": false, "build": "meat_bait", "lure": ["wolf", "dire_wolf", "fox", "boar", "black_bear", "werewolf", "giant_rat", "ghoul", "cave_bat"], "color": Color(0.8, 0.3, 0.3)},
+}
+const LURE_TIME := 45.0
+
+
+const EDGE_PRIORITY := {
+	G_WATER: 0, G_LAVA: 0, G_SHALLOW: 1, G_ICE: 2, G_MUD: 3, G_ASH: 3, G_CAVE_FLOOR: 3,
+	G_DIRT: 4, G_ROCK_GROUND: 4, G_BOG: 3, G_CHASM: 0, G_SAND: 5, G_DESERT_SAND: 5, G_DRY_GRASS: 6,
+	G_GRASS: 7, G_JUNGLE_GRASS: 7, G_SNOW: 8,
+}
+
+
+static func ground(id: int) -> Dictionary:
+	return GROUND.get(id, {})
+
+
+static func obj(id: int) -> Dictionary:
+	return OBJECTS.get(id, {})
+
+
+static func biome(id: int) -> Dictionary:
+	return BIOMES.get(id, BIOMES[B_OCEAN])
+
+
+static func object_id(n: String) -> int:
+	for k in OBJECTS:
+		if OBJECTS[k].get("build", "") == n or OBJECTS[k].name == n:
+			return k
+	return 0
+
+
+static func ground_id(n: String) -> int:
+	for k in GROUND:
+		if GROUND[k].name == n or GROUND[k].get("build", "") == n:
+			return k
+	return 0

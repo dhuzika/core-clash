@@ -1,0 +1,2110 @@
+extends Node
+## Automated gameplay checks:
+##   godot --headless --path . -- --selftest --seed=42
+## Prints PASS/FAIL per check, exit code 1 if anything failed.
+
+var _fails := 0
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _wait(frames: int) -> void:
+	for i in frames:
+		await get_tree().physics_frame
+
+
+func _check(name: String, ok: bool, extra: String = "") -> void:
+	print(("PASS  " if ok else "FAIL  ") + name + ("  (" + extra + ")" if extra != "" else ""))
+	if not ok:
+		_fails += 1
+
+
+func _until(cond: Callable, max_frames: int = 600) -> bool:
+	for i in max_frames:
+		if cond.call():
+			return true
+		await get_tree().physics_frame
+	return false
+
+
+func _clear_area(center: Vector2i, r: int) -> void:
+	## Flat empty grass so tests don't depend on the random map.
+	var w := Game.world
+	for y in range(center.y - r, center.y + r + 1):
+		for x in range(center.x - r, center.x + r + 1):
+			w.set_ground(Vector2i(x, y), Defs.G_GRASS)
+			w.set_object(Vector2i(x, y), 0)
+
+
+func _run() -> void:
+	await _wait(5)
+	var w := Game.world
+	var p := Game.player
+	for n in get_tree().root.get_children().back().get_children():
+		if n is Spawner:
+			n.set_process(false)  # tests place their own monsters
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	Game.time = Game.DAY_LENGTH * 0.5  # midday
+	var home := p.cell()
+	_clear_area(home, 12)
+	await _wait(3)
+	if OS.get_environment("ONLY_PVP") != "":
+		await _pvp_checks(w, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
+	if OS.get_environment("ONLY_SIEGE") != "":
+		await _siege_checks(w, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
+	if OS.get_environment("ONLY_ARCHER") != "":
+		await _archer_checks(w, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
+	_check("world generated", w != null and w.width == Game.WORLD_W)
+	await _map_checks(w, home)
+	_check("starting health is full (no stray effects)", p.hp == p.max_hp, "%d / %d" % [p.hp, p.max_hp])
+	_check("starter kit", p.inventory.count_of("copper_axe") == 1 and p.inventory.slots[Player.SLOT_WEAPON] != null)
+
+	# ---- free movement
+	var goal := p.global_position + Vector2(83, 41)  # not on a tile centre on purpose
+	p.right_click(goal, false)
+	var arrived := await _until(func(): return p.global_position.distance_to(goal) < 2.0, 300)
+	_check("right click moves to exact point", arrived, str(p.global_position - goal))
+
+	# walls block and pathing goes around them
+	var base := p.cell()
+	for y in range(-3, 4):
+		w.set_object(base + Vector2i(2, y), Defs.O_STONE_WALL)
+	await _wait(2)
+	var behind := w.cell_pos(base + Vector2i(4, 0))
+	p.right_click(behind, false)
+	var crossed := false
+	var reached := false
+	for i in 600:
+		await get_tree().physics_frame
+		if p.cell() == base + Vector2i(2, 0) or (p.cell().x == base.x + 2 and abs(p.cell().y - base.y) <= 3):
+			crossed = true
+		if p.global_position.distance_to(behind) < 3.0:
+			reached = true
+			break
+	_check("path goes around a wall", reached)
+	_check("never walked through the wall", not crossed)
+	for y in range(-3, 4):
+		w.set_object(base + Vector2i(2, y), 0)
+
+	# ---- gathering
+	var tree_c := p.cell() + Vector2i(-3, 0)
+	w.set_object(tree_c, Defs.O_TREE)
+	var wood0 := p.inventory.count_of("wood")
+	p.right_click(w.cell_pos(tree_c), false)
+	var chopped := await _until(func(): return w.get_object(tree_c) == Defs.O_STUMP, 600)
+	_check("walk over + chop tree", chopped)
+	_check("got wood", p.inventory.count_of("wood") > wood0)
+	var rock_c := p.cell() + Vector2i(0, 3)
+	w.set_object(rock_c, Defs.O_ROCK)
+	p.right_click(w.cell_pos(rock_c), false)
+	var mined := await _until(func(): return w.get_object(rock_c) == Defs.O_PEBBLES, 600)
+	_check("mine rock", mined)
+
+	# ---- building
+	p.inventory.slots[9] = {"id": "wood_wall", "count": 5}
+	p.select_item(9)
+	_check("select building", p.selected == 9)
+	var spot := p.cell() + Vector2i(2, 0)
+	p.left_click(w.cell_pos(spot))
+	_check("left click places wall", w.get_object(spot) == Defs.O_WOOD_WALL)
+	p.select_item(9)
+	p.right_click(w.cell_pos(spot), true)
+	var removed := await _until(func(): return w.get_object(spot) == 0, 300)
+	_check("shift+right click dismantles", removed)
+	w.set_object(spot, Defs.O_DOOR)
+	p.right_click(w.cell_pos(spot), false)
+	var opened := await _until(func(): return w.get_object(spot) == Defs.O_DOOR_OPEN, 300)
+	_check("right click opens door", opened)
+	w.set_object(spot, 0)
+
+	# ---- crafting / food / gear
+	p.inventory.add("wood", 20)
+	_check("craft workbench", Game.hud.craft(_recipe("workbench")))
+	_check("workbench in the backpack: sword craftable right away", Game.hud.recipe_state(_recipe("wooden_sword")) == 0)
+	p.inventory.remove("workbench", 1)
+	_check("no workbench anywhere: sword locked", Game.hud.recipe_state(_recipe("wooden_sword")) == 2)
+	w.set_object(p.cell() + Vector2i(1, 1), Defs.O_WORKBENCH)
+	_check("a placed workbench nearby still works", Game.hud.recipe_state(_recipe("wooden_sword")) == 0)
+	w.set_object(p.cell() + Vector2i(1, 1), 0)
+	var f0 := p.food
+	p.use_slot(_slot_of("berries"))
+	_check("eating adds food", p.food > f0)
+	p.inventory.add("leather_armor", 1)
+	p.use_slot(_slot_of("leather_armor"))
+	_check("equip armor", p.defense() == 2.0)
+
+	# ---- knight skills (old magic test kit replaced)
+	await _knight_checks(w, p)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await _wait(2)
+
+	# ---- dodgeable monster attacks
+	p.hp = p.max_hp
+	p.inventory.slots[Player.SLOT_ARMOR] = null
+	var wolf := Spawner.spawn("wolf", p.global_position + Vector2(36, 0))
+	await _wait(2)
+	wolf.state = "chase"
+	var hit := await _until(func(): return p.hp < p.max_hp, 240)
+	_check("wolf bite hits if you stand still", hit)
+	p.hp = p.max_hp
+	wolf.state = "recover"
+	wolf._state_t = 0.0
+	var wound := await _until(func(): return wolf.state == "windup", 240)
+	_check("wolf shows a wind-up", wound)
+	p.global_position += (p.global_position - wolf.global_position).normalized() * 90.0  # dodge
+	await _wait(40)
+	_check("dodging the wind-up avoids damage", p.hp == p.max_hp, "hp %d" % p.hp)
+	wolf.queue_free()
+	await _wait(2)
+
+	Game.time = Game.DAY_LENGTH * 22.0 / 24.0  # undead only live at night
+	var arch := Spawner.spawn("skeleton_archer", p.global_position + Vector2(-180, 0))
+	await _wait(2)
+	arch.state = "chase"
+	var aimed := await _until(func(): return arch.state == "windup", 300)
+	_check("archer winds up a shot", aimed)
+	var hp_before := p.hp
+	p.global_position += Vector2(0, 80)  # sidestep the red line
+	await _wait(90)
+	_check("sidestepping the arrow avoids it", p.hp == hp_before, "hp %d -> %d" % [hp_before, p.hp])
+	arch.queue_free()
+	Game.time = Game.DAY_LENGTH * 0.5
+	await _wait(2)
+
+	# ---- auto attack
+	var s4 := Spawner.spawn("slime", p.global_position + Vector2(70, 20))
+	await _wait(2)
+	p.hp = p.max_hp
+	p.right_click(s4.global_position, false)
+	_check("right click targets monster", p.target == s4)
+	var ref: WeakRef = weakref(s4)
+	var killed := await _until(func(): return ref.get_ref() == null, 1200)
+	_check("chase + auto-attack kills it", killed)
+	await _wait(5)
+	var gel := p.inventory.count_of("gel") > 0
+	for d in w.floor_items.get_children():
+		if d is ItemDrop and d.item_id == "gel":
+			gel = true
+	_check("loot dropped", gel)
+
+	# ---- attack move (A / X)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await _wait(2)
+	var near := Spawner.spawn("slime", p.global_position + Vector2(150, 0))
+	var far := Spawner.spawn("slime", p.global_position + Vector2(-150, 0))
+	for e in [near, far]:
+		e.state = "recover"
+		e._state_t = 99.0
+	await _wait(2)
+	p.attack_move(near.global_position + Vector2(20, 30))  # click NEAR the slime, not on it
+	_check("A-click targets monster closest to cursor", p.target == near)
+	p.target = null
+	p.attack_move(p.global_position + Vector2(-320, 70))   # click empty ground past the other slime
+	_check("attack-move with nothing near cursor walks", p.target == null and p.is_moving())
+	var got := await _until(func(): return p.target == far, 300)
+	_check("attack-move grabs a monster on the way", got)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+
+	await _monster_checks(w, p)
+	await _aggro_checks(w, p)
+	await _structure_checks(w, p)
+	await _drop_checks(w, p)
+	await _dungeon_checks(w, p)
+	await _defense_checks(w, p)
+	await _archer_checks(w, p)
+	await _siege_checks(w, p)
+	await _pvp_checks(w, p)
+
+	print("SELFTEST DONE: %d failure(s)" % _fails)
+	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _map_checks(w: World, home: Vector2i) -> void:
+	var L := w.layout
+	var near_beach := false
+	for y in range(home.y - 40, home.y + 41, 2):
+		for x in range(home.x - 40, home.x + 41, 2):
+			if w.get_biome(Vector2i(x, y)) == Defs.B_BEACH:
+				near_beach = true
+	_check("spawn is in forest/beach", w.get_biome(home) in [Defs.B_FOREST, Defs.B_BEACH], Defs.biome(w.get_biome(home)).name)
+	_check("beach close to spawn", near_beach)
+	var present := {}
+	for i in L.cw * L.ch:
+		if L.land[i] == 1:
+			present[L.biome[i]] = true
+	for b in [Defs.B_FOREST, Defs.B_BEACH, Defs.B_JUNGLE, Defs.B_DESERT, Defs.B_SNOW, Defs.B_HILLS, Defs.B_VOLCANO]:
+		_check("map has " + Defs.biome(b).name, present.has(b))
+	# tiers get farther: average walking distance must increase tier by tier
+	var sums := {1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0}
+	var cnt := {1: 0, 2: 0, 3: 0, 4: 0}
+	var touch := false
+	for y in L.ch:
+		for x in L.cw:
+			var i := L.idx(x, y)
+			if L.land[i] == 0:
+				continue
+			var t: int = Defs.biome(L.biome[i]).tier
+			sums[t] += L.dist[i]
+			cnt[t] += 1
+			if L.biome[i] == Defs.B_SNOW:
+				for d in WorldLayout.N4:
+					if L.cin(x + d.x, y + d.y) and L.biome[L.idx(x + d.x, y + d.y)] == Defs.B_DESERT:
+						touch = true
+	var avg := []
+	for t in [1, 2, 3, 4]:
+		avg.append(sums[t] / maxf(1, cnt[t]))
+	_check("tiers ordered by distance (forest < mid < hills < volcano)", avg[0] < avg[1] and avg[1] < avg[2] and avg[2] < avg[3], str(avg))
+	_check("snow never touches desert", not touch)
+	var walk := Vector2(L.spawn_cell).distance_to(Vector2(L.volcano_center)) * World.TS / Game.player.speed
+	_check("volcano is far (straight-line walk >= 4 min)", walk >= 240.0, "%.1f min" % (walk / 60.0))
+	_check("levels: spawn low, volcano 70-100", L.level_at(L.spawn_cell) <= 5 and L.level_at(L.volcano_center) >= 90,
+		"spawn %d volcano %d" % [L.level_at(L.spawn_cell), L.level_at(L.volcano_center)])
+	_check("caves exist (edge + inside mid biomes)", L.caves.size() >= 6, str(L.caves.size()))
+	# every land region reachable (ridge repair worked)
+	var reach := PackedInt32Array()
+	reach.resize(L.cw * L.ch)
+	reach.fill(-1)
+	L._flood(L.idx(L.spawn_coarse.x, L.spawn_coarse.y), reach, 1, func(j): return L.land[j] == 1 and L.ridge[j] == 0)
+	var unreached := 0
+	for i in L.cw * L.ch:
+		if L.land[i] == 1 and L.ridge[i] == 0 and reach[i] < 0:
+			unreached += 1
+	_check("all open land reachable from spawn", unreached == 0, str(unreached))
+	# caves: go down, it's dark and walled in, come back up
+	var cave: Dictionary = L.caves[0]
+	var p := Game.player
+	var back := p.global_position
+	p.teleport(w.cave_entry_point(cave.entrance))
+	await _wait(3)
+	_check("entering a cave puts you underground", w.is_cave(p.cell()) and w.get_biome(p.cell()) == Defs.B_CAVE)
+	var ladder: Vector2i = cave.exit
+	_check("cave has a ladder out", w.get_object(ladder) == Defs.O_CAVE_EXIT)
+	p.right_click(w.cell_pos(ladder), false)
+	var out := await _until(func(): return not w.is_cave(p.cell()), 300)
+	_check("ladder takes you back to the entrance", out and World.dist(p.cell(), cave.entrance) <= 3)
+	p.right_click(w.cell_pos(cave.entrance), false)
+	var down := await _until(func(): return w.is_cave(p.cell()), 300)
+	_check("right click cave entrance goes down", down)
+	p.teleport(back)
+	await _wait(3)
+	# chest gives loot
+	var cc := p.cell() + Vector2i(2, 0)
+	w.set_object(cc, Defs.O_CHEST)
+	var n0 := _total_items()
+	p.right_click(w.cell_pos(cc), false)
+	var opened := await _until(func(): return w.get_object(cc) == Defs.O_CHEST_OPEN, 300)
+	_check("chest opens and gives loot", opened and _total_items() > n0)
+	w.set_object(cc, 0)
+	p.teleport(back)
+	await _wait(3)
+
+
+func _clear_enemies() -> void:
+	var p := Game.player
+	p.target = null
+	p._amove_point = null
+	p._action = {}
+	p.stop()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await _wait(2)
+
+
+func _monster_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	p.hp = p.max_hp
+	# every monster can be created and has sane stats
+	Game.time = Game.DAY_LENGTH * 22.0 / 24.0
+	var bad := []
+	for kind in Monsters.MONSTERS:
+		var e := Spawner.spawn(kind, p.global_position + Vector2(400, 400))
+		await _wait(1)
+		if e.max_hp <= 0 or e.level < int(e.def.lvl[0]) or e.level > int(e.def.lvl[1]) or e.sprite.texture == null:
+			bad.append(kind)
+		e.queue_free()
+	_check("all %d monsters spawn with valid stats + art" % Monsters.MONSTERS.size(), bad.is_empty(), str(bad))
+	var frog := Spawner.spawn("frog", p.global_position + Vector2(400, 0), 30)
+	var wolf9 := Spawner.spawn("werewolf", p.global_position + Vector2(400, 0), 1)
+	await _wait(1)
+	_check("levels stay in each creature's range (frog 1, werewolf >= 20)", frog.level == 1 and wolf9.level == 20, "%d %d" % [frog.level, wolf9.level])
+	Game.time = Game.DAY_LENGTH * 0.5
+	await _clear_enemies()
+
+	# passive animals run away
+	var deer := Spawner.spawn("deer", p.global_position + Vector2(50, 0), 3)
+	await _wait(2)
+	var d0 := deer.global_position.distance_to(p.global_position)
+	await _wait(60)
+	_check("deer flees when you come close", is_instance_valid(deer) and deer.global_position.distance_to(p.global_position) > d0 + 30.0)
+	await _clear_enemies()
+
+	# neutral: boar ignores you until hit, then charges
+	var boar := Spawner.spawn("boar", p.global_position + Vector2(120, 0), 5)
+	await _wait(60)
+	_check("boar ignores you until provoked", boar.state != "chase" and boar.state != "windup")
+	boar.take_damage(1, p, true)
+	var charged := await _until(func(): return boar.state == "windup" or boar.state == "lunging", 240)
+	_check("hit boar fights back", charged)
+	await _clear_enemies()
+	p.hp = p.max_hp
+
+	# boar charging into a wall gets stunned
+	var wc := p.cell() + Vector2i(4, 0)
+	for y in range(-2, 3):
+		w.set_object(wc + Vector2i(0, y), Defs.O_STONE_WALL)
+	var b2 := Spawner.spawn("boar", w.cell_pos(wc - Vector2i(2, 0)), 5)
+	await _wait(2)
+	b2.attack = Monsters.get_def("boar").attacks[0]
+	b2.attack_dir = Vector2.RIGHT
+	b2.state = "windup"
+	b2._state_t = 0.0
+	var stunned := await _until(func(): return is_instance_valid(b2) and b2.has_status("stun"), 120)
+	_check("boar charging into a wall is stunned", stunned)
+	for y in range(-2, 3):
+		w.set_object(wc + Vector2i(0, y), 0)
+	await _clear_enemies()
+
+	# big slime splits
+	var big := Spawner.spawn("big_slime", p.global_position + Vector2(200, 0), 6)
+	await _wait(2)
+	big.take_damage(9999, p)
+	await _wait(3)
+	var smalls := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.kind == "slime")
+	_check("big slime splits into small slimes", smalls.size() == 3, str(smalls.size()))
+	await _clear_enemies()
+
+	# troll regenerates unless hit by an ability
+	var troll := Spawner.spawn("troll", p.global_position + Vector2(300, 0), 20)
+	await _wait(2)
+	troll.state = "recover"
+	troll._state_t = 99.0
+	troll.take_damage(200, p, true)
+	var h1 := troll.hp
+	await _wait(60)
+	_check("troll regenerates", troll.hp > h1 + 5.0, "%d -> %d" % [h1, troll.hp])
+	troll.take_damage(50, p, false)
+	var h2 := troll.hp
+	await _wait(60)
+	_check("abilities stop troll regeneration", troll.hp <= h2 + 0.5, "%d -> %d" % [h2, troll.hp])
+	await _clear_enemies()
+
+	# ent hides as a tree until you get close
+	var ent := Spawner.spawn("ent", p.global_position + Vector2(200, 0), 20)
+	await _wait(2)
+	_check("ent starts disguised (can't be clicked)", ent.disguised and w.creature_at_point(ent.global_position) == null)
+	ent.global_position = p.global_position + Vector2(60, 0)
+	var woke := await _until(func(): return not ent.disguised, 60)
+	_check("ent wakes up when you get close", woke)
+	await _clear_enemies()
+
+	# spider web slows you
+	p.status.clear()
+	var pr := Projectile.new()
+	pr.team = "monster"
+	pr.position = p.global_position + Vector2(-30, -8)
+	pr.vel = Vector2(200, 0)
+	pr.damage = 1
+	pr.effect = {"slow": 2.0}
+	w.overlay.add_child(pr)
+	var slowed := await _until(func(): return p.has_status("slow"), 60)
+	_check("web slows you", slowed)
+
+	# basic attacks commit once the swing starts
+	var runner := Spawner.spawn("boar", p.global_position + Vector2(30, 0), 5)
+	await _wait(2)
+	runner.state = "recover"
+	runner._state_t = 99.0
+	p.target = runner
+	p._attack_cd = 0.0
+	p._windup = 0.05
+	var rh := runner.hp
+	runner.global_position += Vector2(120, 0)  # steps out of range mid-swing
+	await _wait(10)
+	_check("a started attack lands even if the target steps away", not is_instance_valid(runner) or runner.hp < rh)
+	p.target = null
+	await _clear_enemies()
+	# respawn point follows you every 2 minutes
+	p._since_combat = 99.0
+	p._respawn_tick = 0.0
+	await _wait(3)
+	_check("respawn point moves to where you are", p.respawn_point.distance_to(p.global_position) < 4.0)
+	p.respawn_point = Vector2.INF
+	# pacing: kills of your own level needed to reach level 25 (~30 min of play)
+	var total := 0
+	var kills := 0.0
+	for lv in range(1, 25):
+		total += Player.xp_to_next(lv)
+		kills += float(Player.xp_to_next(lv)) / Monsters.xp_for(Monsters.get_def("wolf"), mini(lv, 10) if lv < 10 else lv, lv)
+	_check("level 25 takes ~120-200 even fights (about 30 min)", kills > 100.0 and kills < 220.0, "%d kills, %d xp" % [kills, total])
+	# crafting additions: potions, throwables, movement gear, weapon properties, charm
+	await _clear_enemies()
+	_clear_area(p.cell(), 10)
+	await _wait(2)
+	p.inventory.add("swiftness_potion", 1)
+	var sp0 := p.speed_bonus()
+	p.use_slot(_slot_of("swiftness_potion"))
+	_check("swiftness potion speeds you up", p.speed_bonus() > sp0 + 0.2)
+	p.inventory.add("unicorn_elixir", 1)
+	p.hp = 10.0
+	p.add_status("root", 5.0)
+	p.use_slot(_slot_of("unicorn_elixir"))
+	_check("unicorn elixir: full heal + cleanse", p.hp == p.max_hp and not p.has_status("root"))
+	var bombed := Spawner.spawn("boar", p.global_position + Vector2(80, 0), 5)
+	await _wait(2)
+	bombed.state = "recover"
+	bombed._state_t = 99.0
+	var bh := bombed.hp
+	p.inventory.add("fire_bomb", 1)
+	p.use_slot(_slot_of("fire_bomb"))
+	_check("right click readies a throwable", not p.selected_use_item().is_empty())
+	p.left_click(bombed.global_position)
+	await _wait(40)
+	_check("fire bomb explodes and burns", not is_instance_valid(bombed) or (bombed.hp < bh and bombed._poison_t > 0.0))
+	await _clear_enemies()
+	# glider over a wall
+	var gw := p.cell() + Vector2i(2, 0)
+	for y in range(-3, 4):
+		w.set_object(gw + Vector2i(0, y), Defs.O_STONE_WALL)
+	p.inventory.add("glider", 1)
+	p.use_slot(_slot_of("glider"))
+	var g0 := p.global_position
+	p.left_click(p.global_position + Vector2(140, 0))
+	await _wait(60)
+	_check("glider sails over a wall", p.global_position.x > w.cell_pos(gw).x + 10.0, "%d -> %d" % [g0.x, p.global_position.x])
+	_check("glider has a cooldown", p.item_cd.get("glider", 0.0) > 0.0)
+	# grappling hook pulls you to the wall
+	p.selected = -1
+	p.inventory.add("grappling_hook", 1)
+	p.use_slot(_slot_of("grappling_hook"))
+	p.global_position = w.cell_pos(gw) + Vector2(200, 0)
+	await _wait(2)
+	var h0 := p.global_position
+	p.left_click(w.cell_pos(gw))
+	await _wait(40)
+	_check("grappling hook pulls you to what it grabs", p.global_position.distance_to(w.cell_pos(gw)) < h0.distance_to(w.cell_pos(gw)) - 30.0, "%s -> %s wall %s sel %d cd %s" % [h0, p.global_position, w.cell_pos(gw), p.selected, p.item_cd])
+	for y in range(-3, 4):
+		w.set_object(gw + Vector2i(0, y), 0)
+	p.selected = -1
+	# weapon property: lifesteal
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "werewolf_claws", "count": 1}
+	var vic2 := Spawner.spawn("boar", p.global_position + Vector2(30, 0), 5)
+	await _wait(2)
+	vic2.state = "recover"
+	vic2._state_t = 99.0
+	p.hp = p.max_hp * 0.5
+	var hl := p.hp
+	p._basic_hit(vic2)
+	_check("werewolf claws lifesteal", p.hp > hl)
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "wooden_sword", "count": 1}
+	p.hp = p.max_hp
+	await _clear_enemies()
+	p.inventory.add("lucky_charm", 1)
+	_check("lucky charm works from the backpack", p.has_charm("luck"))
+	_check("crafting categories sort every recipe", Items.recipes.all(func(r): return Hud.craft_category(r.result) in Hud.CRAFT_CATS))
+	# creative mode
+	await _clear_enemies()
+	var cp: CreativePanel = Game.hud.creative
+	Game.cheats["god"] = true
+	var hp_g := p.hp
+	p.take_damage(500.0, null)
+	_check("creative: god mode takes no damage", p.hp == hp_g and not p.dead)
+	Game.cheats["no_cd"] = true
+	Game.cheats["stamina"] = true
+	p.cooldowns = [9.0, 9.0, 9.0, 9.0]
+	p.mana = 0.0
+	await _wait(2)
+	_check("creative: no cooldowns + infinite stamina", p.cooldowns[0] == 0.0 and p.mana == p.max_mana)
+	Game.cheats["free_craft"] = true
+	var n_wb := p.inventory.count_of("unicorn_lance")
+	var lance_r: Dictionary = {}
+	for rr in Items.recipes:
+		if rr.result == "unicorn_lance":
+			lance_r = rr
+	_check("creative: free crafting (no items, no anvil)", Game.hud.craft(lance_r) and p.inventory.count_of("unicorn_lance") == n_wb + 1)
+	var lvl0 := p.level
+	var ord0: Dictionary = p.orders.duplicate()
+	cp.set_order("blood", 75)
+	_check("creative: set order to 75 gives its top ultimate", p.current_ultimate().get("id", "") == "crimson_avatar" and p.level >= 75)
+	cp.set_order("blood", 0)
+	cp.set_level(30)
+	_check("creative: set level", p.level == 30 and p.hp == p.max_hp)
+	cp._spawn_level = 50
+	var sp_e := cp.spawn("wolf")
+	await _wait(2)
+	_check("creative: spawn creature (level clamped to its range)", is_instance_valid(sp_e) and sp_e.level == Monsters.clamp_level(Monsters.MONSTERS["wolf"], 50))
+	cp.kill_all()
+	await _wait(2)
+	_check("creative: kill all", get_tree().get_nodes_in_group("enemies").filter(func(e): return not e.is_queued_for_deletion()).is_empty())
+	var fw := p.cell() + Vector2i(2, 0)
+	for y in range(-3, 4):
+		w.set_object(fw + Vector2i(0, y), Defs.O_STONE_WALL)
+	Game.cheats["fly"] = true
+	p.move_to(p.global_position + Vector2(130, 0))
+	await _wait(90)
+	_check("creative: fly walks through walls", p.global_position.x > w.cell_pos(fw).x + 10.0)
+	for y in range(-3, 4):
+		w.set_object(fw + Vector2i(0, y), 0)
+	Game.cheats.clear()
+	await _wait(2)
+	_check("creative: cheats off restores collision", p.collision_mask == 1)
+	p.inventory.remove("unicorn_lance", p.inventory.count_of("unicorn_lance"))
+	p.orders = ord0
+	cp.set_level(lvl0)
+	for tab in ["player", "items", "creatures", "world"]:
+		cp._tab = tab
+		cp.refresh()
+	await _wait(2)
+	_check("creative: every panel tab builds", true)
+	# skill upgrades: after every skill of a class, actives get 3 ranks
+	var owned0: Dictionary = p.skills_owned.duplicate()
+	var wl0: int = p.weapon_level["sword"]
+	p.skill_ranks.clear()
+	p.skills_owned = {"cleave": true}
+	p.weapon_level["sword"] = Player.MAX_WEAPON_LEVEL
+	_check("upgrades locked until every sword skill is learned", p.can_upgrade_skill("cleave") != "")
+	for id in Skills.of_class("sword"):
+		if not p.skills_owned.has(id):
+			p.learn_skill(id)
+	_check("all sword skills learned", p.class_complete("sword"))
+	var pts0 := p.weapon_points("sword")
+	_check("upgrade Cleave costs a point", p.upgrade_skill("cleave") and p.weapon_points("sword") == pts0 - 1 and p.skill_rank("cleave") == 1)
+	p.upgrade_skill("cleave")
+	p.upgrade_skill("cleave")
+	_check("max rank 3", p.skill_rank("cleave") == 3 and not p.upgrade_skill("cleave"))
+	_check("passives don't upgrade", p.can_upgrade_skill("sword_edge") != "")
+	var r0 := Skills.ranked("lunge", 0)
+	var r3 := Skills.ranked("lunge", 3)
+	_check("rank 3 Lunge: more damage, farther, shorter cooldown", float(r3.mult) > float(r0.mult) * 1.4 and float(r3.distance) > float(r0.distance) * 1.4 and float(r3.cd) < float(r0.cd))
+	_check("Flurry gets an extra strike at rank 3", int(Skills.ranked("flurry", 3).hits) == int(Skills.DEFS["flurry"].hits) + 1)
+	# real hit: rank 3 cleave hurts more than rank 0
+	await _clear_enemies()
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "iron_sword", "count": 1}
+	var dmgs := []
+	for rk in [0, 3]:
+		p.skill_ranks["cleave"] = rk
+		var dummy := Spawner.spawn("troll", p.global_position + Vector2(30, 0), 24)
+		await _wait(2)
+		dummy.state = "recover"
+		dummy._state_t = 99.0
+		dummy.def = dummy.def.duplicate(true)
+		dummy.def.traits = {}
+		var hp_d0 := dummy.hp
+		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+		p.mana = p.max_mana
+		p.loadout[0] = "cleave"
+		p._riposte = false
+		p.cast(0, dummy.global_position)
+		await _wait(2)
+		dmgs.append(hp_d0 - dummy.hp)
+		dummy.queue_free()
+		await _wait(2)
+	_check("rank 3 Cleave hits harder in game", dmgs[1] > dmgs[0] * 1.2, "%d vs %d" % [dmgs[0], dmgs[1]])
+	p.skill_ranks.clear()
+	p.skills_owned = owned0
+	p.weapon_level["sword"] = wl0
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "wooden_sword", "count": 1}
+	p.loadout[0] = "cleave"
+	# stations work from the backpack; backpack filters
+	var wb_r: Dictionary = {}
+	for rr in Items.recipes:
+		if rr.station == "workbench":
+			wb_r = rr
+			break
+	p.inventory.remove("workbench", p.inventory.count_of("workbench"))
+	var far_spot := p.global_position
+	_check("no workbench: workbench recipes locked", Game.hud.recipe_state(wb_r) == 2 or w.station_near(p.cell(), "workbench"))
+	p.inventory.add("workbench", 1)
+	_check("a workbench in the backpack unlocks its recipes", Game.hud.recipe_state(wb_r) != 2)
+	p.inventory.remove("workbench", 1)
+	p.inventory.add("iron_armor", 1)
+	p.inventory.add("ring_might", 1)
+	Game.hud._bag_cat = "Armor"
+	Game.hud._refresh_slots()
+	var shown: Array = Game.hud._bag_shown.filter(func(i): return p.inventory.slots[i] != null)
+	_check("backpack filter shows only that category", not shown.is_empty() and shown.all(func(i): return Hud.craft_category(p.inventory.slots[i]["id"]) == "Armor"), str(shown.size()))
+	_check("filtered backpack keeps empty slots to drop into", Game.hud._bag_shown.any(func(i): return p.inventory.slots[i] == null))
+	Game.hud._bag_cat = "All"
+	Game.hud._refresh_slots()
+	p.inventory.remove("iron_armor", 1)
+	p.inventory.remove("ring_might", 1)
+	# unlimited backpack
+	var inv2 := Inventory.new(34, 30)
+	inv2.add("wood", 999 * 40)
+	_check("backpack grows without limit", inv2.count_of("wood") == 999 * 40 and inv2.bag_indices().size() > 30)
+	_check("equipment slots never move", inv2.slots.size() > 34 and inv2.slots[30] == null and inv2.slots[33] == null)
+	# XP + level up
+	var lv := p.level
+	p.gain_xp(Player.xp_to_next(p.level) + 1)
+	_check("XP levels you up (more max HP)", p.level == lv + 1 and p.max_hp == 100.0 + 14.0 * (p.level - 1))
+	var s := Spawner.spawn("slime", p.global_position + Vector2(40, 0), 3)
+	await _wait(2)
+	var xp0 := p.xp
+	s.take_damage(9999, p, true)
+	await _wait(2)
+	_check("killing a monster gives XP", p.xp > xp0)
+
+	# spawner habitat + parties
+	var sp: Spawner = null
+	for n in get_tree().root.get_child(get_tree().root.get_child_count() - 1).get_children():
+		if n is Spawner:
+			sp = n
+	if sp:
+		await _clear_enemies()
+		var party := sp.spawn_party("wolf", p.global_position + Vector2(300, 0), 16)
+		var kinds := party.map(func(e): return e.kind)
+		_check("wolves come in packs", party.size() >= 2, str(kinds))
+		var pack_ok := true
+		for e in party:
+			if e.group_id != party[0].group_id:
+				pack_ok = false
+		_check("pack shares a group", pack_ok)
+		party[0].take_damage(1, p, true)
+		await _wait(2)
+		var all_angry := party.all(func(e): return not is_instance_valid(e) or e.state != "idle")
+		_check("hitting one wolf angers the pack", all_angry, str(party.map(func(e): return [e.kind, e.state, int(e.global_position.distance_to(party[0].global_position))] if is_instance_valid(e) else "freed")))
+		await _clear_enemies()
+		# habitat: frogs near water, not in the middle of a field
+		var near_water := Vector2i(-1, -1)
+		for y in range(p.cell().y - 60, p.cell().y + 60, 3):
+			for x in range(p.cell().x - 60, p.cell().x + 60, 3):
+				if w.get_ground(Vector2i(x, y)) == Defs.G_WATER and w.get_biome(Vector2i(x, y)) == Defs.B_FOREST:
+					near_water = Vector2i(x + 2, y)
+		var dry := Vector2i(-1, -1)
+		for y in range(p.cell().y - 60, p.cell().y + 60, 4):
+			for x in range(p.cell().x - 60, p.cell().x + 60, 4):
+				var c := Vector2i(x, y)
+				if dry.x < 0 and w.get_biome(c) == Defs.B_FOREST and not sp.habitat(c).has("water"):
+					dry = c
+		if near_water.x >= 0 and dry.x >= 0:
+			var frogs_w := 0
+			var frogs_d := 0
+			for i in 300:
+				if sp.pick_for(near_water, false).get("kind") == "frog":
+					frogs_w += 1
+				if sp.pick_for(dry, false).get("kind") == "frog":
+					frogs_d += 1
+			_check("frogs much more common near water", frogs_w > frogs_d * 2, "%d vs %d" % [frogs_w, frogs_d])
+	await _clear_enemies()
+
+
+func _aggro_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	_clear_area(p.cell(), 14)
+	await _wait(2)
+	p.hp = p.max_hp
+	# noticing: "?" first, then the charge
+	var sl := Spawner.spawn("slime", p.global_position + Vector2(80, 0), 3)
+	await _wait(3)
+	var noticed := await _until(func(): return sl.state == "alert", 60)
+	_check("monster notices you first ('?' stage)", noticed)
+	p.global_position += Vector2(-300, 0)  # back off
+	var calmed := await _until(func(): return sl.state == "idle", 60)
+	_check("backing off makes it lose interest", calmed)
+	await _clear_enemies()
+	# blocked line of sight: it can't notice you through a wall
+	var wc := p.cell() + Vector2i(2, 0)
+	for y in range(-2, 3):
+		w.set_object(wc + Vector2i(0, y), Defs.O_STONE_WALL)
+	var hid := Spawner.spawn("slime", w.cell_pos(wc + Vector2i(2, 0)), 3)
+	await _wait(40)
+	_check("walls/trees block their sight", hid.state == "idle", hid.state)
+	for y in range(-2, 3):
+		w.set_object(wc + Vector2i(0, y), 0)
+	await _clear_enemies()
+	# territory: drag it too far from home and it gives up, goes home, heals
+	var wolf := Spawner.spawn("wolf", p.global_position + Vector2(60, 0), 5)
+	await _wait(2)
+	wolf.take_damage(5, p, true)
+	var hurt := wolf.hp
+	var gave_up := false
+	for i in 400:
+		p.global_position = wolf.global_position + (p.global_position - wolf.global_position).normalized() * 70.0 + Vector2(-2.0, 0)
+		await get_tree().physics_frame
+		if wolf.state == "returning":
+			gave_up = true
+			break
+	_check("chasing too far from its home makes it give up", gave_up, "dist from home %d" % int(wolf.global_position.distance_to(wolf.territory)))
+	p.global_position = wolf.territory + Vector2(0, 260)  # watch from a distance
+	var wref: WeakRef = weakref(wolf)
+	var home_ok := await _until(func(): return wref.get_ref() == null or wref.get_ref().state == "idle", 900)
+	_check("it walks home and heals", home_ok and wref.get_ref() != null and wolf.hp > hurt, "hp %d/%d" % [wolf.hp, wolf.max_hp] if wref.get_ref() else "despawned")
+	await _clear_enemies()
+	# only a couple attack at once, the rest circle
+	p.hp = 999999.0
+	p.max_hp = 999999.0
+	var pack := []
+	for i in 5:
+		var e := Spawner.spawn("wolf", p.global_position + Vector2.from_angle(i * TAU / 5.0) * 70.0, 5)
+		pack.append(e)
+	await _wait(2)
+	for e in pack:
+		e.engage()
+	var most := 0
+	for i in 300:
+		await get_tree().physics_frame
+		var attacking := pack.filter(func(e): return is_instance_valid(e) and e.state in ["windup", "lunging", "recover"]).size()
+		most = maxi(most, attacking)
+	_check("at most 2 melee monsters attack at once", most <= 2 and most >= 1, str(most))
+	p.max_hp = 100.0 + 14.0 * (p.level - 1)
+	p.hp = p.max_hp
+	await _clear_enemies()
+
+
+func _structure_checks(w: World, p: Player) -> void:
+	var L := w.layout
+	var forest := L.pois.filter(func(q): return q.biome == Defs.B_FOREST)
+	var kinds := {}
+	for q in forest:
+		kinds[q.type] = true
+	_check("forest has many structures of many kinds", forest.size() >= 90 and kinds.size() >= 15, "%d structures, %d kinds" % [forest.size(), kinds.size()])
+	var too_close := 0
+	for a in L.pois.size():
+		for b in range(a + 1, L.pois.size()):
+			var qa: Dictionary = L.pois[a]
+			var qb: Dictionary = L.pois[b]
+			var dmin := 16.0 if qa.type != qb.type else 50.0
+			if Vector2(qa.cell).distance_to(Vector2(qb.cell)) < dmin:
+				too_close += 1
+	_check("structures are spread out (no clumps)", too_close == 0, str(too_close))
+	_check("trails exist", L.trails.size() > 10, str(L.trails.size()))
+	# a creature home spawns its creatures and destroying its core stops the respawn
+	var den: Dictionary = {}
+	for q in L.pois:
+		if q.core != null and Structures.DEFS[q.type].has("home") and not Structures.DEFS[q.type].home.get("night", false):
+			den = q
+			break
+	if not den.is_empty():
+		_check("home has its core object", Defs.obj(w.get_object(den.core)).get("nest", false), den.type)
+		var sp: Spawner = null
+		for n in get_tree().root.get_children().back().get_children():
+			if n is Spawner:
+				sp = n
+		await _clear_enemies()
+		p.teleport(w.cell_pos(den.core) + Vector2(0, 5 * World.TS))
+		await _wait(3)
+		sp._update_camps(p)
+		var homies := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.home != Vector2.INF)
+		_check("home spawns its creatures (%s)" % den.type, homies.size() > 0, str(homies.map(func(e): return e.kind)))
+		for e in homies:
+			e.take_damage(99999, p)
+		await _wait(3)
+		var h: Dictionary = Defs.obj(w.get_object(den.core)).harvest
+		var xp0 := p.xp
+		var lv0 := p.level
+		w.set_object(den.core, h.becomes)  # destroyed (same as the harvest result)
+		p.gain_xp(1)
+		var idx := L.pois.find(den)
+		sp._camps[idx]["cleared_at"] = -9999.0  # pretend the respawn timer is long over
+		sp._update_camps(p)
+		var back := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.home != Vector2.INF)
+		_check("destroyed home stays empty", back.is_empty())
+		await _clear_enemies()
+	# nests can be destroyed with right click and give XP
+	_clear_area(p.cell(), 5)
+	await _wait(2)
+	var nest_c := p.cell() + Vector2i(2, 0)
+	w.set_object(nest_c, Defs.O_EGG_SAC)
+	var xpb := p.xp + p.level * 100000
+	p.right_click(w.cell_pos(nest_c), false)
+	var gone := await _until(func(): return w.get_object(nest_c) != Defs.O_EGG_SAC, 600)
+	_check("right click destroys a nest (and gives XP)", gone and p.xp + p.level * 100000 > xpb)
+	w.set_object(nest_c, 0)
+	# webs slow you down
+	p.status.clear()
+	w.set_object(p.cell(), Defs.O_WEB)
+	await _wait(3)
+	_check("walking through a web slows you", p.has_status("slow"))
+	w.set_object(p.cell(), 0)
+	# bridges are walkable, blended edges are drawn
+	_check("bridge tiles are walkable", Defs.ground(Defs.G_BRIDGE).walk)
+	var edges := 0
+	for l in w.edge_layers:
+		edges += l.get_used_cells().size()
+	_check("blended ground edges are drawn", edges > 50, str(edges))
+
+
+func _knight_checks(w: World, p: Player) -> void:
+	var start_pos := p.global_position
+	_clear_area(p.cell(), 12)
+	await _wait(2)
+	p.mana = p.max_mana
+	_check("knight starts with one skill per weapon class", Skills.CLASSES.all(func(c): return p.skills_owned.has(Skills.STARTERS[c])))
+	_check("default loadout: Q W E weapon skills, R saved for the ultimate", p.loadout.size() == 4 and p.loadout[3] == "")
+	# sword skill works with a sword
+	var s1 := Spawner.spawn("boar", p.global_position + Vector2(40, 0), 5)
+	await _wait(2)
+	s1.state = "recover"
+	s1._state_t = 99.0
+	var h0 := s1.hp
+	_check("Cleave works holding a sword", p.cast(0, s1.global_position) and s1.hp < h0)
+	_check("cooldown blocks a second cast", not p.cast(0, s1.global_position))
+	_check("skills cost stamina", p.mana < p.max_mana)
+	# spear skill doesn't work with a sword
+	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	_check("Thrust refuses without a spear", not p.cast(2, s1.global_position))
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "tusk_spear", "count": 1}
+	p.mana = p.max_mana
+	var h1 := s1.hp
+	_check("Thrust works holding a spear", p.cast(2, s1.global_position + Vector2(10, 0)) and (not is_instance_valid(s1) or s1.hp < h1))
+	_check("weapon XP is earned", int(p.weapon_xp["spear"]) > 0 or int(p.weapon_level["spear"]) > 1)
+	# shield block needs a shield, and two-handed spear can't hold one
+	p.inventory.add("wooden_shield", 1)
+	p.use_slot(_slot_of("wooden_shield"))
+	_check("two-handed spear refuses a shield", p.inventory.slots[Player.SLOT_OFFHAND] == null)
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "wooden_sword", "count": 1}
+	p.use_slot(_slot_of("wooden_shield"))
+	_check("shield goes in the off-hand", p.has_shield())
+	p.mana = p.max_mana
+	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	_check("Block works with a shield", p.cast(1, p.global_position + Vector2(50, 0)) and p.stances.has("block"))
+	p.facing = Vector2.RIGHT
+	var hp_b := p.hp
+	if is_instance_valid(s1):
+		p.take_damage(40.0, s1)
+	_check("blocking from the front cuts damage", p.hp > hp_b - 20.0, "%d -> %d" % [hp_b, p.hp])
+	p.stances.clear()
+	await _clear_enemies()
+	# learning weapon skills uses weapon points and tiers
+	_check("can't learn Lunge at sword level 1", p.can_learn_skill("lunge") != "")
+	p.gain_weapon_xp("sword", 99999)
+	_check("weapon XP levels the class (max 25)", int(p.weapon_level["sword"]) == Player.MAX_WEAPON_LEVEL)
+	_check("learn Lunge + Parry with sword points", p.learn_skill("lunge") and p.learn_skill("parry"))
+	p.set_loadout(2, "lunge")
+	_check("put Lunge on E", p.loadout[2] == "lunge")
+	p.mana = p.max_mana
+	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	var before := p.global_position
+	p.cast(2, p.global_position + Vector2(0, 200))
+	await _wait(20)
+	_check("Lunge dashes you forward", p.global_position.distance_to(before) > 80.0)
+	# parry cancels a melee hit and stuns
+	p.set_loadout(2, "parry")
+	p.mana = p.max_mana
+	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	var wolf := Spawner.spawn("wolf", p.global_position + Vector2(30, 0), 5)
+	await _wait(2)
+	wolf.state = "windup"
+	p.cast(2, wolf.global_position)
+	var hp_p := p.hp
+	p.take_damage(30.0, wolf)
+	_check("Parry cancels the hit and stuns the attacker", p.hp == hp_p and wolf.has_status("stun"))
+	p.skills_owned["sword_riposte"] = true
+	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	p.mana = p.max_mana
+	wolf.status.clear()
+	wolf.state = "windup"
+	p.cast(2, wolf.global_position)
+	var full_cd: float = p.cooldowns[2]
+	p.take_damage(30.0, wolf)
+	_check("Riposte takes 75% off Parry's cooldown (not a full reset)", absf(p.cooldowns[2] - full_cd * 0.25) < 0.05, "%.2f of %.2f" % [p.cooldowns[2], full_cd])
+	await _clear_enemies()
+	# knight orders
+	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+	p.level = 1
+	p.xp = 0
+	p.gain_xp(999999)
+	p.level = 80
+	p._apply_level_stats()
+	_check("knight points = level", p.knight_points() == 80)
+	_check("no ultimate before 25 points", p.current_ultimate().is_empty() and not p.cast(3, p.global_position))
+	for i in 24:
+		p.add_order_point("bastion")
+	_check("passives every 5 points (Resolve at 5)", p.has_milestone("resolve") and p.has_milestone("iron_skin") and not p.has_milestone("rampart"))
+	p.add_order_point("bastion")
+	_check("25 points: ultimate on R (Rampart)", p.current_ultimate().get("id", "") == "rampart")
+	for i in 20:
+		p.add_order_point("blood")
+	_check("secondary orders stop at 20", not p.add_order_point("blood") and int(p.orders.blood) == 20)
+	_check("secondary passives work (Thirst)", p.has_milestone("thirst"))
+	_check("only the main order gives ultimates", p.current_ultimate().get("id", "") == "rampart")
+	for i in 25:
+		p.add_order_point("bastion")
+	_check("50 points: the R is replaced (Retribution)", p.current_ultimate().get("id", "") == "retribution")
+	_check("minor bonuses add up (more max HP)", p.max_hp > 100.0 + 14.0 * (p.level - 1))
+	# resolve builds when you get hit
+	var wolf2 := Spawner.spawn("wolf", p.global_position + Vector2(40, 0), 5)
+	await _wait(2)
+	wolf2.state = "windup"
+	p.resolve = 0.0
+	p.take_damage(30.0, wolf2)
+	_check("Resolve builds from damage taken", p.resolve > 5.0, str(p.resolve))
+	p.mana = p.max_mana
+	p._ult_cd = 0.0
+	p.resolve = 80.0
+	var wh := wolf2.hp
+	_check("Retribution releases Resolve", p.cast(3, wolf2.global_position) and (not is_instance_valid(wolf2) or wolf2.hp < wh) and p.resolve == 0.0)
+	await _clear_enemies()
+	# rampart raises temporary walls
+	p.orders = {"bastion": 25, "blood": 0, "constellation": 0}
+	p._ult_cd = 0.0
+	p.mana = p.max_mana
+	_clear_area(p.cell(), 6)
+	p.facing = Vector2.RIGHT
+	p.cast(3, p.global_position + Vector2(100, 0))
+	var walls := 0
+	for y in range(-4, 5):
+		for x in range(0, 4):
+			if w.get_object(p.cell() + Vector2i(x, y)) == Defs.O_STONE_WALL:
+				walls += 1
+	_check("Rampart raises a wall", walls >= 3, str(walls))
+	# blood knight: pay with health
+	p.orders = {"bastion": 0, "blood": 30, "constellation": 0}
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	p.mana = p.max_mana
+	p.cooldowns = [9.0, 0.0, 0.0, 0.0]
+	var hp_before := p.hp
+	_check("Blood Price: skip a cooldown by paying health", p.cast(0, p.global_position + Vector2(40, 0)) and p.hp < hp_before)
+	var c1 := hp_before - p.hp
+	p.cooldowns = [9.0, 0.0, 0.0, 0.0]
+	p.mana = p.max_mana
+	var hp2 := p.hp
+	p.cast(0, p.global_position + Vector2(40, 0))
+	_check("each Blood Price in a row costs more", hp2 - p.hp > c1 + 1.0, "%d then %d" % [c1, hp2 - p.hp])
+	p.hp = p.max_hp * 0.45
+	p.cooldowns = [9.0, 0.0, 0.0, 0.0]
+	p.mana = p.max_mana
+	_check("Blood Price refuses below 40% health", not p.cast(0, p.global_position + Vector2(40, 0)))
+	p.hp = p.max_hp
+	p._ult_cd = 0.0
+	p.hp = p.max_hp
+	_check("Bloodletting costs health and empowers you", p.cast(3, p.global_position) and p.hp < p.max_hp and p._bloodlet_t > 0.0)
+	# constellation: companions
+	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+	p.knight_points()
+	for i in 30:
+		p.add_order_point("constellation")
+	await _wait(5)
+	_check("Constellation companions appear (hunter, bear, serpent)", p._companion_count() == 3, str(p._companion_count()))
+	var foe := Spawner.spawn("boar", p.global_position + Vector2(140, 0), 5)
+	await _wait(2)
+	foe.state = "recover"
+	foe._state_t = 99.0
+	var fh := foe.hp
+	var hurt := await _until(func(): return not is_instance_valid(foe) or foe.hp < fh, 400)
+	_check("companions fight your enemies", hurt)
+	var bear: Ally = p.companions.get("bear")
+	var near := Spawner.spawn("wolf", bear.global_position + Vector2(60, 0), 5)
+	await _wait(2)
+	_check("the star bear draws enemies onto itself", near._pick_target(p) == bear)
+	# each order changes your look
+	var looks := {}
+	for o in ["bastion", "blood", "constellation"]:
+		p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+		p.orders[o] = 30
+		p.update_look()
+		looks[o] = p.sprite.texture.resource_path
+	_check("each order has its own look", looks.values().all(func(v): return v.contains("knight_")) and looks.size() == 3 and looks.values()[0] != looks.values()[1], str(looks.values()))
+	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+	p.update_look()
+	_check("no order yet = plain look", p.sprite.texture.resource_path.ends_with("player.png"))
+	# every ultimate fires
+	var ult_ok := 0
+	for o in ["bastion", "blood", "constellation"]:
+		for tier in [25, 50, 75]:
+			await _clear_enemies()
+			_clear_area(p.cell(), 6)
+			p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+			p.orders[o] = tier
+			p._apply_level_stats()
+			p.hp = p.max_hp
+			p.mana = p.max_mana
+			p._ult_cd = 0.0
+			var dummy := Spawner.spawn("boar", p.global_position + Vector2(50, 0), 5)
+			await _wait(2)
+			if is_instance_valid(dummy):
+				dummy.state = "recover"
+				dummy._state_t = 99.0
+			if p.cast(3, p.global_position + Vector2(50, 0)) and p.current_ultimate().id == Orders.ORDERS[o].milestones[tier].id:
+				ult_ok += 1
+			await _wait(70)
+	_check("all 9 ultimates fire", ult_ok == 9, str(ult_ok))
+	p._frenzy_t = 0.0
+	p._invuln_t = 0.0
+	p.barrier = 0.0
+	p._avatar_t = Player.AVATAR_LEN - 1.0
+	p.hp = 20.0
+	p.take_damage(999.0, null)
+	_check("Crimson Avatar: can't die in its first 5s", not p.dead and p.hp >= 1.0, "dead %s hp %s t %s" % [p.dead, p.hp, p._avatar_t])
+	p._avatar_t = Player.AVATAR_LEN - 6.0
+	p.hp = 20.0
+	p.take_damage(999.0, null)
+	_check("Crimson Avatar: mortal again after 5s (buffs still on)", p.dead)
+	if p.dead:
+		p._respawn()
+	await _wait(2)
+	p._avatar_t = Player.AVATAR_LEN - 1.0
+	p.hp = 3.0
+	p.poison(50.0, 2.0)
+	await _wait(40)
+	_check("Crimson Avatar: poison can't kill you either", not p.dead)
+	p._poison_t = 0.0
+	if p.dead:
+		p._respawn()
+	await _wait(2)
+	p._avatar_t = 0.0
+	p._avatar_active = false
+	await _clear_enemies()
+	for c in p.companions.values():
+		if is_instance_valid(c):
+			c.queue_free()
+	p.companions.clear()
+	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	# every active skill fires without errors with the right weapon in hand
+	var weapon_for := {"sword": "iron_sword", "spear": "tusk_spear", "club": "spiked_club", "axe": "battle_axe", "dagger": "goblin_dagger", "shield": "wooden_sword",
+		"shortbow": "wooden_shortbow", "longbow": "longbow", "crossbow": "crossbow", "sling": "sling", "knife": "hunting_knife", "quiver": "wooden_shortbow"}
+	for am in ["fire_arrows", "poison_arrows", "frost_arrows", "net_arrows", "tracer_arrows"]:
+		p.inventory.add(am, 20)
+	var fired := 0
+	var actives := 0
+	for id in Skills.DEFS:
+		var d: Dictionary = Skills.DEFS[id]
+		if d.kind == "passive":
+			continue
+		actives += 1
+		await _clear_enemies()
+		_clear_area(p.cell(), 6)
+		p.inventory.slots[Player.SLOT_WEAPON] = {"id": weapon_for[d.class], "count": 1}
+		p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "wooden_shield", "count": 1} if d.class == "shield" else ({"id": "leather_quiver", "count": 1} if d.class == "quiver" else null)
+		p.skills_owned[id] = true
+		p.set_loadout(0, id)
+		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+		p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+		p.mana = p.max_mana
+		p.stances.clear()
+		var dummy := Spawner.spawn("boar", p.global_position + Vector2(36, 0), 5)
+		await _wait(2)
+		if is_instance_valid(dummy):
+			dummy.state = "recover"
+			dummy._state_t = 99.0
+			dummy.facing = Vector2.RIGHT
+		if p.cast(0, p.global_position + Vector2(36, 0)):
+			fired += 1
+		await _wait(25)
+	_check("all %d active skills fire" % actives, fired == actives, "%d / %d" % [fired, actives])
+	# reset the knight for the rest of the tests
+	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+	p.level = 1
+	p.xp = 0
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	p.inventory.slots[Player.SLOT_OFFHAND] = null
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "wooden_sword", "count": 1}
+	p.loadout = ["cleave", "block", "thrust", ""]
+	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	p.stances.clear()
+	p.stop()
+	p.global_position = start_pos
+	_clear_area(p.cell(), 14)
+	await _wait(2)
+
+
+func _drop_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	_clear_area(p.cell(), 12)
+	await _wait(2)
+	# data integrity: every drop / recipe item exists and has an icon
+	var missing := []
+	for k in Monsters.MONSTERS:
+		for dr in Monsters.MONSTERS[k].get("drops", []):
+			if Items.get_def(dr[0]).is_empty() or Items.icon(dr[0]) == null:
+				missing.append(dr[0])
+	for j in Monsters.ZOMBIE_JUNK:
+		if Items.get_def(j[0]).is_empty():
+			missing.append(j[0])
+	for r in Items.recipes:
+		if Items.get_def(r.result).is_empty() or Items.icon(r.result) == null:
+			missing.append(r.result)
+		for ing in r.ingredients:
+			if Items.get_def(ing).is_empty():
+				missing.append(ing)
+	_check("every drop / recipe item exists with an icon", missing.is_empty(), str(missing))
+	var no_drops := Monsters.MONSTERS.keys().filter(func(k): return Monsters.MONSTERS[k].get("drops", []).is_empty())
+	_check("every creature drops something", no_drops.is_empty(), str(no_drops))
+	# kill a turkey -> drumstick + feathers on the ground
+	var tk := Spawner.spawn("turkey", p.global_position + Vector2(60, 0), 2)
+	await _wait(2)
+	tk.take_damage(9999, p, true)
+	await _wait(2)
+	var got := {}
+	for d in w.floor_items.get_children():
+		if d is ItemDrop:
+			got[d.item_id] = true
+	_check("turkey drops drumstick + feathers", got.has("turkey_drumstick") and got.has("turkey_feather"), str(got.keys()))
+	for d in w.floor_items.get_children():
+		d.queue_free()
+	# traps: spikes hurt, tripwire stuns, web trap slows, slime makes you slide
+	var wolf := Spawner.spawn("wolf", p.global_position + Vector2(200, 0), 5)
+	await _wait(2)
+	wolf.set_physics_process(true)
+	var tc := wolf.cell()
+	var hp0 := wolf.hp
+	wolf._last_cell = Vector2i(-1, -1)
+	w.set_object(tc, Defs.O_SPIKE_TRAP)
+	await _wait(2)
+	_check("spike trap hurts and slows", wolf.hp < hp0 and wolf.has_status("slow"), "%d -> %d" % [hp0, wolf.hp])
+	w.set_object(tc, Defs.O_TRIPWIRE)
+	wolf._last_cell = Vector2i(-1, -1)
+	await _wait(2)
+	_check("tripwire stuns and is used up", wolf.has_status("stun") and w.get_object(tc) == 0)
+	wolf.status.clear()
+	w.set_object(tc, Defs.O_SLIME_TRAP)
+	wolf.velocity = Vector2(80, 0)
+	wolf._last_cell = Vector2i(-1, -1)
+	await _wait(2)
+	_check("slime puddle makes it slide", wolf._forced_t > 0.0)
+	w.set_object(tc, 0)
+	var own := p.cell() + Vector2i(0, 1)
+	w.set_object(own, Defs.O_SPIKE_TRAP)
+	var php := p.hp
+	p._last_cell = Vector2i(-1, -1)
+	await _wait(2)
+	_check("your own traps don't hurt you", p.hp == php)
+	w.set_object(own, 0)
+	await _clear_enemies()
+	# lure pulls an idle creature
+	var lc := p.cell() + Vector2i(-6, 0)
+	w.set_object(lc, Defs.O_MEAT_BAIT)
+	var bait_wolf := Spawner.spawn("wolf", w.cell_pos(lc) + Vector2(260, 160), 5)
+	await _wait(2)
+	bait_wolf.notice_range()  # (just making sure it exists)
+	bait_wolf._think = 0.0
+	p.global_position += Vector2(0, -500)  # stay out of sight
+	var d0 := bait_wolf.global_position.distance_to(w.cell_pos(lc))
+	await _wait(240)
+	var d1 := bait_wolf.global_position.distance_to(w.cell_pos(lc)) if is_instance_valid(bait_wolf) else 9999.0
+	_check("meat bait draws a wolf to it", d1 < d0 - 60.0, "%d -> %d" % [d0, d1])
+	p.global_position += Vector2(0, 500)
+	w.set_object(lc, 0)
+	await _clear_enemies()
+	# smoke bomb breaks aggro
+	var chaser := Spawner.spawn("wolf", p.global_position + Vector2(90, 0), 5)
+	await _wait(2)
+	chaser.engage()
+	p.inventory.add("smoke_bomb", 1)
+	p.use_slot(_slot_of("smoke_bomb"))
+	_check("smoke bomb makes them lose track of you", chaser.state == "returning")
+	await _clear_enemies()
+	# gear: boots immunity, dodge, reach, poison coating
+	p.inventory.slots[Player.SLOT_BOOTS] = {"id": "squirrel_boots", "count": 1}
+	p.status.clear()
+	w.set_object(p.cell(), Defs.O_WEB)
+	p._last_cell = Vector2i(-1, -1)
+	await _wait(3)
+	_check("squirrel boots ignore webs", not p.has_status("slow"))
+	w.set_object(p.cell(), 0)
+	_check("boots give speed", p.speed_bonus() > 0.0)
+	p.inventory.slots[Player.SLOT_ARMOR] = {"id": "scale_armor", "count": 1}
+	_check("salamander armor gives dodge", absf(p.dodge_chance() - 0.10) < 0.001)
+	var dodged := 0
+	p.max_hp = 999999.0
+	p.hp = p.max_hp
+	for i in 400:
+		var before := p.hp
+		p.take_damage(5, p)
+		if p.hp == before:
+			dodged += 1
+	_check("dodge actually avoids some hits (~10%)", dodged > 15 and dodged < 80, str(dodged))
+	p.max_hp = 100.0 + 14.0 * (p.level - 1)
+	p.hp = p.max_hp
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "tusk_spear", "count": 1}
+	_check("spear reaches farther", p.reach() > Player.ATTACK_RANGE + 15.0)
+	p.inventory.add("poison_coating", 1)
+	p.use_slot(_slot_of("poison_coating"))
+	var vic := Spawner.spawn("boar", p.global_position + Vector2(45, 0), 5)
+	await _wait(2)
+	vic.state = "recover"
+	vic._state_t = 99.0
+	p.right_click(vic.global_position, false)
+	var poisoned := await _until(func(): return is_instance_valid(vic) and vic._poison_t > 0.0, 300)
+	_check("poison coating poisons what you hit", poisoned)
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "wooden_sword", "count": 1}
+	p.inventory.slots[Player.SLOT_ARMOR] = null
+	p.inventory.slots[Player.SLOT_BOOTS] = null
+	await _clear_enemies()
+	# a crafted trap can be placed from the hotbar
+	p.inventory.slots[8] = {"id": "spike_trap", "count": 2}
+	p.select_item(8)
+	var spot := p.cell() + Vector2i(2, 1)
+	p.left_click(w.cell_pos(spot))
+	_check("place a spike trap", w.get_object(spot) == Defs.O_SPIKE_TRAP)
+	p.select_item(8)
+	w.set_object(spot, 0)
+
+
+func _total_items() -> int:
+	var n := 0
+	for i in Game.player.inventory.bag_indices():
+		if Game.player.inventory.slots[i] != null:
+			n += Game.player.inventory.slots[i]["count"]
+	return n
+
+
+func _slot_of(id: String) -> int:
+	for i in Game.player.inventory.bag_indices():
+		if Game.player.inventory.slots[i] != null and Game.player.inventory.slots[i]["id"] == id:
+			return i
+	return -1
+
+
+func _recipe(result: String) -> Dictionary:
+	for r in Items.recipes:
+		if r.result == result:
+			return r
+	return {}
+
+
+func _dungeon_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	var L := w.layout
+	var dm: DungeonManager = Game.dungeons
+	var sizes := {}
+	for dg in L.dungeons:
+		sizes[dg.size] = sizes.get(dg.size, 0) + 1
+	_check("5 forest dungeons: 2 small, 2 medium, 1 large", L.dungeons.size() == 5 and sizes.get("small", 0) == 2 and sizes.get("medium", 0) == 2 and sizes.get("large", 0) == 1, str(sizes))
+	var in_forest := true
+	var ent_ok := true
+	for dg in L.dungeons:
+		if L.biome[L.coarse_index_at(Vector2(dg.entrance))] != Defs.B_FOREST:
+			in_forest = false
+		if w.get_object(dg.entrance) != Defs.O_DUNGEON_ENTRANCE:
+			ent_ok = false
+	_check("dungeon entrances stand in the forest", in_forest and ent_ok)
+	# every dungeon: boss reachable, treasure + vault sealed, keys for locked doors, valid monsters + loot
+	var all_ok := true
+	var why := ""
+	for dg in L.dungeons:
+		var grid := Dungeons.build(L, dg)
+		var S: int = grid.S
+		var org: Vector2i = dg.origin
+		var seen := Dungeons._flood(grid.g, grid.o, S, dg.exit - org)
+		var bc: Vector2i = dg.rooms[0].rect.get_center()
+		if seen[bc.y * S + bc.x] == 0:
+			all_ok = false
+			why += " boss unreachable in %d;" % dg.id
+		var locked := 0
+		for i in S * S:
+			if grid.o[i] == Defs.O_LOCKED_DOOR:
+				locked += 1
+		for rm in dg.rooms:
+			if rm.type == "treasure":
+				var tc: Vector2i = rm.rect.get_center()
+				if seen[tc.y * S + tc.x] == 1:
+					all_ok = false
+					why += " open treasure in %d;" % dg.id
+			for sp in rm.spawns:
+				if not Monsters.MONSTERS.has(sp.kind):
+					all_ok = false
+					why += " bad monster %s;" % sp.kind
+		if locked > 0 and dg.key_chests.is_empty():
+			all_ok = false
+			why += " no key in %d;" % dg.id
+		if not dg.vault.is_empty():
+			var vc: Vector2i = dg.vault.rope - org
+			if seen[vc.y * S + vc.x] == 1:
+				all_ok = false
+				why += " vault open in %d;" % dg.id
+	_check("dungeon layouts: boss reachable, treasure/vault gated, keys exist", all_ok, why)
+	var loot_ok := true
+	for t in [Dungeons.LOOT_COMMON, Dungeons.LOOT_UNCOMMON, Dungeons.LOOT_RARE]:
+		for e in t:
+			if Items.get_def(e[0]).is_empty():
+				loot_ok = false
+	for k in Monsters.MONSTERS:
+		for bd in Monsters.MONSTERS[k].get("boss_drops", []):
+			if Items.get_def(bd).is_empty():
+				loot_ok = false
+	_check("dungeon loot tables use real items", loot_ok)
+	var art_ok := true
+	for k in Monsters.MONSTERS:
+		var sh: String = Monsters.MONSTERS[k].get("sheet", k)
+		if not ResourceLoader.exists("res://assets/creatures/%s.png" % sh):
+			art_ok = false
+	for id in Items.defs:
+		if Items.icon(id) == null:
+			art_ok = false
+	_check("every creature and item has art", art_ok)
+
+	# level gate
+	var dg: Dictionary = L.dungeons[0]
+	for d in L.dungeons:
+		if d.size == "medium":
+			dg = d
+			break
+	var lvl0 := p.level
+	p.level = 10
+	p._apply_level_stats()
+	_check("can't enter below level 20", not dm.enter(dg) and not w.is_dungeon(p.cell()))
+	p.level = 20
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	_check("level 20 enters the dungeon", dm.enter(dg) and w.is_dungeon(p.cell()))
+	await _wait(5)
+	_check("inside it is dark and no natural spawns", w.is_cave(p.cell()))
+	# walk next to a monster room: it fills up
+	var mroom: Dictionary = {}
+	for rm in dg.rooms:
+		if not rm.spawns.is_empty() and rm.type != "boss":
+			mroom = rm
+			break
+	p.teleport(w.cell_pos(mroom.center), true)
+	await _wait(5)
+	var group := get_tree().get_nodes_in_group("dungeon_%d" % dg.id)
+	_check("a room spawns its monsters when you come close", group.size() >= mroom.spawns.size(), "%d / %d" % [group.size(), mroom.spawns.size()])
+	for e in group:
+		e.queue_free()
+	await _wait(2)
+	# find a quiet floor cell for the item tests
+	var spot := p.cell()
+	_clear_area(spot, 3)
+	for y in range(-3, 4):
+		for x in range(-3, 4):
+			if w.get_ground(spot + Vector2i(x, y)) == Defs.G_CHASM or not Defs.ground(w.get_ground(spot + Vector2i(x, y))).walk:
+				w.set_ground(spot + Vector2i(x, y), Defs.G_DUNGEON_FLOOR)
+	await _wait(2)
+	# spike plate: hurts, boots halve, light boots ignore
+	var tc := spot + Vector2i(1, 0)
+	w.set_object(tc, Defs.O_SPIKE_PLATE)
+	p.inventory.slots[Player.SLOT_BOOTS] = null
+	p.hp = p.max_hp
+	w.trigger_trap(tc, p)
+	var bare := p.max_hp - p.hp
+	_check("dungeon spike plate hurts you", bare > 0.0, str(bare))
+	dm._sprung.clear()
+	w.set_object(tc, Defs.O_SPIKE_PLATE)
+	p.inventory.slots[Player.SLOT_BOOTS] = {"id": "wolf_boots", "count": 1}
+	p.hp = p.max_hp
+	w.trigger_trap(tc, p)
+	var booted := p.max_hp - p.hp
+	_check("any boots halve trap damage", booted > 0.0 and booted < bare * 0.75, "%d vs %d" % [booted, bare])
+	dm._sprung.clear()
+	w.set_object(tc, Defs.O_SPIKE_PLATE)
+	p.inventory.slots[Player.SLOT_BOOTS] = {"id": "squirrel_boots", "count": 1}
+	p.hp = p.max_hp
+	w.trigger_trap(tc, p)
+	_check("light-footed boots ignore traps", p.hp == p.max_hp)
+	w.set_object(tc, 0)
+	# bog slows you unless you wear boots
+	w.set_ground(p.cell(), Defs.G_BOG)
+	p.status.clear()
+	await _wait(3)
+	_check("boots keep you out of the bog", not p.has_status("slow"))
+	p.inventory.slots[Player.SLOT_BOOTS] = null
+	await _wait(3)
+	_check("bog slows you without boots", p.has_status("slow"))
+	w.set_ground(p.cell(), Defs.G_DUNGEON_FLOOR)
+	p.status.clear()
+	# locked door + key
+	var dc := spot + Vector2i(0, -2)
+	w.set_object(dc, Defs.O_LOCKED_DOOR)
+	w.set_object(dc + Vector2i(1, 0), Defs.O_LOCKED_DOOR)
+	p.inventory.remove("dungeon_key", p.inventory.count_of("dungeon_key"))
+	p._dungeon_use(dc)
+	_check("locked door needs a key", w.get_object(dc) == Defs.O_LOCKED_DOOR)
+	p.inventory.add("dungeon_key", 1)
+	p._dungeon_use(dc)
+	_check("a key opens the whole door (and is used up)", w.get_object(dc) == Defs.O_DOOR_UNLOCKED and w.get_object(dc + Vector2i(1, 0)) == Defs.O_DOOR_UNLOCKED and p.inventory.count_of("dungeon_key") == 0)
+	w.set_object(dc, 0)
+	w.set_object(dc + Vector2i(1, 0), 0)
+	# cracked wall: one pickaxe job opens the whole wall
+	w.set_object(dc, Defs.O_CRACKED_WALL)
+	w.set_object(dc + Vector2i(1, 0), Defs.O_CRACKED_WALL)
+	w.harvest(dc)
+	_check("mining a cracked wall breaks the whole wall", w.get_object(dc + Vector2i(1, 0)) == Defs.O_RUBBLE)
+	w.set_object(dc, 0)
+	w.set_object(dc + Vector2i(1, 0), 0)
+	# rope + pit -> vault
+	var vdg: Dictionary = {}
+	for d in L.dungeons:
+		if not d.vault.is_empty():
+			vdg = d
+	if not vdg.is_empty():
+		dm.enter(vdg)
+		await _wait(3)
+		var pit: Vector2i = vdg.vault.pit
+		p.inventory.remove("rope", p.inventory.count_of("rope"))
+		p._dungeon_use(pit)
+		_check("a pit needs a rope", w.get_object(pit) == Defs.O_PIT)
+		p.inventory.add("rope", 1)
+		p._dungeon_use(pit)
+		await _wait(3)
+		_check("a rope takes you down into the vault", p.cell().distance_to(vdg.vault.rope) < 3.0 and w.get_object(pit) == Defs.O_PIT_ROPED)
+		p._dungeon_use(vdg.vault.rope)
+		await _wait(3)
+		_check("and back up", Vector2(p.cell()).distance_to(Vector2(pit)) < 3.0)
+		var rich_n := 0
+		for yy in range(-5, 6):
+			for xx in range(-5, 6):
+				if w.get_object(vdg.vault.rope + Vector2i(xx, yy)) == Defs.O_DCHEST_RICH:
+					rich_n += 1
+		_check("the vault holds rich chests", rich_n >= 2, str(rich_n))
+		dm.enter(dg)
+		await _wait(3)
+	# chest loot quality
+	var rich := Dungeons.roll_chest("boss")
+	var has_rare := false
+	for g in rich:
+		if Items.get_def(g[0]).get("rarity", "") in ["rare", "epic", "legendary"]:
+			has_rare = true
+	_check("boss chests always hold a rare item", has_rare)
+	# rings + amulet
+	var hp0 := p.max_hp
+	p.inventory.add("ring_vigor", 1)
+	p.use_slot(_slot_of("ring_vigor"))
+	_check("ring of vigor raises max health", p.max_hp >= hp0 + 29.0 and p.inventory.slots[Player.SLOT_RING1] != null)
+	p.inventory.add("ring_might", 1)
+	var atk0 := p.attack_damage()
+	p.use_slot(_slot_of("ring_might"))
+	_check("second ring goes in the second slot", p.inventory.slots[Player.SLOT_RING2] != null and p.attack_damage() > atk0)
+	p.inventory.add("heart_of_the_brood", 1)
+	p.use_slot(_slot_of("heart_of_the_brood"))
+	p.poison(10.0, 3.0)
+	_check("amulet slot + poison immunity", p.inventory.slots[Player.SLOT_AMULET] != null and p._poison_t <= 0.0)
+	for sl in [Player.SLOT_RING1, Player.SLOT_RING2, Player.SLOT_AMULET]:
+		p.inventory.slots[sl] = null
+	p.inventory.changed.emit()
+	p.hp = p.max_hp
+	# new monster mechanics
+	var here := p.global_position
+	var mim := Enemy.new()
+	mim.kind = "mimic"
+	mim.level = 22
+	mim.position = here + Vector2(150, 0)
+	mim.home = mim.position
+	w.ysort.add_child(mim)
+	await _wait(2)
+	_check("a mimic looks like a chest", mim.disguised and mim.display_name == "old chest")
+	mim.global_position = here + Vector2(30, 0)
+	await _wait(4)
+	_check("...until you get close", not mim.disguised)
+	mim.queue_free()
+	var sk := Enemy.new()
+	sk.kind = "skeleton_warrior"
+	sk.level = 22
+	sk.position = here + Vector2(40, 0)
+	w.ysort.add_child(sk)
+	await _wait(2)
+	sk.state = "chase"
+	sk.face_toward(here)
+	var hp_s := sk.hp
+	sk.take_damage(100.0, p)
+	var front := hp_s - sk.hp
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "war_hammer", "count": 1}
+	hp_s = sk.hp
+	sk.take_damage(100.0, p)
+	var crushed := hp_s - sk.hp
+	_check("shields block frontal hits, clubs crush through", front < 40.0 and crushed >= 99.0, "%d vs %d" % [front, crushed])
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "wooden_sword", "count": 1}
+	sk.queue_free()
+	var cult := Enemy.new()
+	cult.kind = "cultist"
+	cult.level = 22
+	cult.position = here + Vector2(120, 0)
+	w.ysort.add_child(cult)
+	await _wait(2)
+	cult._start_windup(cult.def.attacks[0], p)
+	cult._release()
+	await _wait(2)
+	_check("cultists summon skeletons", cult.summoned.size() == 1)
+	var nproj := w.overlay.get_children().filter(func(c): return c is Projectile).size()
+	var bl := Enemy.new()
+	bl.kind = "bone_lord"
+	bl.level = 24
+	bl.position = here + Vector2(160, 0)
+	w.ysort.add_child(bl)
+	await _wait(2)
+	bl._start_windup(bl.def.attacks[2], p)
+	bl._release()
+	var nproj2 := w.overlay.get_children().filter(func(c): return c is Projectile).size()
+	_check("bosses spray rings of projectiles", nproj2 - nproj >= 8, str(nproj2 - nproj))
+	bl.take_damage(bl.max_hp * 0.4, p)
+	await _wait(2)
+	_check("boss phases trigger (Bone Lord calls ghouls)", bl._phase >= 1 and bl.summoned.size() >= 3)
+	var wisp := Enemy.new()
+	wisp.kind = "wisp"
+	wisp.level = 22
+	wisp.position = here + Vector2(0, 60)
+	w.ysort.add_child(wisp)
+	await _wait(2)
+	wisp._start_windup(wisp.def.attacks[0], p)
+	p.hp = p.max_hp
+	wisp._release()
+	_check("wisps explode", wisp.dead and p.hp < p.max_hp)
+	var myc := Enemy.new()
+	myc.kind = "myconid"
+	myc.level = 22
+	myc.position = here + Vector2(-60, 0)
+	w.ysort.add_child(myc)
+	await _wait(2)
+	myc._start_windup(myc.def.attacks[0], p)
+	myc._release()
+	_check("myconids leave spore clouds", w.overlay.get_children().any(func(c): return c is Hazard))
+	await _clear_enemies()
+	for c in w.overlay.get_children():
+		if c is Hazard or c is Projectile:
+			c.queue_free()
+	p.hp = p.max_hp
+	# the boss: kill it, the dungeon is cleared, a portal and boss chest appear
+	var brm: Dictionary = dg.rooms[dg.boss_room]
+	p.teleport(w.cell_pos(brm.center + Vector2i(0, brm.rect.size.y / 2 - 2)), true)
+	await _wait(5)
+	var boss: Enemy = dm.boss
+	_check("the boss waits in its room", boss != null and is_instance_valid(boss) and boss.def.get("traits", {}).has("boss"))
+	if boss != null and is_instance_valid(boss):
+		var lv_before := p.level
+		boss.take_damage(boss.max_hp * 0.5, p)
+		await _wait(2)
+		_check("boss bar shows during the fight", not dm.boss_bar().is_empty())
+		boss._invuln = 0.0
+		boss.take_damage(boss.max_hp * 2.0, p)
+		await _wait(3)
+		_check("boss dead: dungeon cleared", dm.st(dg).cleared)
+		var portal := false
+		var bchest := Vector2i(-1, -1)
+		for y in range(brm.rect.position.y, brm.rect.end.y):
+			for x in range(brm.rect.position.x, brm.rect.end.x):
+				var c: Vector2i = dg.origin + Vector2i(x, y)
+				if w.get_object(c) == Defs.O_PORTAL:
+					portal = true
+				if w.get_object(c) == Defs.O_BOSS_CHEST:
+					bchest = c
+		_check("portal + boss chest appear", portal and bchest.x >= 0)
+		var drops := w.floor_items.get_children().filter(func(d): return d is ItemDrop and Items.get_def(d.item_id).get("rarity", "") in ["epic", "legendary"])
+		_check("the boss drops its own unique item", not drops.is_empty())
+		_check("clearing gives bonus xp", p.level > lv_before or p.xp > 0)
+	# leave
+	dm.leave(dg)
+	await _wait(3)
+	_check("leaving puts you back at the entrance", not w.is_dungeon(p.cell()) and Vector2(p.cell()).distance_to(Vector2(dg.entrance)) < 4.0)
+	p.level = lvl0
+	p.xp = 0
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	p.potions.clear()
+	await _clear_enemies()
+
+
+func _defense_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	var home := p.cell()
+	_clear_area(home, 12)
+	await _wait(2)
+	var hostile_at := func(kind: String, off: Vector2i) -> Enemy:
+		var e := Spawner.spawn(kind, w.cell_pos(home + off), 6)
+		return e
+	# ballista: long range, pierces a line
+	var bc := home + Vector2i(-6, 0)
+	w.set_object(bc, Defs.O_BALLISTA)
+	_check("built defenses register", w.defenses.has(bc))
+	var a1: Enemy = hostile_at.call("troll", Vector2i(2, 0))
+	var a2: Enemy = hostile_at.call("troll", Vector2i(3, 0))
+	await _wait(2)
+	for e in [a1, a2]:
+		e.hostile = true
+		e.state = "recover"
+		e._state_t = 99.0
+		e.def = e.def.duplicate(true)
+		e.def.traits = {}
+	var h1 := a1.hp
+	var h2 := a2.hp
+	w.defenses[bc] = 0.0
+	await _wait(50)
+	_check("ballista bolt pierces through a line of enemies", a1.hp < h1 and a2.hp < h2, "%d %d" % [h1 - a1.hp, h2 - a2.hp])
+	w.set_object(bc, 0)
+	_check("dismantled defenses stop", not w.defenses.has(bc))
+	await _clear_enemies()
+	# arrow tower shoots over your own walls, ignores calm animals
+	var tc := home + Vector2i(-3, 0)
+	w.set_object(tc, Defs.O_ARROW_TOWER)
+	for y in range(-2, 3):
+		w.set_object(home + Vector2i(-1, y), Defs.O_WOOD_WALL)
+	var foe: Enemy = hostile_at.call("wolf", Vector2i(2, 0))
+	var deer: Enemy = hostile_at.call("deer", Vector2i(-6, 0))
+	await _wait(2)
+	foe.hostile = true
+	foe.state = "recover"
+	foe._state_t = 99.0
+	deer.state = "recover"
+	deer._state_t = 99.0
+	var hf := foe.hp
+	var hd := deer.hp
+	w.defenses[tc] = 0.0
+	await _wait(60)
+	_check("arrow tower shoots over your own wall", not is_instance_valid(foe) or foe.hp < hf)
+	_check("defenses leave calm animals alone", is_instance_valid(deer) and deer.hp == hd)
+	w.set_object(tc, 0)
+	for y in range(-2, 3):
+		w.set_object(home + Vector2i(-1, y), 0)
+	await _clear_enemies()
+	# stone thrower: area damage, but not up close
+	var sc := home + Vector2i(-5, 0)
+	w.set_object(sc, Defs.O_STONE_THROWER)
+	var close: Enemy = hostile_at.call("troll", Vector2i(-4, 0))
+	await _wait(2)
+	close.hostile = true
+	close.state = "recover"
+	close._state_t = 99.0
+	_check("stone thrower can't hit up close", not Game.hud.get_parent().get_children().filter(func(n): return n is DefenseManager)[0].fire(sc, Defs.obj(Defs.O_STONE_THROWER).defense))
+	close.global_position = w.cell_pos(home + Vector2i(3, 0))
+	close.velocity = Vector2.ZERO
+	var hc := close.hp
+	w.defenses[sc] = 0.0
+	await _wait(80)
+	_check("stone thrower lobs rocks from afar", close.hp < hc)
+	w.set_object(sc, 0)
+	await _clear_enemies()
+	# flame brazier burns what's next to it
+	var fc := home + Vector2i(2, 2)
+	w.set_object(fc, Defs.O_FLAME_BRAZIER)
+	var burnt: Enemy = hostile_at.call("troll", Vector2i(3, 2))
+	await _wait(2)
+	burnt.hostile = true
+	burnt.state = "recover"
+	burnt._state_t = 99.0
+	var hb := burnt.hp
+	w.defenses[fc] = 0.0
+	await _wait(10)
+	_check("flame brazier burns neighbours", burnt.hp < hb and burnt._poison_t > 0.0)
+	w.set_object(fc, 0)
+	await _clear_enemies()
+	# watch bell rings and speeds up nearby defenses
+	var dm: DefenseManager = Game.hud.get_parent().get_children().filter(func(n): return n is DefenseManager)[0]
+	var bell := home + Vector2i(-2, -3)
+	var tower := home + Vector2i(-3, -3)
+	w.set_object(bell, Defs.O_WATCH_BELL)
+	w.set_object(tower, Defs.O_ARROW_TOWER)
+	var intruder: Enemy = hostile_at.call("wolf", Vector2i(6, -3))
+	await _wait(2)
+	intruder.hostile = true
+	w.defenses[bell] = 0.0
+	await _wait(3)
+	_check("watch bell rings and rallies nearby defenses", dm._rally.has(tower))
+	w.set_object(bell, 0)
+	w.set_object(tower, 0)
+	await _clear_enemies()
+	# tar pit slows and stays
+	var tp := home + Vector2i(3, 0)
+	w.set_object(tp, Defs.O_TAR_PIT)
+	var walker: Enemy = hostile_at.call("wolf", Vector2i(5, 0))
+	await _wait(2)
+	w.trigger_trap(tp, walker)
+	_check("tar pit slows and isn't used up", walker.has_status("slow") and w.get_object(tp) == Defs.O_TAR_PIT)
+	w.set_object(tp, 0)
+	await _clear_enemies()
+	_check("defenses can be crafted", ["palisade", "tar_pit", "arrow_tower", "watch_bell", "flame_brazier", "stone_thrower", "ballista"].all(func(id): return Items.recipes.any(func(r): return r.result == id)))
+
+
+func _troll_dummy(w: World, at: Vector2) -> Enemy:
+	var e := Spawner.spawn("troll", at, 20)
+	e.home = at   # test dummies never despawn
+	await _wait(2)
+	e.hostile = true
+	e.state = "recover"
+	e._state_t = 999.0
+	e.def = e.def.duplicate(true)
+	e.def.traits = {}
+	e.def.attacks = []
+	return e
+
+
+func _archer_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	_clear_area(p.cell(), 12)
+	for am in ["fire_arrows", "poison_arrows", "frost_arrows", "net_arrows", "tracer_arrows"]:
+		p.inventory.remove(am, p.inventory.count_of(am))
+	p.inventory.slots[Player.SLOT_AMMO] = null
+	p.become_class("archer")
+	await _wait(2)
+	_check("archer: class switch (orders, starters, bow + quiver, kit)", p.char_class == "archer" and p.orders.has("sylph") and p.orders.has("outrider") and p.orders.has("trickster")
+		and p.skills_owned.has("quickdraw") and p.weapon_class() == "shortbow" and p.has_quiver() and p.kit != null and not p.skills_owned.has("cleave"))
+	_check("archer reaches far", p.reach() >= 190.0)
+	# ranged basic attack: a real arrow
+	var e := await _troll_dummy(w, p.global_position + Vector2(150, 0))
+	var h0 := e.hp
+	p.target = e
+	await _wait(60)
+	_check("archer shoots arrows from range", e.hp < h0 and p.global_position.distance_to(e.global_position) > 100.0, "%d" % (h0 - e.hp))
+	p.target = null
+	# skills: shot + rain + quiver ammo
+	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	p.mana = p.max_mana
+	h0 = e.hp
+	p.cast(0, e.global_position)   # quickdraw
+	await _wait(40)
+	_check("Quickdraw fires a burst of arrows", e.hp < h0)
+	var ammo0 := p.inventory.count_of("fire_arrows")
+	h0 = e.hp
+	p.cast(1, e.global_position)   # fire arrow
+	await _wait(30)
+	_check("Fire Arrow hits and uses an arrow", e.hp < h0 and p.inventory.count_of("fire_arrows") == ammo0 - 1)
+	p.inventory.remove("fire_arrows", p.inventory.count_of("fire_arrows"))
+	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	_check("no special arrows: Fire Arrow won't fire", not p.cast(1, e.global_position))
+	p.skills_owned["arrow_rain"] = true
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "longbow", "count": 1}
+	p.set_loadout(0, "arrow_rain")
+	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	p.mana = p.max_mana
+	h0 = e.hp
+	p.cast(0, e.global_position)
+	await _wait(110)
+	_check("Arrow Rain hits an area", e.hp < h0)
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "wooden_shortbow", "count": 1}
+	p.loadout = ["quickdraw", "fire_arrow", "slash", ""] as Array[String]
+	# equipped arrows
+	p.inventory.add("frost_arrows", 10)
+	p.use_slot(_slot_of("frost_arrows"))
+	_check("right click equips arrows into the arrow slot", p.inventory.slots[Player.SLOT_AMMO] != null and p.inventory.slots[Player.SLOT_AMMO]["id"] == "frost_arrows" and p.inventory.count_of("frost_arrows") == 0)
+	e.status.clear()
+	p.fire_arrow(e, 1.0)
+	await _wait(30)
+	_check("equipped frost arrows: shot slows and uses one", is_instance_valid(e) and e.has_status("slow") and p.inventory.slots[Player.SLOT_AMMO]["count"] == 9)
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "sling", "count": 1}
+	p.fire_arrow(e, 1.0)
+	await _wait(5)
+	_check("slings don't use arrows", p.inventory.slots[Player.SLOT_AMMO]["count"] == 9)
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "wooden_shortbow", "count": 1}
+	p.inventory.add("fire_arrows", 3)
+	p.use_slot(_slot_of("fire_arrows"))
+	_check("equipping other arrows swaps them", p.inventory.slots[Player.SLOT_AMMO]["id"] == "fire_arrows" and p.inventory.count_of("frost_arrows") == 9)
+	_check("quiver skills can use the equipped arrows", p.ammo_count("fire_arrows") == 3)
+	p.use_slot(Player.SLOT_AMMO)
+	_check("right click the arrow slot unequips", p.inventory.slots[Player.SLOT_AMMO] == null and p.inventory.count_of("fire_arrows") == 3)
+	p.inventory.remove("fire_arrows", 3)
+	p.inventory.remove("frost_arrows", 9)
+	if not is_instance_valid(e):
+		e = await _troll_dummy(w, p.global_position + Vector2(150, 0))
+	# sunder
+	e.add_status("sunder", 5.0)
+	h0 = e.hp
+	e.take_damage(100.0, p)
+	_check("broken armor takes +25% damage", h0 - e.hp >= 124.0)
+	e.status.clear()
+	# ---- Outrider
+	p.level = 80
+	p._apply_level_stats()
+	p.orders = {"sylph": 0, "outrider": 20, "trickster": 0}
+	var sp0 := p.move_mult()
+	p.kit.toggle_mount()
+	_check("F mounts the horse: much faster", p.kit.mounted and p.move_mult() > sp0 * 1.5)
+	p.hp = p.max_hp
+	var hh := p.kit.horse_hp
+	p.take_damage(40.0, null)
+	_check("the horse (with barding) takes half the hit", p.kit.horse_hp < hh and p.max_hp - p.hp <= 21.0)
+	p.kit.horse_hp = 1.0
+	p.take_damage(40.0, null)
+	_check("when the horse falls you're thrown off", not p.kit.mounted and p.kit.horse_respawn > 0.0)
+	p.kit.horse_respawn = 0.0
+	p.hp = p.max_hp
+	# ultimates
+	var ults := {"cyclone": ["sylph", 25], "fairy_court": ["sylph", 50], "wrath_sky_god": ["sylph", 75],
+		"trample": ["outrider", 25], "nightmare_steed": ["outrider", 50], "dragon_rider": ["outrider", 75],
+		"puppet_show": ["trickster", 25], "mirage_snare": ["trickster", 50], "phantom_titan": ["trickster", 75]}
+	for u in ults:
+		p.orders = {"sylph": 0, "outrider": 0, "trickster": 0}
+		p.orders[ults[u][0]] = ults[u][1]
+		p._sync_companions()
+		p._ult_cd = 0.0
+		p.mana = p.max_mana
+		p.hp = p.max_hp
+		_check("archer ultimate on R: %s" % u, p.current_ultimate().get("id", "") == u)
+		if not is_instance_valid(e) or e.dead:
+			e = await _troll_dummy(w, p.global_position + Vector2(120, 0))
+		e.global_position = p.global_position + Vector2(120, 0)
+		e.home = e.global_position
+		e.velocity = Vector2.ZERO
+		e.status.clear()
+		e.state = "recover"
+		e._state_t = 999.0
+		await _wait(1)
+		var start := p.global_position
+		h0 = e.hp
+		var ok := p.cast(3, e.global_position)
+		await _wait(5)
+		match u:
+			"cyclone":
+				ok = ok and w.overlay.get_children().any(func(c): return c is Tornado)
+				await _wait(120)
+				ok = ok and (not is_instance_valid(e) or e.hp < h0)
+			"fairy_court":
+				ok = ok and w.overlay.get_children().any(func(c): return c is FairyCourt)
+				await _wait(60)
+				ok = ok and (not is_instance_valid(e) or e.hp < h0)
+			"wrath_sky_god":
+				ok = ok and p.kit.skygod_t > 0.0
+				var hs := p.hp
+				var bite := Spawner.spawn("wolf", p.global_position + Vector2(20, 0), 8)
+				await _wait(2)
+				bite.state = "lunging"
+				p.take_damage(30.0, bite)
+				ok = ok and p.hp == hs
+				await _wait(40)
+				ok = ok and (not is_instance_valid(e) or e.hp < h0)
+				if is_instance_valid(bite):
+					bite.queue_free()
+				p.kit.skygod_t = 0.0
+			"trample":
+				await _wait(30)
+				ok = ok and p.global_position.distance_to(start) > 80.0 and p.kit.mounted
+			"nightmare_steed":
+				ok = ok and p.kit.nightmare_t > 0.0 and p.kit.mounted
+				var b0 := p.global_position
+				p.right_click(p.global_position + Vector2(0, 100), false)
+				ok = ok and p.global_position.distance_to(b0) > 60.0
+				p.kit.nightmare_t = 0.0
+			"dragon_rider":
+				ok = ok and p.kit.dragon_t > 0.0 and p.kit.horse_look == "dragon"
+				await _wait(60)
+				ok = ok and (not is_instance_valid(e) or e.hp < h0)
+				p.kit.dragon_t = 0.0
+				p.kit.dismount()
+			"puppet_show":
+				var decoys := get_tree().get_nodes_in_group("allies").filter(func(a): return a.kind == "decoy")
+				ok = ok and decoys.size() == 3
+				e.state = "chase"
+				e._state_t = 0.0
+				ok = ok and e._pick_target(p) is Ally
+				e.state = "recover"
+				e._state_t = 999.0
+				for d in decoys:
+					if is_instance_valid(d):
+						d.queue_free()
+			"mirage_snare":
+				await _wait(120)
+				var blind_ok: bool = is_instance_valid(e) and e.has_status("blind") and e.status.blind > 10.0
+				if not blind_ok:
+					print("  mirage detail: valid=%s dist=%s status=%s" % [is_instance_valid(e), p.global_position.distance_to(e.global_position) if is_instance_valid(e) else -1, e.status if is_instance_valid(e) else {}])
+				ok = ok and blind_ok
+				if is_instance_valid(e):
+					e.status.clear()
+			"phantom_titan":
+				var titan := get_tree().get_nodes_in_group("allies").filter(func(a): return a.kind == "titan")
+				ok = ok and titan.size() == 1
+				await _wait(150)
+				ok = ok and (not is_instance_valid(e) or e.hp < h0)
+				for t in titan:
+					t.queue_free()
+		_check("%s works" % u, ok)
+		await _wait(2)
+	await _clear_enemies()
+	for c in w.overlay.get_children():
+		if c is Hazard or c is Projectile or c is Tornado or c is FairyCourt or c is MirageSnare:
+			c.queue_free()
+	# ---- passives
+	p.orders = {"sylph": 45, "outrider": 0, "trickster": 0}
+	p._sync_companions()
+	await _wait(3)
+	var fairies := get_tree().get_nodes_in_group("allies").filter(func(a): return a.kind in ["fairy", "fairy2"])
+	_check("Sylph: two fairy companions", fairies.size() == 2)
+	p.kit.tailwind = 0
+	_clear_area(p.cell() + Vector2i(6, 0), 8)
+	await _wait(2)
+	p.move_to(p.global_position + Vector2(380, 0))
+	await _wait(150)
+	_check("Sylph: Tailwind builds while moving", p.kit.tailwind >= 2, str(p.kit.tailwind))
+	p.stop()
+	p.orders = {"sylph": 0, "outrider": 0, "trickster": 75}
+	p._sync_companions()
+	await _wait(3)
+	e = await _troll_dummy(w, p.global_position + Vector2(60, 0))
+	for k in 5:
+		p._basic_hit(e, true)
+	_check("Trickster: venom stacks paralyze at 5", e.has_status("stun") or int(e.get_meta("venom", 0)) < 5)
+	_check("Trickster: poisoned enemies hit weaker (Neurotoxin)", e._poison_t > 0.0 and e._dmg(1.0) < Monsters.dmg_at(e.def, e.level) * 0.95)
+	e.status.clear()
+	e.add_status("blind", 5.0)
+	e.state = "chase"
+	await _wait(3)
+	_check("blinded monsters stop chasing", e.state == "idle")
+	p.inventory.add("workbench", 1)
+	_check("Trick Chest unlocked at 60", Game.hud.recipe_state(Items.recipes.filter(func(r): return r.result == "trick_chest")[0]) != 2)
+	p.orders["trickster"] = 0
+	_check("...and locked without it", Game.hud.recipe_state(Items.recipes.filter(func(r): return r.result == "trick_chest")[0]) == 2)
+	p.inventory.remove("workbench", 1)
+	await _clear_enemies()
+	# back to the knight
+	p.become_class("knight")
+	p.level = 1
+	p.xp = 0
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	await _wait(2)
+	_check("switching back to knight works", p.char_class == "knight" and p.kit == null and p.weapon_class() == "sword" and p.orders.has("bastion"))
+
+
+
+func _siege_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	var home := p.cell()
+	_clear_area(home, 12)
+	await _wait(2)
+	# a raider standing next to the defender's walls (as in a 1v1 raid)
+	var r := Player.new()
+	r.team = "raider"
+	r.remote = true
+	r.global_position = w.cell_pos(home + Vector2i(-6, 0))
+	w.ysort.add_child(r)
+	await _wait(2)
+	var wall := home + Vector2i(4, 0)
+	w.set_object(wall, Defs.O_STONE_WALL)
+	_check("your own walls can't be hurt by you", not w.can_damage_structure(wall, "player"))
+	_check("the raider can hurt the defender's walls", w.can_damage_structure(wall, "raider"))
+	# right click a wall: the raider walks up and swings
+	r.right_click(w.cell_pos(wall), false)
+	await _wait(240)
+	_check("right clicking an enemy wall attacks it", w.structure_hp(wall) < w.structure_max(wall), "%d / %d" % [w.structure_hp(wall), w.structure_max(wall)])
+	r.struct_target = Player.NO_CELL
+	r.stop()
+	r.global_position = w.cell_pos(home + Vector2i(-6, 0))
+	# a raider's ballista: fires at enemy buildings, never at its builder
+	w.set_object(wall, Defs.O_STONE_WALL)
+	w.struct_hp.erase(wall)
+	var bal := home + Vector2i(-4, 0)
+	w.place(bal, Items.get_def("ballista"), "raider")
+	_check("built siege belongs to the raider", w.owner_of(bal) == "raider")
+	var rhp := r.hp
+	var p_home := p.global_position
+	p.global_position = w.cell_pos(home + Vector2i(0, 20))   # siege shoots creatures first: step away
+	w.defenses[bal] = 0.0
+	await _wait(80)
+	_check("raider's ballista shoots the defender's wall", w.structure_hp(wall) < w.structure_max(wall), "%d / %d" % [w.structure_hp(wall), w.structure_max(wall)])
+	_check("raider's ballista never hits the raider", r.hp == rhp)
+	w.set_object(bal, 0)
+	# stone thrower lobs onto walls
+	w.struct_hp.erase(wall)
+	var st := home + Vector2i(-2, 3)
+	w.place(st, Items.get_def("stone_thrower"), "raider")
+	w.defenses[st] = 0.0
+	await _wait(80)
+	_check("raider's stone thrower smashes walls", w.structure_hp(wall) < w.structure_max(wall) or w.get_object(wall) != Defs.O_STONE_WALL)
+	w.set_object(st, 0)
+	p.global_position = p_home
+	# thrown bombs blow up walls
+	w.set_object(wall, Defs.O_STONE_WALL)
+	w.struct_hp.erase(wall)
+	r.global_position = w.cell_pos(home + Vector2i(1, 0))
+	r.inventory.add("fire_bomb", 1)
+	r.selected = r.inventory.bag_indices().filter(func(i): return r.inventory.slots[i] != null and r.inventory.slots[i]["id"] == "fire_bomb")[0]
+	r.use_at(w.cell_pos(wall))
+	await _wait(40)
+	_check("a fire bomb damages enemy walls", w.structure_hp(wall) < w.structure_max(wall))
+	# the defender's towers shoot the raider
+	var tw := home + Vector2i(-6, 3)
+	w.place(tw, Items.get_def("arrow_tower"))
+	r.global_position = w.cell_pos(home + Vector2i(-6, 0))
+	rhp = r.hp
+	w.defenses[tw] = 0.0
+	await _wait(60)
+	_check("the defender's towers shoot the raider", r.hp < rhp)
+	w.set_object(tw, 0)
+	w.set_object(wall, 0)
+	r.queue_free()
+	await _wait(2)
+
+
+func _pvp_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	_clear_area(p.cell(), 10)
+	await _wait(2)
+	var r := Player.new()
+	r.team = "raider"
+	r.remote = true
+	r.global_position = p.global_position + Vector2(40, 0)
+	w.ysort.add_child(r)
+	await _wait(3)
+	# defender right-clicks the raider
+	var rh := r.hp
+	p.right_click(r.global_position, false)
+	_check("pvp: right click on the other player targets them", p.target == r, str(p.target))
+	await _wait(90)
+	_check("pvp: defender's basic attacks hurt the raider", r.hp < rh, "%d -> %d" % [rh, r.hp])
+	p.target = null
+	p.stop()
+	# raider right-clicks the defender
+	var ph := p.hp
+	r.right_click(p.global_position, false)
+	_check("pvp: raider targets the defender", r.target == p, str(r.target))
+	await _wait(90)
+	_check("pvp: raider's basic attacks hurt the defender", p.hp < ph, "%d -> %d" % [ph, p.hp])
+	r.target = null
+	r.stop()
+	# skills
+	ph = p.hp
+	r.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	r.mana = r.max_mana
+	r.cast(0, p.global_position)
+	await _wait(10)
+	_check("pvp: raider's skill hurts the defender", p.hp < ph, "%d -> %d" % [ph, p.hp])
+	rh = r.hp
+	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+	p.mana = p.max_mana
+	p.cast(0, r.global_position)
+	await _wait(10)
+	_check("pvp: defender's skill hurts the raider", r.hp < rh, "%d -> %d" % [rh, r.hp])
+	# every weapon's basic attack and every damaging skill, attacker -> defender
+	p.level = 60
+	p._apply_level_stats()
+	var weapon_for := {"sword": "iron_sword", "spear": "tusk_spear", "club": "spiked_club", "axe": "battle_axe", "dagger": "goblin_dagger", "shield": "wooden_sword",
+		"shortbow": "wooden_shortbow", "longbow": "longbow", "crossbow": "crossbow", "sling": "sling", "knife": "hunting_knife", "quiver": "wooden_shortbow"}
+	for am in ["fire_arrows", "poison_arrows", "frost_arrows", "net_arrows", "tracer_arrows"]:
+		r.inventory.add(am, 20)
+	var basic_fail := []
+	for cls in weapon_for:
+		if cls in ["shield", "quiver"]:
+			continue
+		r.inventory.slots[Player.SLOT_WEAPON] = {"id": weapon_for[cls], "count": 1}
+		r.global_position = p.global_position + Vector2(140 if Items.get_def(weapon_for[cls]).get("ranged", false) else 30, 0)
+		p.hp = p.max_hp
+		r.target = p
+		r._attack_cd = 0.0
+		await _wait(70)
+		if p.hp >= p.max_hp:
+			basic_fail.append(cls)
+		r.target = null
+		r.stop()
+	_check("pvp: every weapon's basic attack hurts the other player", basic_fail.is_empty(), str(basic_fail))
+	var skill_fail := []
+	var tried := 0
+	for id in Skills.DEFS:
+		var d: Dictionary = Skills.DEFS[id]
+		if d.kind in ["passive", "stance", "vault"]:
+			continue
+		tried += 1
+		r.inventory.slots[Player.SLOT_WEAPON] = {"id": weapon_for[d.class], "count": 1}
+		r.inventory.slots[Player.SLOT_OFFHAND] = {"id": "wooden_shield", "count": 1} if d.class == "shield" else ({"id": "leather_quiver", "count": 1} if d.class == "quiver" else null)
+		r.skills_owned[id] = true
+		r.loadout[0] = id
+		r.cooldowns = [0.0, 0.0, 0.0, 0.0]
+		r.mana = r.max_mana
+		r.global_position = p.global_position + Vector2(36, 0)
+		r.face_toward(p.global_position)
+		p.hp = p.max_hp
+		p.status.clear()
+		r.cast(0, p.global_position)
+		await _wait(120 if d.kind == "rain" else 45 + int(float(d.get("delay", 0.0)) * 60.0))
+		if p.hp >= p.max_hp:
+			skill_fail.append(id)
+		p.global_position = r.global_position - Vector2(36, 0)
+	_check("pvp: every damaging skill (%d) hurts the other player" % tried, skill_fail.is_empty(), str(skill_fail))
+	p.level = 1
+	p._apply_level_stats()
+	r.queue_free()
+	p.hp = p.max_hp
+	await _wait(2)

@@ -1,0 +1,397 @@
+class_name Monsters
+## Every monster, as data. Stats scale with level:
+##   hp  = (30 + 10 * (level - 1)) * hp
+##   dmg = (6 + 1.5 * (level - 1)) * dmg      (per attack, times the attack's own "dmg")
+##
+## temper:  passive (runs away)  |  neutral (fights back when hit)  |  hostile
+## attacks: tried in order, each with its own cooldown ("cd"). Types:
+##   bite        cone in front           reach, cone, [effect]
+##   lunge       dash through you        speed, time
+##   charge      long dash; hitting a wall/tree stuns it        speed, time, stun
+##   shoot       projectile              style, speed, range, [effect]
+##   slam        circle around itself    radius
+##   aoe_target  circle where you stood  radius, [effect]
+##   heal        heals a hurt ally       amount (fraction of max hp), range
+##   howl        buffs nearby allies     radius
+## traits: split, regen, enrage, hit_run, flee_low, quills, disguise, teleport, burn_day, keep_away
+## habitat: multipliers when the spawn spot is near "water", in "dense" trees, "open", near an "anthill"
+## party:   a group spawned together: [kind, min, max, min_level]
+
+const MONSTERS := {
+	# ------------------------------------------------------------ calm critters
+	"frog": {"name": "Frog", "lvl": [1, 1], "hp": 0.25, "dmg": 0.0, "speed": 60.0, "radius": 6.0, "scale": 0.8,
+		"temper": "passive", "rarity": 8.0, "habitat": {"water": 5.0, "dense": 0.4}, "group": [1, 3], "xp": 0.3,
+		"drops": [["frog_leg", 1, 2, 1.0]]},
+	"squirrel": {"name": "Squirrel", "lvl": [1, 2], "hp": 0.3, "dmg": 0.0, "speed": 165.0, "radius": 5.0, "scale": 0.6,
+		"temper": "passive", "rarity": 8.0, "habitat": {"dense": 2.5, "open": 0.5}, "xp": 0.35,
+		"drops": [["squirrel_pelt", 1, 1, 0.85], ["raw_meat", 1, 1, 0.4], ["berries", 1, 2, 0.2]]},
+	"turkey": {"name": "Turkey", "lvl": [1, 3], "hp": 0.5, "dmg": 0.0, "speed": 95.0, "radius": 7.0, "scale": 0.85,
+		"temper": "passive", "rarity": 6.0, "habitat": {"open": 2.5, "dense": 0.4}, "group": [2, 4], "xp": 0.4,
+		"drops": [["turkey_drumstick", 1, 2, 1.0], ["turkey_feather", 2, 4, 1.0]]},
+	"deer": {"name": "Deer", "lvl": [2, 5], "hp": 0.8, "dmg": 0.0, "speed": 150.0, "radius": 9.0, "scale": 1.15,
+		"temper": "passive", "rarity": 5.0, "habitat": {"open": 2.5, "dense": 0.6}, "group": [2, 4], "xp": 0.6,
+		"drops": [["hide", 1, 2, 0.9], ["raw_meat", 2, 3, 1.0]]},
+	# ------------------------------------------------------------ neutral beasts
+	"boar": {"name": "Boar", "lvl": [3, 9], "hp": 1.4, "dmg": 1.2, "speed": 100.0, "radius": 9.0,
+		"temper": "neutral", "aggro": 220.0, "rarity": 6.0, "habitat": {"dense": 1.3}, "xp": 1.1,
+		"attacks": [
+			{"type": "charge", "trigger": 170.0, "windup": 0.75, "recover": 0.9, "cd": 4.0, "speed": 330.0, "time": 0.6, "stun": 2.2, "dmg": 1.4},
+			{"type": "bite", "trigger": 26.0, "windup": 0.4, "recover": 0.6, "reach": 40.0, "cone": 50.0},
+		],
+		"drops": [["boar_tusk", 1, 2, 0.7], ["boar_hide", 1, 1, 0.8], ["raw_meat", 2, 3, 1.0]]},
+	"porcupine": {"name": "Porcupine", "lvl": [5, 10], "hp": 1.3, "dmg": 1.0, "speed": 55.0, "radius": 8.0, "scale": 0.85,
+		"temper": "neutral", "aggro": 160.0, "rarity": 4.0, "habitat": {"dense": 1.5}, "xp": 1.2,
+		"attacks": [{"type": "bite", "trigger": 24.0, "windup": 0.45, "recover": 0.6, "reach": 36.0, "cone": 50.0}],
+		"traits": {"quills": {"radius": 62.0, "dmg": 1.3, "cd": 2.5}},
+		"drops": [["porcupine_quill", 3, 6, 1.0], ["raw_meat", 1, 1, 0.4]]},
+	"black_bear": {"name": "Black Bear", "lvl": [10, 16], "hp": 2.6, "dmg": 1.5, "speed": 95.0, "radius": 12.0, "scale": 1.4,
+		"temper": "neutral", "aggro": 240.0, "rarity": 3.0, "habitat": {"dense": 1.6}, "xp": 2.5,
+		"attacks": [
+			{"type": "slam", "trigger": 34.0, "windup": 0.75, "recover": 1.0, "cd": 3.0, "radius": 56.0, "dmg": 1.4},
+			{"type": "bite", "trigger": 30.0, "windup": 0.4, "recover": 0.5, "reach": 46.0, "cone": 55.0},
+		],
+		"traits": {"enrage": 0.3}, "drops": [["bear_hide", 1, 2, 1.0], ["bear_claw", 1, 2, 0.6], ["raw_meat", 3, 5, 1.0]]},
+	"unicorn": {"name": "Unicorn", "lvl": [15, 22], "hp": 2.2, "dmg": 1.6, "speed": 155.0, "radius": 10.0, "scale": 1.35,
+		"temper": "neutral", "aggro": 260.0, "rarity": 0.4, "habitat": {"open": 2.0}, "xp": 4.0,
+		"attacks": [{"type": "charge", "trigger": 190.0, "windup": 0.55, "recover": 0.7, "cd": 3.0, "speed": 430.0, "time": 0.45, "stun": 1.0, "dmg": 1.3}],
+		"traits": {"flee_low": 0.35}, "drops": [["unicorn_hair", 2, 4, 1.0], ["unicorn_horn", 1, 1, 0.35], ["gem", 1, 1, 0.3]]},
+	# ------------------------------------------------------------ hostile
+	"slime": {"name": "Slime", "lvl": [1, 8], "hp": 0.9, "dmg": 0.9, "speed": 55.0, "radius": 9.0,
+		"temper": "hostile", "aggro": 170.0, "rarity": 8.0, "xp": 0.8, "tints": [[0.45, 0.9, 0.4], [0.45, 0.65, 1.0]],
+		"attacks": [{"type": "lunge", "trigger": 70.0, "windup": 0.6, "recover": 0.9, "speed": 300.0, "time": 0.26}],
+		"drops": [["gel", 1, 3, 1.0]]},
+	"big_slime": {"name": "Big Slime", "sheet": "slime", "lvl": [5, 10], "hp": 2.2, "dmg": 1.2, "speed": 45.0, "radius": 13.0, "scale": 1.6,
+		"temper": "hostile", "aggro": 170.0, "rarity": 2.5, "xp": 1.6, "tints": [[0.4, 0.8, 0.35], [0.4, 0.55, 0.95]],
+		"attacks": [{"type": "lunge", "trigger": 80.0, "windup": 0.8, "recover": 1.1, "speed": 260.0, "time": 0.32, "dmg": 1.2}],
+		"traits": {"split": ["slime", 3]}, "drops": [["gel", 3, 6, 1.0], ["slime_core", 1, 1, 0.25]]},
+	"fox": {"name": "Fox", "lvl": [2, 6], "hp": 0.7, "dmg": 0.8, "speed": 128.0, "radius": 7.0, "scale": 0.85,
+		"temper": "hostile", "aggro": 190.0, "rarity": 6.0, "habitat": {"dense": 1.2}, "xp": 0.8,
+		"attacks": [{"type": "bite", "trigger": 26.0, "windup": 0.3, "recover": 0.2, "reach": 40.0, "cone": 50.0}],
+		"traits": {"hit_run": 1.3}, "drops": [["fox_pelt", 1, 1, 0.8], ["fox_tail", 1, 1, 0.12], ["raw_meat", 1, 1, 0.4]]},
+	"owl": {"name": "Owl", "lvl": [3, 6], "hp": 0.6, "dmg": 0.9, "speed": 95.0, "radius": 7.0, "scale": 0.85, "night": true,
+		"temper": "hostile", "aggro": 240.0, "rarity": 5.0, "habitat": {"dense": 2.0}, "xp": 0.8,
+		"attacks": [{"type": "lunge", "trigger": 150.0, "windup": 0.55, "recover": 1.2, "speed": 380.0, "time": 0.42}], "drops": [["owl_feather", 2, 4, 1.0], ["owl_eye", 1, 1, 0.15]]},
+	"salamander": {"name": "Salamander", "lvl": [4, 9], "hp": 0.8, "dmg": 1.0, "speed": 72.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 210.0, "rarity": 4.0, "habitat": {"water": 6.0}, "xp": 1.0,
+		"attacks": [{"type": "shoot", "trigger": 210.0, "windup": 0.6, "recover": 1.2, "style": "fire", "speed": 260.0, "range": 250.0, "radius": 6.0, "color": [1.0, 0.45, 0.15]}],
+		"traits": {"keep_away": 90.0}, "drops": [["salamander_scale", 1, 3, 0.9], ["fire_gland", 1, 1, 0.15]]},
+	"wolf": {"name": "Wolf", "lvl": [4, 10], "hp": 1.0, "dmg": 1.0, "speed": 112.0, "radius": 9.0,
+		"temper": "hostile", "aggro": 230.0, "rarity": 7.0, "habitat": {"open": 1.5}, "xp": 1.0,
+		"party": [["wolf", 2, 4, 0], ["dire_wolf", 0, 1, 14]],
+		"attacks": [{"type": "bite", "trigger": 30.0, "windup": 0.42, "recover": 0.55, "reach": 46.0, "cone": 55.0}],
+		"drops": [["wolf_pelt", 1, 1, 0.8], ["wolf_fang", 1, 2, 0.5], ["raw_meat", 1, 2, 1.0]]},
+	"monkey": {"name": "Monkey", "lvl": [5, 10], "hp": 0.7, "dmg": 0.8, "speed": 120.0, "radius": 8.0, "scale": 0.8,
+		"temper": "hostile", "aggro": 220.0, "rarity": 4.0, "habitat": {"dense": 4.0, "open": 0.2}, "group": [2, 4], "xp": 0.9,
+		"attacks": [{"type": "shoot", "trigger": 200.0, "windup": 0.45, "recover": 1.4, "style": "rock", "speed": 300.0, "range": 240.0, "radius": 5.0, "color": [0.6, 0.45, 0.3]}],
+		"traits": {"keep_away": 110.0}, "drops": [["monkey_tail", 1, 1, 0.5], ["monkey_hide", 1, 1, 0.6], ["raw_meat", 1, 1, 0.5], ["berries", 1, 3, 0.4]]},
+	"zombie": {"name": "Zombie", "lvl": [5, 12], "alert": 1.2, "hp": 1.3, "dmg": 1.0, "speed": 48.0, "radius": 8.0, "night": true,
+		"temper": "hostile", "aggro": 260.0, "rarity": 10.0, "group": [2, 4], "xp": 1.0,
+		"attacks": [{"type": "bite", "trigger": 26.0, "windup": 0.55, "recover": 0.8, "reach": 40.0, "cone": 55.0, "effect": {"slow": 1.5}}],
+		"traits": {"burn_day": true}, "drops": [["rotten_flesh", 1, 2, 0.7], ["zombie_brain", 1, 1, 0.15]]},
+	"huge_ant": {"name": "Huge Ant", "lvl": [6, 12], "hp": 0.7, "dmg": 0.8, "speed": 108.0, "radius": 7.0, "scale": 0.85,
+		"temper": "hostile", "aggro": 200.0, "rarity": 2.0, "habitat": {"anthill": 14.0}, "group": [3, 6], "xp": 0.7,
+		"attacks": [{"type": "bite", "trigger": 24.0, "windup": 0.35, "recover": 0.5, "reach": 36.0, "cone": 50.0}], "drops": [["ant_powder", 1, 3, 0.9]]},
+	"goblin": {"name": "Goblin", "lvl": [6, 14], "hp": 0.9, "dmg": 0.9, "speed": 102.0, "radius": 7.0, "scale": 0.8,
+		"temper": "hostile", "aggro": 240.0, "rarity": 5.0, "xp": 1.0,
+		"party": [["goblin", 1, 3, 0], ["goblin_archer", 1, 2, 0], ["goblin_shaman", 0, 1, 8], ["goblin_brute", 0, 1, 12]],
+		"attacks": [{"type": "bite", "trigger": 26.0, "windup": 0.35, "recover": 0.5, "reach": 38.0, "cone": 50.0}],
+		"drops": [["copper_ore", 1, 3, 0.4], ["iron_ore", 1, 2, 0.15], ["coins", 1, 4, 0.3], ["goblin_dagger", 1, 1, 0.08], ["gem", 1, 1, 0.02]]},
+	"goblin_archer": {"name": "Goblin Archer", "lvl": [6, 14], "hp": 0.7, "dmg": 0.9, "speed": 96.0, "radius": 7.0, "scale": 0.8,
+		"temper": "hostile", "aggro": 260.0, "rarity": 0.0, "xp": 1.0,
+		"attacks": [{"type": "shoot", "trigger": 240.0, "windup": 0.65, "recover": 1.1, "style": "arrow", "speed": 290.0, "range": 300.0, "radius": 4.0}],
+		"traits": {"keep_away": 130.0}, "drops": [["old_arrows", 2, 5, 0.4], ["turkey_feather", 1, 3, 0.3], ["copper_ore", 1, 2, 0.25], ["goblin_shortbow", 1, 1, 0.06]]},
+	"goblin_shaman": {"name": "Goblin Shaman", "lvl": [8, 16], "hp": 0.8, "dmg": 0.7, "speed": 90.0, "radius": 7.0, "scale": 0.8,
+		"temper": "hostile", "aggro": 260.0, "rarity": 0.0, "xp": 1.6,
+		"attacks": [
+			{"type": "heal", "trigger": 9999.0, "windup": 0.9, "recover": 0.6, "cd": 5.0, "amount": 0.3, "range": 220.0},
+			{"type": "shoot", "trigger": 230.0, "windup": 0.6, "recover": 1.2, "style": "orb", "speed": 230.0, "range": 280.0, "radius": 6.0, "color": [0.4, 1.0, 0.5]},
+		],
+		"traits": {"keep_away": 150.0}, "drops": [["goblin_charm", 1, 1, 0.25], ["lesser_heal_potion", 1, 1, 0.2], ["ant_powder", 1, 2, 0.15], ["fairy_dust", 1, 1, 0.08]]},
+	"goblin_brute": {"name": "Goblin Brute", "lvl": [12, 18], "hp": 2.4, "dmg": 1.5, "speed": 80.0, "radius": 11.0, "scale": 1.35,
+		"temper": "hostile", "aggro": 240.0, "rarity": 0.0, "xp": 2.4,
+		"attacks": [{"type": "slam", "trigger": 40.0, "windup": 0.85, "recover": 1.0, "radius": 58.0, "dmg": 1.3}], "drops": [["iron_ore", 1, 3, 0.45], ["coins", 3, 8, 0.4], ["brute_club", 1, 1, 0.18], ["iron_ore", 2, 2, 0.12]]},
+	"bandit": {"name": "Bandit", "lvl": [8, 15], "hp": 1.1, "dmg": 1.1, "speed": 110.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 250.0, "rarity": 3.0, "xp": 1.2,
+		"party": [["bandit", 1, 2, 0], ["bandit_archer", 1, 1, 0]],
+		"attacks": [{"type": "bite", "trigger": 28.0, "windup": 0.35, "recover": 0.45, "reach": 40.0, "cone": 50.0}],
+		"drops": [["coins", 3, 12, 0.9], ["copper_ore", 2, 4, 0.25], ["lesser_heal_potion", 1, 1, 0.15]]},
+	"bandit_archer": {"name": "Bandit Archer", "lvl": [8, 15], "hp": 0.9, "dmg": 1.1, "speed": 105.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 270.0, "rarity": 0.0, "xp": 1.2,
+		"attacks": [{"type": "shoot", "trigger": 260.0, "windup": 0.7, "recover": 1.0, "style": "arrow", "speed": 310.0, "range": 320.0, "radius": 4.0}],
+		"traits": {"keep_away": 140.0}, "drops": [["coins", 2, 8, 0.85], ["old_arrows", 2, 6, 0.5], ["turkey_feather", 1, 2, 0.25]]},
+	"bandit_chief": {"name": "Bandit Chief", "lvl": [12, 18], "hp": 2.6, "dmg": 1.4, "speed": 108.0, "radius": 9.0, "scale": 1.15,
+		"temper": "hostile", "aggro": 260.0, "rarity": 0.0, "xp": 3.0,
+		"attacks": [
+			{"type": "lunge", "trigger": 120.0, "windup": 0.5, "recover": 0.6, "cd": 4.0, "speed": 400.0, "time": 0.3, "dmg": 1.3},
+			{"type": "bite", "trigger": 28.0, "windup": 0.3, "recover": 0.4, "reach": 44.0, "cone": 60.0},
+		],
+		"drops": [["coins", 20, 45, 1.0], ["iron_ore", 2, 6, 0.7], ["lesser_heal_potion", 1, 2, 0.6], ["chief_saber", 1, 1, 0.25]]},
+	"skeleton": {"name": "Skeleton", "lvl": [8, 14], "hp": 1.1, "dmg": 1.1, "speed": 78.0, "radius": 8.0, "night": true,
+		"temper": "hostile", "aggro": 260.0, "rarity": 6.0, "xp": 1.1,
+		"party": [["skeleton", 1, 2, 0], ["skeleton_archer", 1, 1, 0]],
+		"attacks": [{"type": "bite", "trigger": 28.0, "windup": 0.45, "recover": 0.6, "reach": 42.0, "cone": 55.0}],
+		"traits": {"burn_day": true}, "drops": [["bone", 2, 4, 1.0], ["skull", 1, 1, 0.2], ["copper_ore", 2, 2, 0.1]]},
+	"skeleton_archer": {"name": "Skeleton Archer", "lvl": [8, 14], "hp": 0.9, "dmg": 1.1, "speed": 72.0, "radius": 8.0, "night": true,
+		"temper": "hostile", "aggro": 300.0, "rarity": 0.0, "xp": 1.1,
+		"attacks": [{"type": "shoot", "trigger": 250.0, "windup": 0.75, "recover": 1.1, "style": "arrow", "speed": 290.0, "range": 330.0, "radius": 4.0}],
+		"traits": {"keep_away": 110.0, "burn_day": true}, "drops": [["bone", 1, 3, 1.0], ["old_arrows", 3, 6, 0.6], ["skull", 1, 1, 0.15]]},
+	"fairy": {"name": "Fairy", "lvl": [8, 14], "hp": 0.6, "dmg": 1.0, "speed": 125.0, "radius": 7.0, "scale": 0.9,
+		"temper": "hostile", "aggro": 230.0, "rarity": 1.5, "habitat": {"open": 1.5}, "xp": 1.8,
+		"attacks": [{"type": "shoot", "trigger": 230.0, "windup": 0.5, "recover": 0.9, "style": "orb", "speed": 240.0, "range": 280.0, "radius": 6.0, "color": [1.0, 0.5, 0.9]}],
+		"traits": {"teleport": 4.0, "keep_away": 120.0}, "drops": [["fairy_dust", 1, 3, 1.0], ["fairy_wing", 1, 1, 0.2], ["gem", 1, 1, 0.1]]},
+	"giant_spider": {"name": "Giant Spider", "lvl": [10, 16], "hp": 1.5, "dmg": 1.2, "speed": 98.0, "radius": 11.0, "scale": 1.25,
+		"temper": "hostile", "aggro": 230.0, "rarity": 4.0, "habitat": {"dense": 4.0, "open": 0.3}, "xp": 1.6,
+		"attacks": [
+			{"type": "shoot", "trigger": 220.0, "windup": 0.55, "recover": 0.6, "cd": 4.0, "style": "web", "speed": 240.0, "range": 260.0, "radius": 7.0, "dmg": 0.4, "effect": {"slow": 2.2}},
+			{"type": "bite", "trigger": 30.0, "windup": 0.4, "recover": 0.5, "reach": 44.0, "cone": 55.0},
+		], "drops": [["spider_silk", 2, 4, 1.0], ["venom_sac", 1, 1, 0.4]]},
+	"dire_wolf": {"name": "Dire Wolf", "lvl": [14, 20], "alert": 0.6, "hp": 2.0, "dmg": 1.4, "speed": 118.0, "radius": 11.0, "scale": 1.3,
+		"temper": "hostile", "aggro": 260.0, "rarity": 1.5, "habitat": {"open": 1.5}, "xp": 2.4,
+		"party": [["dire_wolf", 1, 1, 0], ["wolf", 2, 4, 0]],
+		"attacks": [
+			{"type": "howl", "trigger": 9999.0, "windup": 0.8, "recover": 0.4, "cd": 14.0, "radius": 230.0},
+			{"type": "bite", "trigger": 32.0, "windup": 0.4, "recover": 0.5, "reach": 50.0, "cone": 55.0},
+		],
+		"drops": [["dire_wolf_pelt", 1, 1, 0.9], ["dire_fang", 1, 2, 0.6], ["raw_meat", 2, 3, 1.0]]},
+	# ------------------------------------------------------------ rare elites (deep forest)
+	"troll": {"name": "Troll", "lvl": [18, 24], "hp": 4.5, "dmg": 1.8, "speed": 85.0, "radius": 13.0, "scale": 1.6,
+		"temper": "hostile", "aggro": 250.0, "rarity": 0.8, "xp": 6.0,
+		"attacks": [
+			{"type": "slam", "trigger": 44.0, "windup": 0.9, "recover": 1.0, "cd": 3.0, "radius": 66.0, "dmg": 1.4},
+			{"type": "bite", "trigger": 36.0, "windup": 0.5, "recover": 0.6, "reach": 54.0, "cone": 60.0},
+		],
+		"traits": {"regen": 0.035, "regen_block": 3.0}, "drops": [["troll_blood", 1, 2, 0.7], ["iron_ore", 4, 8, 0.6], ["troll_club", 1, 1, 0.2], ["gem", 1, 1, 0.3]]},
+	"ent": {"name": "Ent", "lvl": [18, 25], "hp": 4.0, "dmg": 1.5, "speed": 62.0, "radius": 13.0, "scale": 1.7,
+		"temper": "hostile", "aggro": 240.0, "rarity": 1.0, "habitat": {"dense": 5.0, "open": 0.1}, "xp": 6.0,
+		"attacks": [
+			{"type": "aoe_target", "trigger": 230.0, "windup": 1.0, "recover": 0.6, "cd": 6.0, "radius": 42.0, "dmg": 0.6, "effect": {"root": 1.6}, "color": [0.4, 0.9, 0.3]},
+			{"type": "slam", "trigger": 44.0, "windup": 0.8, "recover": 0.9, "radius": 60.0, "dmg": 1.3},
+		],
+		"traits": {"disguise": true}, "drops": [["living_bark", 2, 4, 1.0], ["heartwood", 1, 3, 1.0], ["ent_sap", 1, 2, 0.6], ["hardwood", 2, 4, 1.0]]},
+	"werewolf": {"name": "Werewolf", "lvl": [20, 25], "alert": 0.35, "hp": 3.0, "dmg": 1.7, "speed": 138.0, "radius": 10.0, "scale": 1.35, "night": true,
+		"temper": "hostile", "aggro": 300.0, "rarity": 1.2, "xp": 6.0,
+		"attacks": [
+			{"type": "lunge", "trigger": 130.0, "windup": 0.35, "recover": 0.4, "cd": 2.5, "speed": 430.0, "time": 0.3, "dmg": 1.2},
+			{"type": "bite", "trigger": 30.0, "windup": 0.28, "recover": 0.3, "reach": 48.0, "cone": 60.0},
+		],
+		"traits": {"burn_day": true}, "drops": [["werewolf_hide", 1, 2, 1.0], ["werewolf_fang", 1, 2, 0.7], ["werewolf_claw", 1, 1, 0.35]]},
+	"cyclops": {"name": "Cyclops", "lvl": [22, 25], "hp": 6.0, "dmg": 2.2, "speed": 75.0, "radius": 15.0, "scale": 2.0,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.3, "habitat": {"open": 2.0}, "xp": 9.0,
+		"attacks": [
+			{"type": "aoe_target", "trigger": 330.0, "windup": 1.2, "recover": 0.8, "cd": 5.0, "radius": 70.0, "dmg": 1.6, "color": [0.75, 0.6, 0.45]},
+			{"type": "slam", "trigger": 50.0, "windup": 0.9, "recover": 1.0, "radius": 72.0, "dmg": 1.4},
+		],
+		"drops": [["huge_club", 1, 1, 1.0], ["cyclops_eye", 1, 1, 0.4], ["gem", 1, 3, 1.0], ["iron_ore", 6, 10, 1.0]]},
+	# ============================================================ DUNGEON creatures (rarity 0: only spawned by dungeons)
+	# extra attack types:  summon (kinds, count, max)  spray (count, spread, projectile)  leap (radius, time)
+	#                      explode (radius: dies)  cloud (radius, time, dps; at "self" or the target)
+	# extra traits:        shielded (front damage cut)  armored (all-round cut; clubs ignore both)
+	#                      poison_immune  death_cloud  boss ("mini"/"boss") + phases  light  loot_roll
+	"kobold": {"name": "Kobold", "lvl": [18, 30], "hp": 0.75, "dmg": 0.8, "speed": 112.0, "radius": 7.0, "scale": 0.8,
+		"temper": "hostile", "aggro": 250.0, "rarity": 0.0, "xp": 1.0,
+		"attacks": [{"type": "bite", "trigger": 34.0, "windup": 0.35, "recover": 0.45, "reach": 50.0, "cone": 28.0}],
+		"traits": {"hit_run": 0.7}, "drops": [["kobold_scale", 1, 2, 0.8], ["coins", 1, 5, 0.5], ["rope", 1, 1, 0.06], ["rat_shiv", 1, 1, 0.01]]},
+	"kobold_trapper": {"name": "Kobold Trapper", "lvl": [18, 30], "hp": 0.7, "dmg": 0.7, "speed": 105.0, "radius": 7.0, "scale": 0.8,
+		"temper": "hostile", "aggro": 270.0, "rarity": 0.0, "xp": 1.2,
+		"attacks": [
+			{"type": "shoot", "trigger": 230.0, "windup": 0.6, "recover": 0.6, "cd": 5.0, "style": "web", "speed": 250.0, "range": 260.0, "radius": 7.0, "dmg": 0.4, "effect": {"root": 1.3}},
+			{"type": "bite", "trigger": 30.0, "windup": 0.35, "recover": 0.5, "reach": 44.0, "cone": 35.0},
+		], "traits": {"keep_away": 120.0}, "drops": [["kobold_scale", 1, 2, 0.8], ["rope", 1, 2, 0.2], ["spider_silk", 1, 2, 0.3]]},
+	"kobold_sapper": {"name": "Kobold Sapper", "lvl": [18, 30], "hp": 0.65, "dmg": 0.9, "speed": 100.0, "radius": 7.0, "scale": 0.8,
+		"temper": "hostile", "aggro": 280.0, "rarity": 0.0, "xp": 1.3,
+		"attacks": [{"type": "aoe_target", "trigger": 280.0, "windup": 1.0, "recover": 0.9, "cd": 3.0, "radius": 50.0, "dmg": 1.4, "color": [1.0, 0.5, 0.15], "effect": {"burn": 3.0}}],
+		"traits": {"keep_away": 150.0}, "drops": [["kobold_scale", 1, 2, 0.7], ["fire_gland", 1, 1, 0.2], ["fire_bomb", 1, 1, 0.12]]},
+	"giant_rat": {"name": "Giant Rat", "lvl": [18, 30], "hp": 0.5, "dmg": 0.6, "speed": 138.0, "radius": 6.0, "scale": 0.75,
+		"temper": "hostile", "aggro": 220.0, "rarity": 0.0, "xp": 0.6,
+		"attacks": [{"type": "bite", "trigger": 24.0, "windup": 0.3, "recover": 0.4, "reach": 36.0, "cone": 50.0, "effect": {"poison": 3.0}}],
+		"drops": [["rat_tail", 1, 1, 0.8], ["raw_meat", 1, 1, 0.3]]},
+	"cave_bat": {"name": "Cave Bat", "lvl": [18, 30], "hp": 0.45, "dmg": 0.7, "speed": 150.0, "radius": 6.0, "scale": 0.9,
+		"temper": "hostile", "aggro": 260.0, "rarity": 0.0, "xp": 0.7,
+		"attacks": [{"type": "lunge", "trigger": 140.0, "windup": 0.45, "recover": 0.5, "speed": 400.0, "time": 0.3, "lifesteal": 0.6}],
+		"traits": {"hit_run": 1.0}, "drops": [["bat_wing", 1, 2, 0.9]]},
+	"skeleton_warrior": {"name": "Skeleton Warrior", "lvl": [18, 30], "undead": true, "hp": 1.6, "dmg": 1.15, "speed": 82.0, "radius": 9.0,
+		"temper": "hostile", "aggro": 260.0, "rarity": 0.0, "xp": 1.6,
+		"attacks": [
+			{"type": "charge", "trigger": 110.0, "windup": 0.6, "recover": 0.8, "cd": 6.0, "speed": 300.0, "time": 0.35, "stun": 1.2, "dmg": 1.0, "effect": {"stun": 0.6}},
+			{"type": "bite", "trigger": 28.0, "windup": 0.45, "recover": 0.55, "reach": 44.0, "cone": 55.0},
+		],
+		"traits": {"shielded": 0.75}, "drops": [["bone", 2, 4, 1.0], ["skull", 1, 1, 0.2], ["chainmail", 1, 1, 0.015], ["crypt_blade", 1, 1, 0.01]]},
+	"ghoul": {"name": "Ghoul", "lvl": [18, 30], "undead": true, "hp": 1.1, "dmg": 1.1, "speed": 122.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 270.0, "rarity": 0.0, "xp": 1.3,
+		"attacks": [
+			{"type": "lunge", "trigger": 120.0, "windup": 0.45, "recover": 0.6, "cd": 3.0, "speed": 380.0, "time": 0.3, "effect": {"slow": 1.5}},
+			{"type": "bite", "trigger": 26.0, "windup": 0.35, "recover": 0.4, "reach": 40.0, "cone": 55.0, "effect": {"poison": 3.0}},
+		], "drops": [["rotten_flesh", 1, 2, 0.7], ["bone", 1, 2, 0.5], ["zombie_brain", 1, 1, 0.1]]},
+	"cultist": {"name": "Cultist", "lvl": [18, 30], "hp": 1.0, "dmg": 1.0, "speed": 95.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 290.0, "rarity": 0.0, "xp": 1.6,
+		"attacks": [
+			{"type": "summon", "trigger": 9999.0, "windup": 1.1, "recover": 0.6, "cd": 14.0, "kinds": ["skeleton_warrior"], "count": 1, "max": 3},
+			{"type": "shoot", "trigger": 250.0, "windup": 0.6, "recover": 1.0, "style": "orb", "speed": 240.0, "range": 290.0, "radius": 7.0, "color": [0.7, 0.3, 1.0]},
+		], "traits": {"keep_away": 150.0},
+		"drops": [["old_page", 1, 3, 0.7], ["coins", 3, 10, 0.6], ["escape_scroll", 1, 1, 0.05], ["cultist_robes", 1, 1, 0.015]]},
+	"wisp": {"name": "Wisp", "lvl": [18, 30], "undead": true, "hp": 0.5, "dmg": 1.0, "speed": 118.0, "radius": 6.0, "scale": 0.9,
+		"temper": "hostile", "aggro": 260.0, "rarity": 0.0, "xp": 1.0,
+		"attacks": [{"type": "explode", "trigger": 46.0, "windup": 1.0, "recover": 0.1, "radius": 58.0, "dmg": 2.2, "color": [0.6, 0.9, 1.0]}],
+		"traits": {"teleport": 3.5, "light": [0.6, 0.85, 1.0]}, "drops": [["ectoplasm", 1, 2, 1.0]]},
+	"mimic": {"name": "Mimic", "lvl": [18, 30], "hp": 2.2, "dmg": 1.5, "speed": 95.0, "radius": 11.0, "scale": 1.1,
+		"temper": "hostile", "aggro": 240.0, "rarity": 0.0, "xp": 3.0,
+		"attacks": [
+			{"type": "lunge", "trigger": 120.0, "windup": 0.45, "recover": 0.6, "cd": 4.0, "speed": 360.0, "time": 0.32, "dmg": 1.2},
+			{"type": "bite", "trigger": 32.0, "windup": 0.4, "recover": 0.5, "reach": 46.0, "cone": 60.0, "lifesteal": 0.3},
+		],
+		"traits": {"disguise": {"sheet": "mimic_closed", "name": "old chest", "wake": 40.0, "msg": "The chest was a MIMIC!"}, "loot_roll": "rich"},
+		"drops": [["coins", 20, 60, 1.0], ["gem", 1, 2, 0.6]]},
+	"animated_armor": {"name": "Animated Armor", "lvl": [18, 30], "hp": 2.4, "dmg": 1.3, "speed": 70.0, "radius": 10.0, "scale": 1.15,
+		"temper": "hostile", "aggro": 240.0, "rarity": 0.0, "xp": 2.2,
+		"attacks": [
+			{"type": "charge", "trigger": 180.0, "windup": 0.8, "recover": 1.0, "cd": 6.0, "speed": 320.0, "time": 0.55, "stun": 2.0, "dmg": 1.4},
+			{"type": "slam", "trigger": 36.0, "windup": 0.75, "recover": 0.8, "radius": 56.0, "dmg": 1.2},
+		],
+		"traits": {"armored": 0.5, "poison_immune": true}, "drops": [["iron_ore", 2, 6, 0.8], ["chainmail", 1, 1, 0.04], ["tower_shield", 1, 1, 0.02]]},
+	"gel_cube": {"name": "Gelatinous Cube", "lvl": [18, 30], "hp": 2.6, "dmg": 1.2, "speed": 42.0, "radius": 13.0, "scale": 1.7,
+		"temper": "hostile", "aggro": 200.0, "rarity": 0.0, "xp": 2.0,
+		"attacks": [{"type": "bite", "trigger": 30.0, "windup": 0.7, "recover": 0.8, "reach": 40.0, "cone": 70.0, "dmg": 1.3, "effect": {"root": 1.2}}],
+		"traits": {"poison_immune": true, "split": ["slime", 2], "loot_roll": "normal"}, "drops": [["gel", 4, 8, 1.0], ["slime_core", 1, 1, 0.4]]},
+	"myconid": {"name": "Myconid", "lvl": [18, 30], "hp": 1.2, "dmg": 0.9, "speed": 72.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 230.0, "rarity": 0.0, "xp": 1.2,
+		"attacks": [
+			{"type": "cloud", "trigger": 60.0, "windup": 0.8, "recover": 0.7, "cd": 7.0, "at": "self", "radius": 48.0, "time": 4.0, "dps": 0.35, "color": [0.6, 0.9, 0.3]},
+			{"type": "slam", "trigger": 30.0, "windup": 0.6, "recover": 0.7, "radius": 44.0},
+		],
+		"traits": {"poison_immune": true, "death_cloud": {"radius": 44.0, "time": 3.0, "dps": 0.3}}, "drops": [["spore_cap", 1, 3, 0.9], ["mushroom", 1, 2, 0.5]]},
+	"gargoyle": {"name": "Gargoyle", "lvl": [18, 30], "hp": 1.8, "dmg": 1.3, "speed": 125.0, "radius": 10.0, "scale": 1.1,
+		"temper": "hostile", "aggro": 260.0, "rarity": 0.0, "xp": 2.0,
+		"attacks": [
+			{"type": "lunge", "trigger": 170.0, "windup": 0.5, "recover": 0.7, "cd": 3.5, "speed": 420.0, "time": 0.38, "dmg": 1.2},
+			{"type": "bite", "trigger": 30.0, "windup": 0.4, "recover": 0.5, "reach": 46.0, "cone": 55.0},
+		],
+		"traits": {"armored": 0.3, "disguise": {"sheet": "gargoyle_statue", "name": "old statue", "wake": 70.0, "msg": "The statue moves - a GARGOYLE!"}},
+		"drops": [["stone", 2, 5, 1.0], ["gem", 1, 1, 0.2], ["gargoyle_aegis", 1, 1, 0.02]]},
+	"spiderling": {"name": "Spiderling", "sheet": "giant_spider", "lvl": [18, 30], "hp": 0.35, "dmg": 0.6, "speed": 140.0, "radius": 5.0, "scale": 0.6,
+		"temper": "hostile", "aggro": 240.0, "rarity": 0.0, "xp": 0.4,
+		"attacks": [{"type": "bite", "trigger": 22.0, "windup": 0.3, "recover": 0.4, "reach": 32.0, "cone": 50.0, "effect": {"poison": 2.0}}],
+		"drops": [["chitin", 1, 1, 0.4]]},
+	# ------------------------------------------------------------ mini-bosses (small dungeons)
+	"kobold_chieftain": {"name": "Kobold Chieftain", "lvl": [18, 32], "hp": 6.5, "dmg": 1.4, "speed": 115.0, "radius": 10.0, "scale": 1.4,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 12.0,
+		"attacks": [
+			{"type": "howl", "trigger": 9999.0, "windup": 0.8, "recover": 0.4, "cd": 16.0, "radius": 260.0},
+			{"type": "leap", "trigger": 220.0, "windup": 0.8, "recover": 0.7, "cd": 6.0, "radius": 60.0, "time": 0.45, "dmg": 1.5},
+			{"type": "bite", "trigger": 36.0, "windup": 0.4, "recover": 0.45, "reach": 56.0, "cone": 40.0},
+		],
+		"traits": {"boss": "mini", "phases": [{"at": 0.5, "summon": ["kobold", 3], "msg": "The Chieftain calls his tribe!"}]},
+		"boss_drops": ["chieftain_pike", "ring_of_the_pack"], "drops": [["coins", 30, 60, 1.0], ["kobold_scale", 4, 8, 1.0], ["dungeon_key", 1, 1, 0.5]]},
+	"grave_warden": {"name": "Grave Warden", "lvl": [18, 32], "undead": true, "hp": 7.0, "dmg": 1.5, "speed": 90.0, "radius": 10.0, "scale": 1.4,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 12.0,
+		"attacks": [
+			{"type": "charge", "trigger": 220.0, "windup": 0.8, "recover": 0.8, "cd": 6.0, "speed": 360.0, "time": 0.5, "stun": 2.0, "dmg": 1.4, "effect": {"stun": 0.8}},
+			{"type": "slam", "trigger": 44.0, "windup": 0.85, "recover": 0.8, "cd": 4.0, "radius": 64.0, "dmg": 1.4},
+			{"type": "bite", "trigger": 32.0, "windup": 0.45, "recover": 0.5, "reach": 50.0, "cone": 60.0},
+		],
+		"traits": {"boss": "mini", "shielded": 0.8, "phases": [{"at": 0.5, "summon": ["skeleton_warrior", 2], "msg": "The Warden raises the dead!"}]},
+		"boss_drops": ["warden_bulwark", "gravewarden_blade"], "drops": [["bone", 6, 10, 1.0], ["coins", 30, 60, 1.0], ["dungeon_key", 1, 1, 0.5]]},
+	"myconid_elder": {"name": "Myconid Elder", "lvl": [18, 32], "hp": 7.0, "dmg": 1.2, "speed": 65.0, "radius": 12.0, "scale": 1.6,
+		"temper": "hostile", "aggro": 300.0, "rarity": 0.0, "xp": 12.0,
+		"attacks": [
+			{"type": "summon", "trigger": 9999.0, "windup": 1.0, "recover": 0.6, "cd": 14.0, "kinds": ["myconid"], "count": 2, "max": 4},
+			{"type": "cloud", "trigger": 80.0, "windup": 0.9, "recover": 0.7, "cd": 7.0, "at": "self", "radius": 72.0, "time": 4.0, "dps": 0.35, "color": [0.6, 0.9, 0.3]},
+			{"type": "cloud", "trigger": 260.0, "windup": 1.0, "recover": 0.6, "cd": 6.0, "radius": 52.0, "time": 5.0, "dps": 0.3, "color": [0.6, 0.9, 0.3]},
+			{"type": "slam", "trigger": 40.0, "windup": 0.7, "recover": 0.8, "radius": 58.0, "dmg": 1.3},
+		],
+		"traits": {"boss": "mini", "poison_immune": true, "regen": 0.008, "regen_block": 3.0,
+			"phases": [{"at": 0.5, "summon": ["myconid", 3], "msg": "Spores burst from the Elder!"}]},
+		"boss_drops": ["sporecap_maul", "mossy_boots", "spore_mantle"], "drops": [["spore_cap", 4, 8, 1.0], ["coins", 25, 50, 1.0], ["dungeon_key", 1, 1, 0.5]]},
+	# ------------------------------------------------------------ bosses (medium + large dungeons)
+	"ogre_warlord": {"name": "Ogre Warlord", "lvl": [18, 32], "hp": 13.0, "dmg": 1.9, "speed": 85.0, "radius": 15.0, "scale": 2.1,
+		"temper": "hostile", "aggro": 340.0, "rarity": 0.0, "xp": 25.0,
+		"attacks": [
+			{"type": "spray", "trigger": 320.0, "windup": 0.9, "recover": 0.8, "cd": 7.0, "phase": 2, "count": 9, "spread": 120.0, "style": "rock", "speed": 260.0, "range": 320.0, "radius": 7.0, "color": [0.6, 0.45, 0.3]},
+			{"type": "charge", "trigger": 240.0, "windup": 0.85, "recover": 0.9, "cd": 6.0, "speed": 360.0, "time": 0.7, "stun": 2.5, "dmg": 1.6},
+			{"type": "aoe_target", "trigger": 330.0, "windup": 1.1, "recover": 0.7, "cd": 5.0, "radius": 64.0, "dmg": 1.5, "color": [0.7, 0.55, 0.4]},
+			{"type": "slam", "trigger": 52.0, "windup": 0.9, "recover": 0.9, "cd": 3.0, "radius": 76.0, "dmg": 1.5},
+			{"type": "bite", "trigger": 40.0, "windup": 0.5, "recover": 0.6, "reach": 60.0, "cone": 60.0},
+		],
+		"traits": {"boss": "boss", "phases": [
+			{"at": 0.6, "summon": ["kobold_sapper", 2], "msg": "The Warlord bellows for help!"},
+			{"at": 0.3, "enrage": 1.35, "msg": "The Ogre Warlord is ENRAGED!"}]},
+		"boss_drops": ["ogre_knuckle", "warlord_plate"], "drops": [["coins", 60, 120, 1.0], ["iron_ore", 8, 16, 1.0], ["gem", 1, 3, 1.0]]},
+	"bone_lord": {"name": "Bone Lord", "lvl": [18, 32], "undead": true, "hp": 11.0, "dmg": 1.5, "speed": 85.0, "radius": 10.0, "scale": 1.5,
+		"temper": "hostile", "aggro": 340.0, "rarity": 0.0, "xp": 25.0,
+		"attacks": [
+			{"type": "spray", "trigger": 300.0, "windup": 0.8, "recover": 0.6, "cd": 6.0, "phase": 2, "count": 16, "spread": 360.0, "style": "orb", "speed": 200.0, "range": 320.0, "radius": 6.0, "color": [0.85, 0.85, 0.75]},
+			{"type": "summon", "trigger": 9999.0, "windup": 1.2, "recover": 0.6, "cd": 16.0, "kinds": ["skeleton_warrior"], "count": 2, "max": 4},
+			{"type": "spray", "trigger": 280.0, "windup": 0.8, "recover": 0.6, "cd": 5.0, "count": 8, "spread": 360.0, "style": "orb", "speed": 210.0, "range": 300.0, "radius": 6.0, "color": [0.85, 0.85, 0.75]},
+			{"type": "cloud", "trigger": 280.0, "windup": 1.0, "recover": 0.6, "cd": 8.0, "radius": 56.0, "time": 5.0, "dps": 0.35, "color": [0.55, 0.3, 0.75]},
+			{"type": "shoot", "trigger": 300.0, "windup": 0.55, "recover": 0.8, "style": "orb", "speed": 260.0, "range": 320.0, "radius": 7.0, "color": [0.7, 0.3, 1.0]},
+		],
+		"traits": {"boss": "boss", "keep_away": 160.0, "teleport": 7.0, "phases": [
+			{"at": 0.66, "summon": ["ghoul", 3], "msg": "The Bone Lord calls the hungry dead!"},
+			{"at": 0.33, "enrage": 1.3, "msg": "The Bone Lord's power surges!"}]},
+		"boss_drops": ["bone_scepter", "amulet_of_bones"], "drops": [["bone", 10, 20, 1.0], ["coins", 60, 120, 1.0], ["ectoplasm", 2, 5, 1.0]]},
+	"broodmother": {"name": "Broodmother", "sheet": "broodmother", "lvl": [18, 32], "hp": 13.0, "dmg": 1.7, "speed": 100.0, "radius": 16.0, "scale": 2.3,
+		"temper": "hostile", "aggro": 340.0, "rarity": 0.0, "xp": 25.0,
+		"attacks": [
+			{"type": "spray", "trigger": 300.0, "windup": 0.8, "recover": 0.7, "cd": 7.0, "phase": 2, "count": 7, "spread": 100.0, "style": "web", "speed": 240.0, "range": 300.0, "radius": 7.0, "dmg": 0.5, "effect": {"slow": 2.0}},
+			{"type": "summon", "trigger": 9999.0, "windup": 1.0, "recover": 0.6, "cd": 12.0, "kinds": ["spiderling"], "count": 3, "max": 8},
+			{"type": "cloud", "trigger": 280.0, "windup": 1.0, "recover": 0.6, "cd": 7.0, "radius": 58.0, "time": 5.0, "dps": 0.4, "color": [0.55, 0.85, 0.3]},
+			{"type": "shoot", "trigger": 260.0, "windup": 0.5, "recover": 0.5, "cd": 4.0, "style": "web", "speed": 260.0, "range": 280.0, "radius": 8.0, "dmg": 0.5, "effect": {"slow": 2.5}},
+			{"type": "lunge", "trigger": 170.0, "windup": 0.6, "recover": 0.8, "cd": 5.0, "speed": 400.0, "time": 0.4, "dmg": 1.4},
+			{"type": "bite", "trigger": 40.0, "windup": 0.45, "recover": 0.5, "reach": 60.0, "cone": 60.0, "effect": {"poison": 4.0}},
+		],
+		"traits": {"boss": "boss", "poison_immune": true, "phases": [
+			{"at": 0.5, "summon": ["spiderling", 5], "enrage": 1.25, "msg": "The Broodmother's eggs burst open!"}]},
+		"boss_drops": ["broodfang_spear", "heart_of_the_brood"], "drops": [["chitin", 6, 12, 1.0], ["venom_sac", 2, 4, 1.0], ["coins", 60, 120, 1.0]]},
+	"hollow_king": {"name": "The Hollow King", "lvl": [18, 34], "undead": true, "hp": 18.0, "dmg": 2.0, "speed": 95.0, "radius": 12.0, "scale": 1.8,
+		"temper": "hostile", "aggro": 360.0, "rarity": 0.0, "xp": 45.0,
+		"attacks": [
+			{"type": "summon", "trigger": 9999.0, "windup": 1.2, "recover": 0.6, "cd": 22.0, "phase": 1, "kinds": ["animated_armor"], "count": 1, "max": 2},
+			{"type": "cloud", "trigger": 300.0, "windup": 1.0, "recover": 0.5, "cd": 6.0, "phase": 2, "radius": 64.0, "time": 5.0, "dps": 0.45, "color": [0.4, 0.6, 1.0]},
+			{"type": "spray", "trigger": 300.0, "windup": 0.9, "recover": 0.7, "cd": 7.0, "count": 12, "spread": 360.0, "style": "orb", "speed": 210.0, "range": 320.0, "radius": 7.0, "color": [0.4, 0.65, 1.0]},
+			{"type": "leap", "trigger": 260.0, "windup": 0.9, "recover": 0.8, "cd": 8.0, "radius": 72.0, "time": 0.5, "dmg": 1.6},
+			{"type": "charge", "trigger": 220.0, "windup": 0.75, "recover": 0.8, "cd": 7.0, "speed": 380.0, "time": 0.55, "stun": 2.0, "dmg": 1.4},
+			{"type": "bite", "trigger": 44.0, "windup": 0.5, "recover": 0.55, "reach": 64.0, "cone": 75.0, "dmg": 1.2},
+		],
+		"traits": {"boss": "boss", "armored": 0.25, "light": [0.4, 0.6, 1.0], "phases": [
+			{"at": 0.66, "summon": ["animated_armor", 2], "invuln": 2.0, "msg": "\"Rise, my guard!\""},
+			{"at": 0.33, "enrage": 1.35, "msg": "THE HOLLOW KING ENRAGES!"}]},
+		"boss_drops": ["hollow_kings_edge", "hollow_plate", "crown_of_the_hollow"], "drops": [["coins", 120, 250, 1.0], ["gem", 3, 6, 1.0], ["iron_ore", 12, 20, 1.0]]},
+}
+
+# Zombies drop almost anything: one extra roll from this list (weight), good things are rare.
+const ZOMBIE_JUNK := [
+	["wood", 1, 4, 10.0], ["stone", 1, 4, 10.0], ["berries", 1, 3, 8.0], ["coins", 1, 6, 8.0], ["copper_ore", 1, 3, 6.0],
+	["bone", 1, 2, 6.0], ["gel", 1, 2, 5.0], ["hide", 1, 1, 4.0], ["iron_ore", 1, 2, 3.0], ["lesser_heal_potion", 1, 1, 3.0],
+	["copper_ore", 2, 4, 2.0], ["turkey_feather", 1, 3, 2.0], ["iron_ore", 2, 2, 1.0], ["spider_silk", 1, 2, 1.0],
+	["fairy_dust", 1, 1, 0.5], ["slime_core", 1, 1, 0.5], ["goblin_dagger", 1, 1, 0.5], ["gem", 1, 1, 0.6],
+	["fox_tail", 1, 1, 0.3], ["chief_saber", 1, 1, 0.15], ["unicorn_hair", 1, 1, 0.1], ["werewolf_claw", 1, 1, 0.05],
+]
+
+# Camp guards: [kind, min, max, min_level]
+const CAMP_PARTIES := {
+	"bandit_camp": [["bandit", 2, 3, 0], ["bandit_archer", 1, 2, 0], ["bandit_chief", 1, 1, 0]],
+	"goblin_camp": [["goblin", 2, 3, 0], ["goblin_archer", 1, 2, 0], ["goblin_shaman", 1, 1, 0], ["goblin_brute", 0, 1, 12]],
+}
+
+
+static func get_def(kind: String) -> Dictionary:
+	return MONSTERS.get(kind, MONSTERS["slime"])
+
+
+static func hp_at(def: Dictionary, level: int) -> float:
+	return roundf((30.0 + 10.0 * (level - 1)) * float(def.hp))
+
+
+static func dmg_at(def: Dictionary, level: int) -> float:
+	return (6.0 + 1.5 * (level - 1)) * float(def.dmg)
+
+
+static func clamp_level(def: Dictionary, level: int) -> int:
+	return clampi(level, int(def.lvl[0]), int(def.lvl[1]))
+
+
+static func xp_for(def: Dictionary, level: int, player_level: int) -> int:
+	var xp := (8.0 + 5.0 * level) * float(def.get("xp", 1.0))
+	var diff := player_level - level
+	if diff > 4:
+		xp *= maxf(0.15, 1.0 - 0.15 * (diff - 4))  # farming weak stuff isn't worth much
+	return maxi(1, roundi(xp))

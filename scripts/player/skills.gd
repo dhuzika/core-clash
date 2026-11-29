@@ -1,0 +1,668 @@
+class_name Skills
+## Weapon-class skills for the knight. Each class: a starter active (tier 1, free),
+## then more actives + passives unlocked with that class's weapon points.
+## Skills only work while you hold a weapon of that class (shield = off-hand).
+##
+## Active kinds (all implemented in execute()):
+##   arc        hit everything in a cone in front          radius, angle, mult, [stun/bleed/knock/slow]
+##   multi_arc  several quick arcs                         hits, gap
+##   line       piercing strip toward the mouse            length, width
+##   around     circle around you                          radius
+##   dash       dash toward the mouse, hitting on arrival  distance, radius
+##   blink      appear behind the nearest enemy near the mouse, then strike
+##   throw      projectile (knife / javelin / axe)         speed, range, [boomerang/root]
+##   vault      leap over walls, traps, creatures          distance
+##   stance     a timed defensive / offensive state        time
+##   launch     send one enemy flying; stunned if it hits something
+
+const CLASSES := ["sword", "spear", "club", "axe", "dagger", "shield"]            # knight
+const ARCHER_CLASSES := ["shortbow", "longbow", "crossbow", "sling", "knife", "quiver"]
+const ALL_CLASSES := CLASSES + ARCHER_CLASSES
+const CLASS_NAMES := {"sword": "Sword", "spear": "Spear", "club": "Club", "axe": "Axe", "dagger": "Dagger & Claws", "shield": "Shield",
+	"shortbow": "Shortbow", "longbow": "Longbow", "crossbow": "Crossbow", "sling": "Sling", "knife": "Hunting Knife", "quiver": "Quiver"}
+const CLASS_COLORS := {"sword": Color(0.75, 0.8, 0.95), "spear": Color(0.95, 0.85, 0.5), "club": Color(0.75, 0.55, 0.35),
+	"axe": Color(0.9, 0.45, 0.35), "dagger": Color(0.6, 0.9, 0.6), "shield": Color(0.55, 0.7, 1.0),
+	"shortbow": Color(0.6, 0.9, 0.5), "longbow": Color(0.95, 0.8, 0.45), "crossbow": Color(0.75, 0.75, 0.85),
+	"sling": Color(0.75, 0.65, 0.5), "knife": Color(0.9, 0.55, 0.5), "quiver": Color(1.0, 0.55, 0.3)}
+
+
+static func classes_for(char_class: String) -> Array:
+	return ARCHER_CLASSES if char_class == "archer" else CLASSES
+# weapon level needed for each tier
+const TIER_LEVEL := {1: 1, 2: 2, 3: 4, 4: 7}
+
+const DEFS := {
+	# ================================================================ SWORD — balanced, combos, parries
+	"cleave": {"class": "sword", "tier": 1, "kind": "arc", "name": "Cleave", "cd": 4.0, "cost": 15,
+		"radius": 54.0, "angle": 75.0, "mult": 1.5, "desc": "A wide swing hitting everything in front of you."},
+	"lunge": {"class": "sword", "tier": 2, "kind": "dash", "name": "Lunge", "cd": 7.0, "cost": 18, "move": true,
+		"distance": 120.0, "radius": 34.0, "mult": 1.7, "desc": "Dash forward and stab what you reach."},
+	"parry": {"class": "sword", "tier": 2, "kind": "stance", "name": "Parry", "cd": 8.0, "cost": 10, "time": 0.7,
+		"desc": "For 0.7s the next melee hit is cancelled and the attacker is stunned for 1.5s."},
+	"whirlwind": {"class": "sword", "tier": 3, "kind": "stance", "name": "Whirlwind", "cd": 12.0, "cost": 30, "time": 1.6,
+		"radius": 50.0, "mult": 0.6, "desc": "Spin for 1.6s, hitting everything around you again and again. You can move."},
+	"finishing_blow": {"class": "sword", "tier": 4, "kind": "arc", "name": "Finishing Blow", "cd": 14.0, "cost": 25,
+		"radius": 44.0, "angle": 40.0, "mult": 2.0, "execute": 2.5, "desc": "A precise strike. Triple damage against enemies under 30% HP."},
+	"sword_edge": {"class": "sword", "tier": 2, "kind": "passive", "name": "Honed Edge", "desc": "+15% damage with swords."},
+	"sword_flow": {"class": "sword", "tier": 3, "kind": "passive", "name": "Flowing Strikes", "desc": "Each basic hit in a row is 6% faster (up to 4)."},
+	"sword_riposte": {"class": "sword", "tier": 3, "kind": "passive", "name": "Riposte", "desc": "A successful Parry takes 75% off its cooldown and your next hit deals double."},
+	"sword_bleed": {"class": "sword", "tier": 4, "kind": "passive", "name": "Serrated", "desc": "Basic hits have a 25% chance to make the target bleed."},
+	# ================================================================ SPEAR — reach, control, anti-charge
+	"thrust": {"class": "spear", "tier": 1, "kind": "line", "name": "Thrust", "cd": 4.0, "cost": 15,
+		"length": 110.0, "width": 18.0, "mult": 1.6, "desc": "A long piercing thrust that hits everything in a line."},
+	"vault": {"class": "spear", "tier": 2, "kind": "vault", "name": "Vault", "cd": 9.0, "cost": 20, "move": true,
+		"distance": 110.0, "desc": "Pole-vault toward the mouse — over walls, traps, water edges and creatures."},
+	"sweep": {"class": "spear", "tier": 2, "kind": "around", "name": "Sweep", "cd": 8.0, "cost": 18,
+		"radius": 60.0, "mult": 0.9, "knock": 230.0, "desc": "Swing the spear around you, knocking everything away."},
+	"brace": {"class": "spear", "tier": 3, "kind": "stance", "name": "Brace", "cd": 12.0, "cost": 15, "time": 3.0,
+		"mult": 3.0, "desc": "Plant your spear for 3s: anything that charges or lunges into you is impaled (triple damage, stunned) instead of hitting you."},
+	"javelin": {"class": "spear", "tier": 4, "kind": "throw", "name": "Javelin", "cd": 10.0, "cost": 20,
+		"speed": 520.0, "range": 360.0, "mult": 2.2, "style": "arrow", "desc": "Hurl a javelin. Pierces the first enemy hard."},
+	"spear_reach": {"class": "spear", "tier": 2, "kind": "passive", "name": "Long Arm", "desc": "+14 reach with spears."},
+	"spear_push": {"class": "spear", "tier": 3, "kind": "passive", "name": "Keep Away", "desc": "Basic hits push enemies back a little."},
+	"spear_impale": {"class": "spear", "tier": 3, "kind": "passive", "name": "Impaler", "desc": "+35% damage against moving enemies."},
+	"spear_pin": {"class": "spear", "tier": 4, "kind": "passive", "name": "Pinning Throw", "desc": "Javelin roots its target for 1.5s."},
+	# ================================================================ CLUB — heavy, stuns, destruction
+	"smash": {"class": "club", "tier": 1, "kind": "arc", "name": "Smash", "cd": 5.0, "cost": 18,
+		"radius": 42.0, "angle": 45.0, "mult": 1.8, "stun": 0.8, "desc": "An overhead smash that stuns."},
+	"shockwave": {"class": "club", "tier": 2, "kind": "line", "name": "Shockwave", "cd": 9.0, "cost": 22,
+		"length": 150.0, "width": 30.0, "mult": 1.1, "stun": 1.0, "desc": "Slam the ground: a stunning wave rolls forward."},
+	"wall_breaker": {"class": "club", "tier": 3, "kind": "arc", "name": "Wall Breaker", "cd": 14.0, "cost": 25,
+		"radius": 40.0, "angle": 35.0, "mult": 2.5, "breaker": true, "desc": "A crushing blow that wrecks enemy buildings: 6x damage to walls, doors, defenses and the core in front of you."},
+	"earthquake": {"class": "club", "tier": 3, "kind": "around", "name": "Earthquake", "cd": 13.0, "cost": 28,
+		"radius": 80.0, "mult": 1.0, "slow": 2.5, "desc": "The ground shakes: everything around you is hurt and slowed."},
+	"launch": {"class": "club", "tier": 4, "kind": "launch", "name": "Launch", "cd": 11.0, "cost": 22,
+		"radius": 40.0, "mult": 1.4, "knock": 420.0, "desc": "Send one enemy flying. If it hits a wall or tree it's stunned for 2s."},
+	"club_concuss": {"class": "club", "tier": 2, "kind": "passive", "name": "Concussion", "desc": "Basic hits have a 15% chance to stun for 0.8s."},
+	"club_heavy": {"class": "club", "tier": 3, "kind": "passive", "name": "Heavy Hitter", "desc": "+25% club damage, attacks 10% slower."},
+	"club_momentum": {"class": "club", "tier": 3, "kind": "passive", "name": "Pounding", "desc": "Each hit in a row on the same target +10% damage (up to 4)."},
+	"club_demolish": {"class": "club", "tier": 4, "kind": "passive", "name": "Demolisher", "desc": "Wall Breaker hits a wider area and recharges 40% faster."},
+	# ================================================================ AXE — bleeding, rage, lumberjack
+	"chop": {"class": "axe", "tier": 1, "kind": "arc", "name": "Hack", "cd": 4.5, "cost": 15,
+		"radius": 46.0, "angle": 55.0, "mult": 1.5, "bleed": 4.0, "desc": "A brutal hack that makes enemies bleed."},
+	"hurl_axe": {"class": "axe", "tier": 2, "kind": "throw", "name": "Hurl Axe", "cd": 8.0, "cost": 18,
+		"speed": 380.0, "range": 230.0, "mult": 1.4, "style": "rock", "boomerang": true, "desc": "Throw your axe — it flies out and comes back, hitting on both ways."},
+	"berserk": {"class": "axe", "tier": 2, "kind": "stance", "name": "Berserk", "cd": 18.0, "cost": 20, "time": 6.0,
+		"desc": "For 6s: attack 50% faster and deal 20% more damage, but take 25% more damage."},
+	"rend": {"class": "axe", "tier": 3, "kind": "arc", "name": "Rend", "cd": 9.0, "cost": 20,
+		"radius": 44.0, "angle": 60.0, "mult": 0.8, "bleed": 9.0, "desc": "Tear into enemies: heavy bleeding for a long time."},
+	"timber": {"class": "axe", "tier": 4, "kind": "arc", "name": "Timber!", "cd": 13.0, "cost": 25,
+		"radius": 50.0, "angle": 50.0, "mult": 2.6, "fell": true, "desc": "A giant overhead chop. Also fells any trees in front of you instantly."},
+	"axe_rend": {"class": "axe", "tier": 2, "kind": "passive", "name": "Jagged Blade", "desc": "Basic hits make enemies bleed."},
+	"axe_lumber": {"class": "axe", "tier": 3, "kind": "passive", "name": "Lumberjack", "desc": "Chop trees twice as fast."},
+	"axe_rage": {"class": "axe", "tier": 3, "kind": "passive", "name": "Rage", "desc": "Each hit you take gives +6% damage for 8s (up to 5)."},
+	"axe_cleave": {"class": "axe", "tier": 4, "kind": "passive", "name": "Cleaving", "desc": "Basic hits also hit a second nearby enemy for 50%."},
+	# ================================================================ DAGGER & CLAWS — fast, mobile, assassin
+	"flurry": {"class": "dagger", "tier": 1, "kind": "multi_arc", "name": "Flurry", "cd": 5.0, "cost": 15,
+		"radius": 34.0, "angle": 45.0, "mult": 0.7, "hits": 3, "gap": 0.12, "desc": "Three lightning-fast strikes."},
+	"shadow_step": {"class": "dagger", "tier": 2, "kind": "blink", "name": "Shadow Step", "cd": 9.0, "cost": 18, "move": true,
+		"range": 200.0, "mult": 1.5, "desc": "Appear behind the enemy nearest the mouse and strike."},
+	"throwing_knife": {"class": "dagger", "tier": 2, "kind": "throw", "name": "Throwing Knife", "cd": 4.0, "cost": 10,
+		"speed": 560.0, "range": 300.0, "mult": 1.0, "style": "arrow", "desc": "A quick thrown knife. Carries your weapon coatings."},
+	"evasion": {"class": "dagger", "tier": 3, "kind": "stance", "name": "Evasion", "cd": 14.0, "cost": 15, "time": 2.0,
+		"desc": "For 2s you dodge every attack and move 30% faster."},
+	"backstab": {"class": "dagger", "tier": 4, "kind": "arc", "name": "Backstab", "cd": 10.0, "cost": 20,
+		"radius": 34.0, "angle": 40.0, "mult": 1.6, "behind": 3.0, "desc": "Massive damage if you hit the enemy from behind."},
+	"dagger_venom": {"class": "dagger", "tier": 2, "kind": "passive", "name": "Venomous", "desc": "Weapon coatings last twice as long."},
+	"dagger_swift": {"class": "dagger", "tier": 3, "kind": "passive", "name": "Light Feet", "desc": "+10% move speed while holding a dagger."},
+	"dagger_crit": {"class": "dagger", "tier": 3, "kind": "passive", "name": "Assassin", "desc": "Basic hits from behind deal double."},
+	"dagger_traps": {"class": "dagger", "tier": 4, "kind": "passive", "name": "Trapper's Eye", "desc": "Holding a dagger, traps and webs can't hurt or slow you."},
+	# ================================================================ SHIELD (off-hand) — defense, utility
+	"block": {"class": "shield", "tier": 1, "kind": "stance", "name": "Block", "cd": 6.0, "cost": 12, "time": 2.0,
+		"desc": "For 2s, hits from the front deal 70% less and projectiles from the front are stopped."},
+	"shield_bash": {"class": "shield", "tier": 2, "kind": "dash", "name": "Shield Bash", "cd": 8.0, "cost": 15, "move": true,
+		"distance": 70.0, "radius": 32.0, "mult": 0.8, "stun": 1.2, "desc": "Short dash, stunning what you slam into."},
+	"shield_wall": {"class": "shield", "tier": 3, "kind": "stance", "name": "Shield Wall", "cd": 14.0, "cost": 20, "time": 4.0,
+		"desc": "For 4s nothing gets through from the front — you're slower, but untouchable from that side."},
+	"reflect": {"class": "shield", "tier": 3, "kind": "stance", "name": "Reflect", "cd": 12.0, "cost": 18, "time": 2.5,
+		"desc": "For 2.5s projectiles from the front bounce back at whoever threw them."},
+	"charge": {"class": "shield", "tier": 4, "kind": "dash", "name": "Charge", "cd": 12.0, "cost": 25, "move": true,
+		"distance": 200.0, "radius": 36.0, "mult": 1.0, "knock": 260.0, "stun": 0.8, "desc": "Bulldoze forward, knocking everything aside."},
+	"shield_bulwark": {"class": "shield", "tier": 2, "kind": "passive", "name": "Bulwark", "desc": "+4 defense while holding a shield."},
+	"shield_spikes": {"class": "shield", "tier": 3, "kind": "passive", "name": "Spiked Rim", "desc": "Melee attackers take 30% of the damage they deal you."},
+	"shield_steady": {"class": "shield", "tier": 3, "kind": "passive", "name": "Steadfast", "desc": "Can't be stunned or rooted while blocking."},
+	"shield_quick": {"class": "shield", "tier": 4, "kind": "passive", "name": "Quick Guard", "desc": "Block recharges 40% faster and covers a wider arc."},
+	# ================================================================ ARCHER: SHORTBOW — fast, mobile, kiting
+	# "shot": count, spread, gap (one after another), pierce, bounce, explode, delay (aim time), back (hop back first)
+	"quickdraw": {"class": "shortbow", "tier": 1, "kind": "shot", "name": "Quickdraw", "cd": 4.0, "cost": 14,
+		"count": 3, "gap": 0.12, "mult": 0.6, "speed": 520.0, "range": 230.0, "desc": "Three arrows in quick succession."},
+	"rolling_shot": {"class": "shortbow", "tier": 2, "kind": "shot", "name": "Rolling Shot", "cd": 7.0, "cost": 16, "move": true,
+		"back": 110.0, "mult": 1.3, "speed": 540.0, "range": 240.0, "desc": "Roll away from the mouse, then fire a strong arrow at it."},
+	"scatter_shot": {"class": "shortbow", "tier": 2, "kind": "shot", "name": "Scatter Shot", "cd": 7.0, "cost": 18,
+		"count": 5, "spread": 50.0, "mult": 0.6, "speed": 500.0, "range": 200.0, "desc": "A fan of five arrows."},
+	"crippling_shot": {"class": "shortbow", "tier": 3, "kind": "shot", "name": "Crippling Shot", "cd": 8.0, "cost": 15,
+		"mult": 1.1, "slow": 2.5, "pierce": true, "speed": 560.0, "range": 260.0, "desc": "A piercing arrow that slows everything it passes through."},
+	"barrage": {"class": "shortbow", "tier": 4, "kind": "stance", "name": "Barrage", "cd": 14.0, "cost": 28, "time": 2.5, "mult": 0.5,
+		"desc": "For 2.5s you fire at the nearest enemy every 0.22s. You can keep moving."},
+	"sb_swift": {"class": "shortbow", "tier": 2, "kind": "passive", "name": "Fleet Foot", "desc": "+10% move speed with a shortbow."},
+	"sb_kite": {"class": "shortbow", "tier": 3, "kind": "passive", "name": "Run and Gun", "desc": "With a shortbow you shoot the nearest enemy while walking."},
+	"sb_ricochet": {"class": "shortbow", "tier": 3, "kind": "passive", "name": "Ricochet", "desc": "Basic arrows have a 25% chance to bounce to a second enemy."},
+	"sb_crit": {"class": "shortbow", "tier": 4, "kind": "passive", "name": "Keen Eye", "desc": "+12% critical hit chance with a shortbow."},
+	# ================================================================ LONGBOW — range, precision
+	"power_shot": {"class": "longbow", "tier": 1, "kind": "shot", "name": "Power Shot", "cd": 5.0, "cost": 16,
+		"delay": 0.35, "mult": 2.0, "pierce": true, "speed": 640.0, "range": 380.0, "desc": "Draw deep and loose an arrow that pierces everything in a line."},
+	"arrow_rain": {"class": "longbow", "tier": 2, "kind": "rain", "name": "Arrow Rain", "cd": 9.0, "cost": 22,
+		"count": 8, "radius": 64.0, "time": 1.2, "mult": 0.45, "range": 330.0, "desc": "Arrows rain down on an area for 1.2s."},
+	"pinning_shot": {"class": "longbow", "tier": 2, "kind": "shot", "name": "Pinning Shot", "cd": 8.0, "cost": 16,
+		"mult": 1.3, "root": 1.8, "speed": 600.0, "range": 340.0, "desc": "Pins the first enemy hit to the ground."},
+	"eagle_eye": {"class": "longbow", "tier": 3, "kind": "stance", "name": "Eagle Eye", "cd": 16.0, "cost": 15, "time": 6.0,
+		"desc": "For 6s: +40% range and +25% basic damage."},
+	"heartseeker": {"class": "longbow", "tier": 4, "kind": "shot", "name": "Heartseeker", "cd": 15.0, "cost": 30,
+		"delay": 0.9, "mult": 4.0, "pierce": true, "speed": 820.0, "range": 600.0, "desc": "A long, careful aim... then a devastating arrow across the screen."},
+	"lb_range": {"class": "longbow", "tier": 2, "kind": "passive", "name": "Long Draw", "desc": "+60 range with a longbow."},
+	"lb_steady": {"class": "longbow", "tier": 3, "kind": "passive", "name": "Steady Aim", "desc": "Standing still for 1s: +20% damage."},
+	"lb_pierce": {"class": "longbow", "tier": 3, "kind": "passive", "name": "Bodkin Points", "desc": "Basic arrows pierce through enemies."},
+	"lb_weakspot": {"class": "longbow", "tier": 4, "kind": "passive", "name": "Weak Spot", "desc": "15% chance for longbow arrows to crit for 2.5x."},
+	# ================================================================ CROSSBOW — heavy burst
+	"heavy_bolt": {"class": "crossbow", "tier": 1, "kind": "shot", "name": "Heavy Bolt", "cd": 5.0, "cost": 16,
+		"mult": 2.0, "knock": 260.0, "speed": 700.0, "range": 280.0, "desc": "A bolt that knocks enemies back. Into a wall, and they're stunned."},
+	"explosive_bolt": {"class": "crossbow", "tier": 2, "kind": "shot", "name": "Explosive Bolt", "cd": 9.0, "cost": 22,
+		"explode": 56.0, "mult": 1.5, "speed": 620.0, "range": 280.0, "desc": "Explodes on impact, hitting everything nearby."},
+	"bolt_volley": {"class": "crossbow", "tier": 2, "kind": "shot", "name": "Bolt Volley", "cd": 8.0, "cost": 18,
+		"count": 3, "spread": 18.0, "mult": 1.0, "speed": 680.0, "range": 270.0, "desc": "Three bolts at once."},
+	"armor_breaker": {"class": "crossbow", "tier": 3, "kind": "shot", "name": "Armor Breaker", "cd": 10.0, "cost": 18,
+		"mult": 1.4, "sunder": 6.0, "speed": 700.0, "range": 280.0, "desc": "Shatters shields and armor: the target takes 25% more damage for 6s."},
+	"grapple_bolt": {"class": "crossbow", "tier": 4, "kind": "shot", "name": "Grapple Bolt", "cd": 10.0, "cost": 15, "move": true,
+		"mult": 1.0, "pull": true, "speed": 760.0, "range": 300.0, "desc": "Fire a bolt on a line and pull yourself to whatever it hits."},
+	"cb_heavy": {"class": "crossbow", "tier": 2, "kind": "passive", "name": "Heavy Draw", "desc": "+20% damage with a crossbow."},
+	"cb_reload": {"class": "crossbow", "tier": 3, "kind": "passive", "name": "Quick Reload", "desc": "Crossbows fire 15% faster."},
+	"cb_stun": {"class": "crossbow", "tier": 3, "kind": "passive", "name": "Thunk", "desc": "Basic bolts have a 15% chance to stun for 0.6s."},
+	"cb_pen": {"class": "crossbow", "tier": 4, "kind": "passive", "name": "Penetrator", "desc": "Basic bolts break shields and armor for 1.5s."},
+	# ================================================================ SLING — cheap, crowd control
+	"skipping_stone": {"class": "sling", "tier": 1, "kind": "shot", "name": "Skipping Stone", "cd": 4.0, "cost": 12,
+		"mult": 0.9, "bounce": 3, "style": "rock", "speed": 460.0, "range": 210.0, "desc": "A stone that bounces between up to 4 enemies."},
+	"concussion_stone": {"class": "sling", "tier": 2, "kind": "shot", "name": "Concussion", "cd": 8.0, "cost": 15,
+		"mult": 1.0, "stun": 1.4, "style": "rock", "speed": 480.0, "range": 220.0, "desc": "A heavy stone to the head: stuns."},
+	"pebble_spray": {"class": "sling", "tier": 2, "kind": "shot", "name": "Pebble Spray", "cd": 7.0, "cost": 16,
+		"count": 7, "spread": 70.0, "mult": 0.4, "slow": 1.2, "style": "rock", "speed": 440.0, "range": 170.0, "desc": "A spray of pebbles that slows."},
+	"boulder_toss": {"class": "sling", "tier": 3, "kind": "rain", "name": "Boulder Toss", "cd": 10.0, "cost": 20,
+		"count": 1, "radius": 52.0, "mult": 2.2, "stun": 0.8, "range": 260.0, "desc": "Lob a big rock: area damage and a stun."},
+	"hailstorm": {"class": "sling", "tier": 4, "kind": "rain", "name": "Hailstorm", "cd": 14.0, "cost": 28,
+		"count": 12, "radius": 90.0, "time": 1.5, "mult": 0.45, "slow": 1.0, "range": 280.0, "desc": "A storm of stones over a wide area."},
+	"sl_daze": {"class": "sling", "tier": 2, "kind": "passive", "name": "Daze", "desc": "Basic stones slow for 0.6s."},
+	"sl_bounce": {"class": "sling", "tier": 3, "kind": "passive", "name": "Bank Shot", "desc": "Basic stones bounce once to a nearby enemy."},
+	"sl_quick": {"class": "sling", "tier": 3, "kind": "passive", "name": "Quick Whirl", "desc": "Slings fire 15% faster."},
+	"sl_heavy": {"class": "sling", "tier": 4, "kind": "passive", "name": "River Stones", "desc": "Basic stones have a 10% chance to stun."},
+	# ================================================================ HUNTING KNIFE — up-close escapes
+	"slash": {"class": "knife", "tier": 1, "kind": "arc", "name": "Slash", "cd": 4.0, "cost": 12,
+		"radius": 38.0, "angle": 60.0, "mult": 1.4, "desc": "A quick slash in front of you."},
+	"kick_back": {"class": "knife", "tier": 2, "kind": "kickback", "name": "Kick Back", "cd": 8.0, "cost": 15, "move": true,
+		"radius": 40.0, "angle": 70.0, "mult": 0.6, "knock": 320.0, "distance": 110.0, "desc": "Kick enemies away and leap back."},
+	"gut": {"class": "knife", "tier": 2, "kind": "arc", "name": "Gut", "cd": 7.0, "cost": 14,
+		"radius": 34.0, "angle": 45.0, "mult": 0.9, "bleed": 6.0, "desc": "A deep cut that bleeds."},
+	"hamstring": {"class": "knife", "tier": 3, "kind": "arc", "name": "Hamstring", "cd": 8.0, "cost": 14,
+		"radius": 34.0, "angle": 45.0, "mult": 1.1, "slow": 3.0, "desc": "Cut the legs: slowed for 3s."},
+	"flip_strike": {"class": "knife", "tier": 4, "kind": "blink", "name": "Flip Strike", "cd": 10.0, "cost": 18, "move": true,
+		"range": 200.0, "mult": 1.8, "desc": "Flip behind the enemy nearest the mouse and stab."},
+	"kn_edge": {"class": "knife", "tier": 2, "kind": "passive", "name": "Skinner", "desc": "+15% damage with a hunting knife."},
+	"kn_bleed": {"class": "knife", "tier": 3, "kind": "passive", "name": "Serrated Knife", "desc": "Knife hits have a 25% chance to bleed."},
+	"kn_evade": {"class": "knife", "tier": 3, "kind": "passive", "name": "Nimble", "desc": "+5% dodge while holding a knife."},
+	"kn_quick": {"class": "knife", "tier": 4, "kind": "passive", "name": "Flick", "desc": "Knife attacks 15% faster."},
+	# ================================================================ QUIVER (off-hand) — special arrows, used up
+	"fire_arrow": {"class": "quiver", "tier": 1, "kind": "shot", "name": "Fire Arrow", "cd": 5.0, "cost": 12, "ammo": "fire_arrows",
+		"mult": 1.2, "explode": 44.0, "bleed": 4.0, "color": [1.0, 0.5, 0.15], "speed": 540.0, "range": 260.0, "desc": "Bursts into flames, burning everything nearby. Uses Fire Arrows."},
+	"poison_arrow": {"class": "quiver", "tier": 2, "kind": "shot", "name": "Poison Arrow", "cd": 6.0, "cost": 12, "ammo": "poison_arrows",
+		"mult": 0.8, "poison": 6.0, "color": [0.6, 0.3, 0.9], "speed": 540.0, "range": 260.0, "desc": "Heavy poison for 6s. Uses Poison Arrows."},
+	"frost_arrow": {"class": "quiver", "tier": 2, "kind": "shot", "name": "Frost Arrow", "cd": 7.0, "cost": 12, "ammo": "frost_arrows",
+		"mult": 0.9, "explode": 44.0, "slow": 3.0, "color": [0.6, 0.85, 1.0], "speed": 540.0, "range": 260.0, "desc": "A burst of cold that slows everything nearby. Uses Frost Arrows."},
+	"net_arrow": {"class": "quiver", "tier": 3, "kind": "shot", "name": "Net Arrow", "cd": 9.0, "cost": 14, "ammo": "net_arrows",
+		"mult": 0.5, "explode": 44.0, "root": 2.5, "color": [0.9, 0.9, 0.85], "speed": 520.0, "range": 250.0, "desc": "A net bursts out and roots everything nearby. Uses Net Arrows."},
+	"tracer_arrow": {"class": "quiver", "tier": 4, "kind": "shot", "name": "Tracer Arrow", "cd": 8.0, "cost": 10, "ammo": "tracer_arrows",
+		"mult": 0.6, "sunder": 8.0, "color": [1.0, 0.9, 0.4], "speed": 620.0, "range": 320.0, "desc": "Marks the target: +25% damage taken and armor broken for 8s. Uses Tracer Arrows."},
+	"qv_spare": {"class": "quiver", "tier": 2, "kind": "passive", "name": "Frugal", "desc": "30% chance a special arrow isn't used up."},
+	"qv_potent": {"class": "quiver", "tier": 3, "kind": "passive", "name": "Potent Tips", "desc": "Special arrow effects last 30% longer."},
+	"qv_draw": {"class": "quiver", "tier": 3, "kind": "passive", "name": "Practiced Draw", "desc": "+10% attack speed with a quiver."},
+	"qv_bundle": {"class": "quiver", "tier": 4, "kind": "passive", "name": "Fletcher", "desc": "Crafting special arrows makes 50% more."},
+}
+
+# ---------------------------------------------------------------- upgrades
+# Once every skill of a class is learned, each ACTIVE skill can be upgraded 3 times
+# (1 weapon point per rank). Same skill, just better. Per rank:
+const MAX_RANK := 3
+const RANK_SCALE := {
+	"mult": [0.15, "%+d%% damage"], "radius": [0.10, "%+d%% area"], "length": [0.12, "%+d%% length"],
+	"width": [0.10, "%+d%% width"], "angle": [0.08, "%+d%% wider swing"], "distance": [0.15, "%+d%% distance"],
+	"range": [0.15, "%+d%% range"], "speed": [0.10, "%+d%% projectile speed"], "time": [0.15, "%+d%% duration"],
+	"stun": [0.15, "%+d%% stun"], "slow": [0.15, "%+d%% slow"], "bleed": [0.15, "%+d%% bleeding"], "knock": [0.15, "%+d%% knockback"],
+	"cd": [-0.08, "%+d%% cooldown"], "cost": [-0.06, "%+d%% stamina cost"],
+}
+
+
+static func ranked(id: String, rank: int) -> Dictionary:
+	## The skill's numbers at this upgrade rank.
+	var d: Dictionary = DEFS[id].duplicate()
+	if rank <= 0:
+		return d
+	for k in RANK_SCALE:
+		if d.has(k) and (d[k] is float or d[k] is int):
+			d[k] = float(d[k]) * (1.0 + float(RANK_SCALE[k][0]) * rank)
+	if d.has("hits") and rank >= MAX_RANK:
+		d.hits = int(d.hits) + 1
+	if d.has("execute"):
+		d.execute = float(d.execute) + 0.25 * rank
+	if d.has("behind"):
+		d.behind = float(d.behind) + 0.25 * rank
+	return d
+
+
+static func rank_text(id: String) -> String:
+	## What one rank adds, e.g. "+15% damage, +10% area, -8% cooldown".
+	var d: Dictionary = DEFS[id]
+	var parts: Array[String] = []
+	for k in RANK_SCALE:
+		if d.has(k) and (d[k] is float or d[k] is int):
+			parts.append(RANK_SCALE[k][1] % int(round(float(RANK_SCALE[k][0]) * 100.0)))
+	if d.has("hits"):
+		parts.append("+1 strike at rank 3")
+	return ", ".join(parts)
+
+
+const STARTERS := {"sword": "cleave", "spear": "thrust", "club": "smash", "axe": "chop", "dagger": "flurry", "shield": "block",
+	"shortbow": "quickdraw", "longbow": "power_shot", "crossbow": "heavy_bolt", "sling": "skipping_stone", "knife": "slash", "quiver": "fire_arrow"}
+
+
+static func xp_to_next(lvl: int) -> int:
+	return int(40.0 * pow(lvl, 1.6))
+
+
+static func of_class(cls: String) -> Array:
+	var out := []
+	for id in DEFS:
+		if DEFS[id].class == cls:
+			out.append(id)
+	return out
+
+
+# ================================================================ helpers
+static func _enemies(team: String = "player") -> Array:
+	## Everything a creature of this team can hit: monsters, and in a 1v1 the other player and their allies.
+	var out := []
+	for c in Game.world.get_tree().get_nodes_in_group("creatures"):
+		if not c.dead and not c.disguised and c.team != team:
+			out.append(c)
+	return out
+
+
+static func in_arc(origin: Vector2, dir: Vector2, radius: float, half_deg: float, team: String = "player") -> Array:
+	var out := []
+	for e in _enemies(team):
+		var to: Vector2 = e.global_position - origin
+		if to.length() <= radius + e.radius and (to.length() < 8.0 or absf(rad_to_deg(dir.angle_to(to))) <= half_deg):
+			out.append(e)
+	return out
+
+
+static func in_circle(center: Vector2, r: float, team: String = "player") -> Array:
+	return _enemies(team).filter(func(e): return center.distance_to(e.global_position) <= r + e.radius)
+
+
+static func in_line(origin: Vector2, dir: Vector2, length: float, width: float, team: String = "player") -> Array:
+	var out := []
+	for e in _enemies(team):
+		var to: Vector2 = e.global_position - origin
+		var along := to.dot(dir)
+		var side := absf(to.dot(dir.orthogonal()))
+		if along >= -8.0 and along <= length + e.radius and side <= width * 0.5 + e.radius:
+			out.append(e)
+	return out
+
+
+static func hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool = true) -> void:
+	if not is_instance_valid(e) or e.dead:
+		return
+	var dmg := p.attack_damage() * mult * p.skill_mult(skill) * p.situational_mult(e)
+	if d.has("execute") and e.hp < e.max_hp * 0.3:
+		dmg *= float(d.execute)
+	if d.has("behind") and p.is_behind(e):
+		dmg *= float(d.behind)
+		Game.float_text(e.global_position + Vector2(0, -44), "Backstab!", Color(1, 0.6, 0.3))
+	e.take_damage(dmg, p, not skill)
+	p.on_dealt_damage(e, dmg, String(d.get("class", "")))
+	if e.dead:
+		return
+	if d.has("stun"):
+		e.add_status("stun", float(d.stun))
+	if d.has("slow"):
+		e.add_status("slow", float(d.slow) * (1.3 if d.get("class", "") == "quiver" and p.skills_owned.has("qv_potent") else 1.0))
+	var potent := 1.3 if d.get("class", "") == "quiver" and p.skills_owned.has("qv_potent") else 1.0
+	if d.has("bleed"):
+		e.poison(p.attack_damage() * 0.25 + 1.0, float(d.bleed) * potent)
+	if d.has("poison"):
+		e.poison(p.attack_damage() * 0.45 + 2.0, float(d.poison) * potent)
+	if d.has("root"):
+		e.add_status("root", float(d.root) * potent)
+	if d.has("sunder"):
+		e.add_status("sunder", float(d.sunder) * potent)
+	if d.has("knock"):
+		var away: Vector2 = (e.global_position - p.global_position).normalized()
+		e.force_move(away * float(d.knock), 0.18)
+
+
+# ================================================================ execute an active
+static func execute(p: Player, id: String, aim: Vector2) -> bool:
+	var d: Dictionary = ranked(id, p.skill_rank(id))
+	d["class"] = DEFS[id].class
+	var col: Color = CLASS_COLORS[d.class]
+	var dir := (aim - p.global_position).normalized()
+	if dir == Vector2.ZERO:
+		dir = p.facing
+	p.face_toward(p.global_position + dir)
+	match d.kind:
+		"arc":
+			var r := float(d.radius) * (1.4 if id == "wall_breaker" and p.has_skill("club_demolish") else 1.0)
+			Effect.arc(p.global_position, dir, r, float(d.angle), col)
+			for e in in_arc(p.global_position, dir, r, float(d.angle), p.team):
+				hit(p, e, float(d.mult), d)
+			hit_structures(p, p.global_position + dir * r * 0.5, r * 0.5, float(d.mult))
+			if d.get("breaker", false):
+				_break_built(p, dir, r)
+			if d.get("fell", false):
+				_fell_trees(p, dir, r)
+		"multi_arc":
+			for k in int(d.hits):
+				if k == 0:
+					_arc_strike(p, d, dir, col, false)
+				else:
+					p.get_tree().create_timer(float(d.gap) * k).timeout.connect(Skills._arc_strike.bind(p, d, dir, col, true))
+		"line":
+			Effect.lane(p.global_position, dir, float(d.length), float(d.width), col)
+			for e in in_line(p.global_position, dir, float(d.length), float(d.width), p.team):
+				hit(p, e, float(d.mult), d)
+		"around":
+			Effect.ring(p.global_position, col, float(d.radius), 0.35)
+			for e in in_circle(p.global_position, float(d.radius), p.team):
+				hit(p, e, float(d.mult), d)
+			hit_structures(p, p.global_position, float(d.radius), float(d.mult))
+		"dash":
+			if not p.can_move():
+				return false
+			var dur := 0.16 if float(d.distance) < 150.0 else 0.28
+			var start := p.global_position
+			p.force_move(dir * float(d.distance) / dur, dur)
+			Effect.ring(p.global_position, col, 14.0, 0.25)
+			p.get_tree().create_timer(dur).timeout.connect(Skills._dash_land.bind(p, d, dir, col, start))
+		"blink":
+			var best: Creature = null
+			var bd := float(d.range)
+			for e in _enemies(p.team):
+				var dist := aim.distance_to(e.global_position)
+				if dist < 80.0 and p.global_position.distance_to(e.global_position) < bd:
+					bd = p.global_position.distance_to(e.global_position)
+					best = e
+			if best == null:
+				Game.message("No target near the mouse.", Color(1, 0.7, 0.5))
+				return false
+			var behind: Vector2 = best.global_position - best.facing.normalized() * (best.radius + 16.0)
+			if not Game.world.is_walkable_static(Game.world.world_to_cell(behind)):
+				behind = best.global_position + (best.global_position - p.global_position).normalized() * (best.radius + 16.0)
+			Effect.burst(p.global_position, Color(0.3, 0.3, 0.4), 16.0)
+			p.global_position = behind
+			p.stop()
+			p.face_toward(best.global_position)
+			Effect.burst(behind, Color(0.3, 0.3, 0.4), 16.0)
+			hit(p, best, float(d.mult), d.merged({"behind": 1.5}))
+		"throw":
+			var pr := Projectile.new()
+			pr.team = p.team
+			pr.owner_creature = p
+			pr.style = d.get("style", "arrow")
+			pr.position = p.global_position + Vector2(0, -8) + dir * 10.0
+			pr.vel = dir * float(d.speed)
+			pr.max_range = float(d.range)
+			pr.damage = p.attack_damage() * float(d.mult) * p.skill_mult(true)
+			pr.hit_radius = 6.0
+			pr.color = col
+			pr.boomerang = d.get("boomerang", false)
+			pr.weapon_class = d.class
+			if id == "javelin" and p.has_skill("spear_pin"):
+				pr.effect = {"root": 1.5}
+			if id == "throwing_knife" and p._coat_poison_t > 0.0:
+				pr.poison = true
+			Game.world.overlay.add_child(pr)
+		"vault":
+			if not p.can_move():
+				return false
+			var dist := minf(float(d.distance), aim.distance_to(p.global_position))
+			var land := p.global_position + dir * maxf(dist, 50.0)
+			var tries := 0
+			while not Game.world.is_walkable_static(Game.world.world_to_cell(land)) and tries < 8:
+				land -= dir * 10.0
+				tries += 1
+			if not Game.world.is_walkable_static(Game.world.world_to_cell(land)):
+				Game.message("Nowhere to land.", Color(1, 0.7, 0.5))
+				return false
+			p.vault_to(land)
+		"stance":
+			p.start_stance(id, float(d.time))
+		"shot":
+			return _shot(p, id, d, dir, aim, col)
+		"rain":
+			_rain(p, d, aim, col)
+		"kickback":
+			if not p.can_move():
+				return false
+			Effect.arc(p.global_position, dir, float(d.radius), float(d.angle), col)
+			for e in in_arc(p.global_position, dir, float(d.radius), float(d.angle), p.team):
+				hit(p, e, float(d.mult), d)
+			var land := p.global_position - dir * float(d.distance)
+			var tries := 0
+			while not Game.world.is_walkable_static(Game.world.world_to_cell(land)) and tries < 8:
+				land += dir * 12.0
+				tries += 1
+			p.vault_to(land)
+		"launch":
+			var targets := in_arc(p.global_position, dir, float(d.radius), 50.0, p.team)
+			if targets.is_empty():
+				Effect.arc(p.global_position, dir, float(d.radius), 50.0, col)
+				return true
+			targets.sort_custom(func(a, b): return a.global_position.distance_to(p.global_position) < b.global_position.distance_to(p.global_position))
+			var t: Creature = targets[0]
+			hit(p, t, float(d.mult), d)
+			if is_instance_valid(t) and not t.dead:
+				if t is Enemy:
+					t.launched_t = 0.35
+				else:
+					t.force_move(dir * float(d.get("knock", 300.0)), 0.25)
+	return true
+
+
+static func _arc_strike(p: Player, d: Dictionary, dir: Vector2, col: Color, reaim: bool) -> void:
+	if not is_instance_valid(p) or p.dead:
+		return
+	var dd := (p.aim_pos() - p.global_position).normalized() if reaim else dir
+	Effect.arc(p.global_position, dd, float(d.radius), float(d.angle), col)
+	for e in in_arc(p.global_position, dd, float(d.radius), float(d.angle), p.team):
+		hit(p, e, float(d.mult), d)
+
+
+static func _dash_land(p: Player, d: Dictionary, dir: Vector2, col: Color, start: Vector2 = Vector2.INF) -> void:
+	## Hits everything along the dash, not just where you end up (so dashing at someone close can't overshoot them).
+	if not is_instance_valid(p) or p.dead:
+		return
+	Effect.ring(p.global_position, col, float(d.radius), 0.25)
+	var hit_list := in_circle(p.global_position + dir * 10.0, float(d.radius), p.team)
+	if start != Vector2.INF:
+		for e in in_line(start, dir, start.distance_to(p.global_position) + 10.0, float(d.radius) * 1.6, p.team):
+			if not e in hit_list:
+				hit_list.append(e)
+	for e in hit_list:
+		hit(p, e, float(d.mult), d)
+
+
+static func _break_built(p: Player, dir: Vector2, r: float) -> void:
+	## Wall Breaker: huge damage to enemy buildings in front of you.
+	var w := Game.world
+	for c in w.structures_in(p.global_position + dir * r * 0.6, r * 0.6, p.team):
+		w.damage_structure(c, p.attack_damage() * 6.0, p)
+
+
+static func hit_structures(p: Player, center: Vector2, r: float, mult: float) -> void:
+	## Area skills and explosions also hurt enemy buildings (clubs hit them harder).
+	var w := Game.world
+	var k := 1.5 if p.weapon_class() == "club" else 1.0
+	for c in w.structures_in(center, r, p.team):
+		w.damage_structure(c, p.attack_damage() * mult * k, p)
+
+
+static func _fell_trees(p: Player, dir: Vector2, r: float) -> void:
+	var w := Game.world
+	var center := w.world_to_cell(p.global_position + dir * r * 0.5)
+	for y in range(center.y - 1, center.y + 2):
+		for x in range(center.x - 1, center.x + 2):
+			var c := Vector2i(x, y)
+			var od := Defs.obj(w.get_object(c))
+			if od.get("harvest", {}).get("tool", "") == "axe" and not od.get("nest", false):
+				for g in w.harvest(c):
+					p.give_item(g[0], g[1])
+
+
+
+# ================================================================ archer shots
+# No lambdas here: delayed shots use bound static functions, and projectiles carry their
+# skill data (Projectile.shot) and call back into shot_hit / shot_impact.
+static func _shot(p: Player, id: String, d: Dictionary, dir: Vector2, aim: Vector2, col: Color) -> bool:
+	if d.get("back", 0.0) > 0.0:   # roll away first
+		if not p.can_move():
+			return false
+		var land := p.global_position - dir * float(d.back)
+		var tries := 0
+		while not Game.world.is_walkable_static(Game.world.world_to_cell(land)) and tries < 8:
+			land += dir * 12.0
+			tries += 1
+		p.vault_to(land)
+	if d.has("color"):
+		col = Color(d.color[0], d.color[1], d.color[2])
+	var delay := float(d.get("delay", 0.0)) + (0.36 if d.get("back", 0.0) > 0.0 else 0.0)
+	var count := int(d.get("count", 1))
+	var gap := float(d.get("gap", 0.0))
+	var spread := deg_to_rad(float(d.get("spread", 0.0)))
+	if delay > 0.0:
+		Effect.lane(p.global_position, dir, float(d.range), 6.0, Color(col, 0.6))
+	for k in count:
+		var t := delay + gap * k
+		var ang := 0.0
+		if spread > 0.0 and count > 1:
+			ang = -spread * 0.5 + spread * float(k) / (count - 1)
+		var reaim := gap > 0.0 or delay > 0.0
+		if t <= 0.0:
+			_fire_later(p, d, dir, aim, ang, col, reaim)
+		else:
+			p.get_tree().create_timer(t).timeout.connect(Skills._fire_later.bind(p, d, dir, aim, ang, col, reaim))
+	return true
+
+
+static func _fire_later(p: Player, d: Dictionary, dir: Vector2, aim: Vector2, ang: float, col: Color, reaim: bool) -> void:
+	if not is_instance_valid(p) or p.dead:
+		return
+	var dd := (aim - p.global_position).normalized() if reaim else dir
+	if dd == Vector2.ZERO:
+		dd = dir
+	fire_shot(p, d, dd.rotated(ang), col, p.global_position, int(d.get("bounce", 0)), [])
+
+
+static func fire_shot(p: Player, d: Dictionary, dir: Vector2, col: Color, from: Vector2, bounces: int, skip: Array) -> Projectile:
+	var pr := Projectile.new()
+	pr.team = p.team
+	pr.owner_creature = p
+	pr.style = d.get("style", "arrow")
+	pr.position = from + Vector2(0, -8) + dir * 10.0
+	pr.vel = dir * float(d.get("speed", 520.0)) * p.arrow_speed_mult()
+	pr.max_range = float(d.get("range", 260.0)) * p.arrow_speed_mult()
+	pr.damage = 0.0
+	pr.hit_radius = 6.0 if pr.style == "rock" else 5.0
+	pr.color = col
+	pr.pierce = d.get("pierce", false)
+	pr.weapon_class = d.class
+	pr.shot = d
+	pr.shot_bounces = bounces
+	pr.shot_skip = skip
+	for e in skip:
+		pr._hit_list.append(e)
+	Game.world.overlay.add_child(pr)
+	return pr
+
+
+static func shot_hit(pr: Projectile, e: Creature) -> void:
+	var p := pr.owner_creature as Player
+	var d: Dictionary = pr.shot
+	if p == null or not is_instance_valid(p) or not e is Creature or e.team == p.team:
+		return
+	var at := e.global_position
+	if d.has("explode"):
+		_explode(p, d, at, pr.color)
+	else:
+		hit(p, e, float(d.mult), d)
+	if d.get("pull", false):
+		_pull_to(p, at)
+	if pr.shot_bounces > 0:
+		var nxt: Creature = null
+		var bd := 170.0
+		for o in _enemies(p.team):
+			if o == e or o in pr.shot_skip:
+				continue
+			var dist: float = o.global_position.distance_to(at)
+			if dist < bd:
+				bd = dist
+				nxt = o
+		if nxt != null:
+			var sk: Array = pr.shot_skip.duplicate()
+			if is_instance_valid(e):
+				sk.append(e)
+			fire_shot(p, d, (nxt.global_position - at).normalized(), pr.color, at + Vector2(0, 8), pr.shot_bounces - 1, sk)
+
+
+static func shot_impact(pr: Projectile, at: Vector2) -> void:
+	var p := pr.owner_creature as Player
+	var d: Dictionary = pr.shot
+	if p == null or not is_instance_valid(p):
+		return
+	if d.has("explode"):
+		_explode(p, d, at, pr.color)
+	if d.get("pull", false):
+		_pull_to(p, at)
+
+
+static func _explode(p: Player, d: Dictionary, at: Vector2, col: Color) -> void:
+	var r := float(d.explode)
+	Effect.burst(at, col, r)
+	for e in in_circle(at, r, p.team):
+		hit(p, e, float(d.mult), d)
+	hit_structures(p, at, r, float(d.mult))
+
+
+static func _pull_to(p: Player, at: Vector2) -> void:
+	var dir := (at - p.global_position).normalized()
+	var land := at - dir * 22.0
+	if land.distance_to(p.global_position) < 30.0:
+		return
+	var tries := 0
+	while not Game.world.is_walkable_static(Game.world.world_to_cell(land)) and tries < 10:
+		land -= dir * 12.0
+		tries += 1
+	p.collision_mask = 0
+	p._vault_t = 0.25
+	p._vault_len = 0.25
+	p.force_move((land - p.global_position) / 0.25, 0.25)
+
+
+static func _rain(p: Player, d: Dictionary, aim: Vector2, col: Color) -> void:
+	var at := p.global_position + (aim - p.global_position).limit_length(float(d.range))
+	var r := float(d.radius)
+	var count := int(d.count)
+	Effect.telegraph(at, col, r, 0.5)
+	if count <= 1:
+		p.get_tree().create_timer(0.55).timeout.connect(Skills._rain_drop.bind(p, d, at, r, col, true))
+		return
+	var dur := float(d.get("time", 1.0))
+	for k in count:
+		var spot := at + Vector2.from_angle(randf() * TAU) * randf() * r
+		p.get_tree().create_timer(0.5 + dur * float(k) / count).timeout.connect(Skills._rain_drop.bind(p, d, spot, 26.0, col, false))
+
+
+static func _rain_drop(p: Player, d: Dictionary, at: Vector2, r: float, col: Color, big: bool) -> void:
+	if not is_instance_valid(p):
+		return
+	Effect.burst(at, Color(0.7, 0.6, 0.5) if big else col, r if big else 16.0)
+	for e in in_circle(at, r, p.team):
+		hit(p, e, float(d.mult), d)
+	hit_structures(p, at, r, float(d.mult))

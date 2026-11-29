@@ -1,0 +1,236 @@
+# Core Clash (working title)
+
+Top-down survival game in Godot 4.7 (3/4 pixel-art view, free League-style
+click-to-move, QWER abilities, telegraphed monster attacks) that will become a 1v1 raid game: each player preps their
+own world, then attackers try to break the defender's core (early / mid / late
+rounds, first to 2 points).
+
+**Current milestone: 1, survival core (single player).**
+
+## Run
+
+```bash
+godot --path .                 # play
+godot -e --path .              # open in the editor
+```
+
+## Controls (League of Legends style)
+
+| Input | Action |
+|---|---|
+| Right click ground | move there (walks around obstacles) |
+| Right click monster | chase it and auto-attack |
+| Right click tree / rock / bush | walk over and gather (needs axe / pickaxe) |
+| Right click door | open / close |
+| Shift + right click your building | dismantle it |
+| Left click | inspect whatever is under the mouse |
+| Q W E R | your 4 active knight skills, aimed at the mouse |
+| K | skill trees (knight passives + weapon classes) |
+| A or X, then left click | attack the monster closest to the click (or attack-move there) |
+| S | stop |
+| Right click a backpack item | eat / drink / equip — or ready a building, trap, throwable or gear, then left click where to use it |
+| Esc | clear target / building / close window |
+| Tab | crafting |
+| Backpack (unlimited, scrolls) | left click moves stacks |
+
+Monsters telegraph their attacks with red shapes (wolf = cone, slime = charge lane,
+skeleton archer = arrow line). The direction locks when the warning appears: move or dash out.
+
+## The map (Medieval world)
+
+Different every run, same structure every time (scripts/world/world_layout.gd):
+
+- An island, ~1500x1500 tiles. You spawn on the coast where **forest meets beach**.
+- Biome tiers by *walking* distance from spawn, difficulty rising smoothly inside each:
+  - **Forest + Beach** (lvl 1-25) - early game
+  - **Jungle / Desert / Snow** (lvl 25-50) - 3-5 random patches, snow never touches desert
+  - **Hills** (lvl 50-75), then the **Volcano** (lvl 70-100) at the far end with the dragon lair
+- Mountain ridges, rivers (with shallow fords) and lakes create many routes; a repair pass
+  guarantees everything stays reachable.
+- ~80 points of interest per map (bandit camps, cabins, shipwrecks, temples, oases, tombs,
+  forts, castles, orc camps, fire shrines) with loot chests scaled to the zone.
+- **Caves**: entrances at the far edge of the forest and inside the mid biomes. Right click to go
+  underground into a separate dark cave (ores, a treasure chest, a ladder back up).
+- Chunks (32x32) are generated only when needed and drawn only near the player.
+
+Preview tool:
+```bash
+godot --headless --path . -- --preview-map=maps.png --seeds=1,2,3,4,5,6   # overview sheet
+godot --headless --path . -- --preview-full=map.png --seed=3              # every tile
+godot --path . -- --seed=3 --goto=jungle      # start inside a biome (forest beach jungle desert snow hills volcano cave)
+```
+
+## Knight (scripts/player/skills.gd, knight_tree.gd, ui/skills_panel.gd)
+
+- Pick a class at the start (Knight now; Mage / Archer coming).
+- **6 weapon classes**: Sword, Spear, Club, Axe, Dagger & Claws, Shield (off-hand; two-handed weapons can't
+  use one). Each: 1 starter active + 4 more actives + 4 passives, unlocked by that class's weapon level
+  (fight with it to level it, max 10, 1 point per level). Skills only work while holding that class.
+- **Q W E**: learned weapon actives. **R**: your order ultimate.
+- **Knight Orders** (scripts/player/orders.gd): Bastion (protector), Blood (risk-taker), Constellation
+  (mystic, star companions). 75-point paths: a signature passive every 5 points, an ultimate (R) at 25 / 50 / 75
+  (each replaces the last). Knight points = level, no respec. Only your Main Order goes past 20 points.
+
+## Drops, gear, traps (data/items.json, recipes.json, monsters.gd "drops")
+
+Every creature drops its own materials (common / uncommon / rare). Zombies also roll on a big random
+junk table (good things rare); goblins, bandits, trolls and the cyclops drop real weapons.
+Working gear made from drops: weapons with different reach/speed, armor with dodge / speed / regen,
+a **boots** slot (squirrel boots = immune to ground traps and webs), poison + slime coatings,
+smoke bombs, roast turkey / troll tonic regen.
+**Traps** (slime puddle = slide, spikes, tripwire = stun, web trap = slow, spiked barricade = thorns) and
+**lures** (bone pile, coin pouch, meat bait: draw specific creatures for 45s). Traps hit monsters now;
+in raids they'll hit the other player.
+
+## 1v1 over LAN (Radmin VPN works)
+
+Builds: `build/windows/CoreClash.exe` (send this to Windows friends — one file) and `build/linux/CoreClash.x86_64`.
+Rebuild: `godot --headless --path . --export-release "Windows" build/windows/CoreClash.exe` (same with "Linux").
+1. Both install Radmin VPN and join the same Radmin network (or be on the same LAN).
+2. Defender: start the game -> Host 1v1. Note the IP shown (Radmin ones start with 26.). Windows asks about the
+   firewall the first time: allow it (tick both private and public networks). Port 7777 UDP.
+3. Attacker: Join 1v1 -> type that IP -> Connect. Host presses Start. Both pick a class.
+Rules (light version, one raid decides): PREP 30 min (host can change it) each in your own world; the defender gets a
+Core to place. STAGING 5 min: attacker is sent near the defender's base into an orange zone (can't leave, can only build
+there); defender can't leave the blue ring (14 tiles around the core). RAID 15 min: destroy the core = attacker wins;
+otherwise defender wins. Attacker has 3 lives; defender always respawns but waits 10s, 20s, 30s...
+Buildings have health now: the attacker breaks walls / defenses / the core (right click; clubs, bombs, area skills and
+Wall Breaker hit harder). Monsters attack both players. The defender's computer runs the match (scripts/net/).
+Dev test: `godot --headless --path . -- --skip-class --nettest=host` + `... --nettest=client` (add `--ntmode=deaths|timeout`).
+
+## Archer
+
+Pick it on the class screen (dev: `-- --class=archer`). Basic attack = a real arrow you can dodge/miss.
+Weapon trees (Q/W/E, need that weapon): Shortbow, Longbow, Crossbow, Sling, Hunting Knife, Quiver (off-hand:
+special arrows that are used up: fire / poison / frost / net / tracer, crafted at a workbench). Basic arrows are free.
+Orders (75 pts, passive every 5, ultimate on R at 25/50/75), code in scripts/player/archer_kit.gd:
+- Sylph (wind + fairies): Tailwind, fairy companions, gusts. R: Cyclone / Fairy Court / Wrath of the Sky God
+- Outrider (horse): F = mount, Space = jump (with Jump). R: Trample / Nightmare Steed (right click blinks every 0.5s, 10s)
+  / Dragon Rider (fireballs + extreme speed, 10s)
+- Trickster (traps + poison): venom stacks, trap upgrades, decoys, Trick Chest. R: Puppet Show / Mirage Snare (hunts the
+  nearest enemy, blinds 20s, bosses 8s) / Phantom Titan (15s)
+
+## Defenses (early game)
+
+Built from the crafting window (Defense tab), placed like walls. They fire on their own at HOSTILE creatures
+(scripts/systems/defense_manager.gd); damage grows with your level. Later they'll shoot the raiding player.
+- Arrow Tower: quick arrows, 7 tiles, over your own walls
+- Ballista: heavy piercing bolts, 10 tiles, slow reload (needs rope)
+- Stone Thrower: lobbed area rocks, 3-10 tiles, over everything (needs rope)
+- Flame Brazier: burns anything next to it, gives light
+- Tar Pit: floor trap, slows 3s, never used up
+- Watch Bell: rings when enemies come within 10 tiles; defenses within 8 tiles fire 30% faster for 10s
+- Palisade: sharpened wall that hurts whatever presses on it
+
+## Dungeons (forest)
+
+5 per map in the forest: 2 small (mini-boss), 2 medium (boss), 1 large ("The Sunken Keep", 2 mini-bosses + The Hollow King).
+Need level 20. Each interior is its own sealed room-and-corridor layout (scripts/world/dungeons.gd), different every map.
+Themes: Kobold Warren / Forgotten Crypt / Fungal Hollow. Rooms fill with monsters as you approach (scripts/systems/dungeon_manager.gd).
+- Gated treasure rooms: locked iron door (Rusty Key from a chest), cracked wall (pickaxe), rotten barricade (axe), chasm (hook / glider)
+- Sealed vault under a deep pit: needs a Rope
+- Traps: spike plates (boots halve, squirrel/ironshod boots ignore), arrow slits, gas vents; bog floors slow you without boots
+- Dark: braziers, torches, Night-Eye potion, Wisp Lantern. Shrines bless you, sarcophagi hold loot... or skeletons
+- New creatures: kobolds (spear / trapper / sapper), giant rats, cave bats, skeleton warriors (shield: hit from the side,
+  while they attack, when stunned, or with a club), ghouls, cultists, wisps (explode), mimics, animated armor, gelatinous cubes,
+  myconids, gargoyles (statues), spiderlings
+- Bosses with phases: Kobold Chieftain, Grave Warden, Myconid Elder, Ogre Warlord, Bone Lord, Broodmother, The Hollow King
+- Boss dead: dungeon cleared, bonus xp, boss chest + exit portal. Refills 10 min (game time) later
+- Dungeon-only loot by rarity (uncommon / rare / epic / legendary): weapons for every class, armor, boots, shields,
+  rings (2 slots) and amulets. Boss uniques. New crafts: rope, kobold scale armor, ratskin boots, greater healing potion,
+  escape scroll, holy water (4x vs undead), wisp lantern, bone plate
+- Dev: `--dungeon=small|medium|large|0-4`, `--boss-room`, `--outside`; creative panel World tab has dungeon buttons
+
+## Creative mode
+
+Tick "Creative mode" on the class screen (or run with `-- --creative`). **F1** opens the panel, **T** teleports to the mouse.
+Player: level, order points (0–75), max weapon levels, unlock all skills, heal / food, god mode, infinite stamina,
+no cooldowns, fly, fast move, free crafting. Items: every item (search + categories), click for a stack.
+Creatures: spawn any creature at a chosen level, kill all. World: time of day, time speed, stop spawns,
+teleport to biomes / structures / spawn. Dev: `--creative-tab=items` opens the panel at start.
+
+## Alchemy + gear (crafting)
+
+Alchemy Table: swiftness / strength / stoneskin / night-eye potions, brain tonic (weapon XP), unicorn elixir,
+fire bombs and poison flasks. Movement gear with cooldowns: glider (over anything), grappling hook (pull to a
+tree / rock / wall), climbing claws (over ridges and walls). Digging claws, darts, lucky charm. Weapons with
+properties: unicorn lance (heal on hit), werewolf claws (lifesteal), dire fang blade (bleed), heartwood maul
+(stun), heartwood shield (regen). Crafting window has category tabs.
+
+## Forest nature + structures (scripts/world/structures.gd, chunk_gen.gd)
+
+- **Vegetation**: trees placed with even spacing (one candidate per 2x2 block), grove noise makes dense
+  woods and open meadows; oak / young oak / birch / pine / ancient oak / fallen logs. Under trees:
+  mushrooms, ferns, bushes, saplings. Meadows: flower patches, tufts. Rock fields hold the ores.
+  Lakes get reeds and lily pads. Ground types blend with soft, wobbly edges.
+- **~40 forest structures per map**, ~30 designs, each randomised (variant, mirror/rotate, ruin damage,
+  trodden ground, scattered props) and spaced apart (the same kind never near itself).
+  - **Creature homes** keep their creatures and refill them: wolf den, bear cave, spider nest, ant colony,
+    goblin camp, bandit hideout, graveyard (night), fairy ring, ancient grove (ents), slime pond,
+    boar wallow, troll bridge. Homes with a core (den, egg sac, totem, queen mound, fairy stone,
+    bear cave) can be **destroyed** (right click) for loot + XP and stop respawning.
+  - **Random places**: abandoned cabin, hunter lodge, ruined tower, stone circle, shrine, well, farm,
+    broken wagon, lumber camp, old campsite, fallen giant. Sometimes (rarely) someone is there.
+- **Trails** connect spawn and places; rivers get some **bridges**. Spider webs slow you down.
+
+## Forest creatures (scripts/entities/monsters.gd)
+
+33 creatures defined as data (level range, stats, behaviour, attacks, traits, habitat, groups):
+
+- **Calm** (run away): frog 1, squirrel 1-2, turkey 1-3, deer 2-5
+- **Neutral** (fight back when hit): boar 3-9 (charge; stunned if it hits a tree), porcupine 5-10
+  (quills punish melee), black bear 10-16 (enrages), unicorn 15-22 (very rare, flees when hurt)
+- **Hostile**: slime 1-8, big slime 5-10 (splits), fox 2-6 (hit & run), owl 3-6 (night, dives),
+  salamander 4-9 (water, spits fire), wolf 4-10 (packs), monkey 5-10 (throws rocks), zombie 5-12 (night, slows),
+  huge ant 6-12 (anthills), goblins 6-18 (goblin / archer / shaman healer / brute), bandits 8-18 (+ chief at camps),
+  skeletons 8-14 (night), fairy 8-14 (teleports), giant spider 10-16 (webs slow you), dire wolf 14-20 (howl buffs pack)
+- **Rare elites** (deep forest): troll 18-24 (regenerates - abilities stop it), ent 18-25 (disguised as a tree,
+  roots you), werewolf 20-25 (night), cyclops 22-25 (boulders)
+
+**Aggro**: hostile monsters notice you first (yellow "?", ~1s) and only charge ("!") if you stay; walls and
+trees block their sight. Each has a home territory: dragged ~10 tiles away (or out of sight for 3s) it
+gives up, walks home and heals. Only 2 melee + 2 ranged monsters attack at once; the rest circle.
+
+Spawns depend on habitat (water, dense trees, open ground, anthills), zone danger level, day/night and a
+slow "local favourite" map per creature. Bandit and goblin camps have guards that come back after a while.
+
+**Leveling**: kills give XP (less for monsters far below you). Each level: +14 max HP, +5 mana, +7% damage.
+Tuned toward ~level 25 at the 1:30 early fight.
+
+## Survival loop
+
+- **Food** drains over time. You only regenerate HP while fed; at 0 you starve.
+- Trees regrow, berry bushes refill, rocks don't.
+- Day: slimes and wolves. Night: skeletons too. Lights (campfire, torch, furnace) matter at night.
+- Progression: wood → workbench → stone walls/floors, furnace → copper/iron bars → anvil →
+  better tools, swords and armor. Wolves drop hide (leather armor) and meat (cook at a campfire).
+
+## Layout
+
+```
+data/items.json, recipes.json   all items + recipes (add content here)
+scripts/world/defs.gd           ground + object definitions (harvest, block, station, light)
+scripts/world/world_layout.gd   the big picture: island, regions, biome tiers, levels, ridges, rivers, POIs, caves
+scripts/world/chunk_gen.gd      per-chunk detail: biome painters, POI templates, cave interiors
+scripts/tools/map_preview.gd    renders maps to PNG
+scripts/world/world.gd          map state; every edit goes through set_object()/set_ground()
+scripts/entities/creature.gd    shared free movement + pathing, HP, damage
+scripts/entities/projectile.gd  skillshots / arrows;  effect.gd = rings, bursts, telegraphs
+data/abilities.json             Q W E R ability numbers
+scripts/player/                 player controls + inventory
+scripts/entities/enemy.gd       monsters (stats in KINDS)
+scripts/ui/hud.gd               side panel, hotbar, messages, crafting
+tools/gen_art.py                draws ALL pixel art (python3 tools/gen_art.py)
+```
+
+## Dev tools
+
+```bash
+godot --headless --path . -- --selftest --seed=42   # automated gameplay checks
+godot --path . -- --shot=out.png --frames=120       # screenshot
+#   extra flags: --seed=N --night --give --base --enemies --fight --craft --zoo --goto=<biome> --poi=<structure>
+godot --headless --path . -- --preview-area=area.png --seed=3   # top-down view around spawn
+godot --headless --path . -- --census --seed=3        # count live monsters around the player
+```
+
+After changing art: `python3 tools/gen_art.py && godot --headless --path . --import`

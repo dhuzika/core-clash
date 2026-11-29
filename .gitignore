@@ -1,0 +1,7 @@
+# Godot cache (rebuilt automatically)
+.godot/
+*.import.tmp
+# screenshots / previews made while developing
+.preview/
+# exported games (too big for git; published as GitHub Releases instead)
+build/

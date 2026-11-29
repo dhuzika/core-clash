@@ -1,0 +1,240 @@
+class_name Structures
+## Every structure the world can place, as data, plus the builder that turns a
+## design into actual tiles with random variety:
+##   - a random variant, mirrored / rotated
+##   - "ruin": walls and fences randomly broken
+##   - "patch": an organic disc of trodden ground underneath
+##   - "decor": a few props scattered naturally around it
+## Placement rules (where it can appear, how far from others) live in the
+## definition too; WorldLayout does the placing.
+##
+## Legend:  ' ' keep terrain   '.' clear   ',' dirt   '~' mud   ';' grass   'w' water  's' shallow
+##   '=' bridge  'f' wood floor  'g' stone floor  'n' sandstone floor  'a' ash  'L' lava
+##   T tent  F fence  C campfire  X chest  W wood wall  D door  S stone wall  R ruin wall
+##   Y sandstone wall  B crate  K barrel  b bones  p palm  o boulder  O obsidian  c fire crystal
+##   t torch  r rock  u mossy rock  V watchtower  G grave  U totem  E egg sac  e web  N wolf den
+##   H bear cave  Q fairy stone  m mushrooms  A ancient oak  i oak  d dead tree  Z statue  I well
+##   k crops  J scarecrow  v wagon  l log pile  h fire pit  q log seat  x fallen log  y drying rack
+##   M anthill  @ queen mound  * wildflowers  j stump  P slime goo  z rubble
+
+const OBJ := {
+	"T": Defs.O_TENT, "F": Defs.O_FENCE, "C": Defs.O_CAMPFIRE, "X": Defs.O_CHEST, "W": Defs.O_WOOD_WALL,
+	"D": Defs.O_DOOR, "S": Defs.O_STONE_WALL, "R": Defs.O_RUIN_WALL, "Y": Defs.O_SANDSTONE_WALL,
+	"B": Defs.O_CRATE, "K": Defs.O_BARREL, "b": Defs.O_BONES, "p": Defs.O_PALM, "o": Defs.O_BOULDER,
+	"O": Defs.O_OBSIDIAN_ROCK, "c": Defs.O_FIRE_CRYSTAL, "t": Defs.O_TORCH, "r": Defs.O_ROCK, "u": Defs.O_MOSSY_ROCK,
+	"V": Defs.O_WATCHTOWER, "G": Defs.O_GRAVE, "U": Defs.O_TOTEM, "E": Defs.O_EGG_SAC, "e": Defs.O_WEB,
+	"N": Defs.O_DEN, "H": Defs.O_BEAR_CAVE, "Q": Defs.O_FAIRY_STONE, "m": Defs.O_MUSHROOM, "A": Defs.O_OLD_OAK,
+	"i": Defs.O_TREE, "d": Defs.O_DEAD_TREE, "Z": Defs.O_STATUE, "I": Defs.O_WELL, "k": Defs.O_CROPS,
+	"J": Defs.O_SCARECROW, "v": Defs.O_WAGON, "l": Defs.O_LOGPILE, "h": Defs.O_ASHPIT, "q": Defs.O_LOG_SEAT,
+	"x": Defs.O_FALLEN_LOG, "y": Defs.O_RACK, "M": Defs.O_ANTHILL, "@": Defs.O_QUEEN_MOUND, "*": Defs.O_FLOWERS2,
+	"j": Defs.O_STUMP, "P": Defs.O_GOO, "z": Defs.O_RUBBLE,
+}
+const GROUND := {
+	",": Defs.G_DIRT, "~": Defs.G_MUD, ";": Defs.G_GRASS, "w": Defs.G_WATER, "s": Defs.G_SHALLOW, "=": Defs.G_BRIDGE,
+	"f": Defs.G_WOOD_FLOOR, "g": Defs.G_STONE_FLOOR, "n": Defs.G_SANDSTONE_FLOOR, "a": Defs.G_ASH, "L": Defs.G_LAVA,
+}
+const BREAKABLE := ["W", "S", "R", "Y", "F"]
+
+const F := Defs.B_FOREST
+
+# ------------------------------------------------------------------------------------------------
+# lvl: zone danger range   rarity: pick weight   need: water / dense / open (optional)
+# spacing: min tiles to any other structure   home: creatures that live here (respawn)
+# occupants: [{chance, party, night?}] rolled once — rare visitors at random places
+# core: the object that, if destroyed, stops the home from respawning   trail: joined by paths
+const DEFS := {
+	# ======================= creature homes (forest)
+	"wolf_den": {"biomes": [F], "lvl": [4, 22], "rarity": 3.0, "spacing": 26, "need": "open",
+		"variants": [["..o..", ".obo.", "o.N.o", ".b.b."], [".uo..", "o.N.o", "..b.u", ".b..."]],
+		"patch": [",", 1], "decor": [["b", 1, 3, 4], ["r", 0, 2, 5]],
+		"home": {"party": [["wolf", 2, 4, 0], ["dire_wolf", 0, 1, 14]], "respawn": 240.0}, "core": "N"},
+	"bear_cave": {"biomes": [F], "lvl": [10, 22], "rarity": 2.0, "spacing": 26, "need": "dense",
+		"variants": [["uo.ou", "o.H.o", "u...u"], ["o.u..", ".oHo.", "..b.u"]],
+		"decor": [["u", 1, 2, 4], ["b", 0, 2, 3]],
+		"home": {"party": [["black_bear", 1, 2, 0]], "respawn": 300.0}, "core": "H"},
+	"spider_nest": {"biomes": [F], "lvl": [10, 24], "rarity": 3.0, "spacing": 26, "need": "dense",
+		"variants": [["i.e.i", ".e.e.", "e.E.e", ".e.ei", "i.b.."], [".e.i.", "e.E.e", "i.e.b", "..e.."]],
+		"decor": [["e", 3, 6, 5], ["b", 1, 2, 4]],
+		"home": {"party": [["giant_spider", 2, 3, 0]], "respawn": 240.0}, "core": "E"},
+	"ant_colony": {"biomes": [F], "lvl": [6, 16], "rarity": 3.0, "spacing": 26, "need": "open",
+		"variants": [["M...M", "..@..", "M...."], [".M.M.", "M.@..", "...M."]],
+		"patch": [",", 2], "decor": [["M", 1, 2, 6]],
+		"home": {"party": [["huge_ant", 3, 6, 0]], "respawn": 200.0}, "core": "@"},
+	"goblin_camp": {"biomes": [F], "lvl": [5, 20], "rarity": 4.0, "spacing": 36, "ruin": 0.25, "trail": true,
+		"variants": [
+			["..F.F.F..", ".F.T.T.F.", "F..b.b..F", "...CUX...", "F..b...BF", ".F.T.T.F.", "..F...F.."],
+			["F.F.F.F", ".T...T.", "F.qCq.F", "..U.X..", "F.B.K.F", ".T...T."]],
+		"patch": [",", 3], "decor": [["b", 1, 3, 6], ["K", 0, 2, 6]],
+		"home": {"party": [["goblin", 2, 3, 0], ["goblin_archer", 1, 2, 0], ["goblin_shaman", 1, 1, 0], ["goblin_brute", 0, 1, 12]], "respawn": 300.0},
+		"core": "U"},
+	"bandit_hideout": {"biomes": [F], "lvl": [7, 22], "rarity": 3.0, "spacing": 36, "ruin": 0.2, "trail": true,
+		"variants": [["F.FFF.F", ".T.V.T.", "F..C..F", ".B.X.K.", "F.T.T.F"], [".T.V..", "B..C.T", ".qXq..", "K.T..B"]],
+		"patch": [",", 3], "decor": [["B", 0, 2, 6], ["K", 0, 2, 6]],
+		"home": {"party": [["bandit", 2, 3, 0], ["bandit_archer", 1, 2, 0], ["bandit_chief", 1, 1, 0]], "respawn": 300.0}},
+	"graveyard": {"biomes": [F], "lvl": [3, 24], "rarity": 2.5, "spacing": 36, "ruin": 0.35, "trail": true,
+		"variants": [["FFF.FFF", "F.G.G.F", ".......", "F.G.G.F", "F.GdG.F", "FFFFFFF"], ["G.G.G", ".....", "G.d.G", ".....", "G.G.."]],
+		"decor": [["b", 0, 2, 5], ["G", 0, 2, 5]],
+		"home": {"party": [["zombie", 2, 3, 0], ["skeleton", 1, 2, 8], ["skeleton_archer", 0, 1, 8]], "respawn": 180.0, "night": true}},
+	"fairy_ring": {"biomes": [F], "lvl": [8, 22], "rarity": 1.5, "spacing": 26, "need": "open",
+		"variants": [[".m.m.", "m...m", "..Q..", "m...m", ".m.m."]],
+		"decor": [["*", 3, 6, 5]],
+		"home": {"party": [["fairy", 1, 3, 0]], "respawn": 240.0}, "core": "Q"},
+	"ancient_grove": {"biomes": [F], "lvl": [17, 25], "rarity": 1.5, "spacing": 26, "need": "dense",
+		"variants": [["..A..", "A...A", "..*..", "A...A", "..A.."], [".A..A", ".....", "A.*.A", ".....", "..A.."]],
+		"decor": [["m", 1, 3, 5], ["*", 1, 3, 4]],
+		"home": {"party": [["ent", 1, 2, 0]], "respawn": 400.0}},
+	"slime_pond": {"biomes": [F], "lvl": [1, 12], "rarity": 3.0, "spacing": 26,
+		"variants": [["..~~~..", ".~sss~.", "~sswss~", ".~sss~.", "..~~~.."], [".~~~.", "~sss~", "~sws~", ".~~~."]],
+		"decor": [["P", 2, 4, 5]],
+		"home": {"party": [["slime", 2, 3, 0], ["big_slime", 0, 1, 6]], "respawn": 180.0}},
+	"boar_wallow": {"biomes": [F], "lvl": [3, 10], "rarity": 2.5, "spacing": 26,
+		"variants": [[".~~~.", "~~~~~", ".~~x."], ["~~~..", "~~~~~", "..~~j"]],
+		"decor": [["j", 0, 2, 4]],
+		"home": {"party": [["boar", 1, 3, 0]], "respawn": 220.0}},
+	# ======================= random places (forest) — sometimes someone is there
+	"abandoned_cabin": {"biomes": [F], "lvl": [1, 25], "rarity": 3.0, "spacing": 26, "ruin": 0.3, "trail": true,
+		"variants": [[".WWWWW.", ".WfffW.", ".WfXfW.", ".WfffW.", ".WWDWW."], ["WWWWWW", "WffffW", "WfXffW", "WffffD", "WWWWWW"]],
+		"patch": [",", 1], "decor": [["K", 0, 1, 4], ["l", 0, 1, 4], ["*", 0, 2, 4]],
+		"occupants": [{"chance": 0.25, "party": [["bandit", 1, 2, 0]]}, {"chance": 0.2, "night": true, "party": [["zombie", 1, 2, 0]]}]},
+	"hunter_lodge": {"biomes": [F], "lvl": [1, 20], "rarity": 2.5, "spacing": 26, "ruin": 0.15, "trail": true,
+		"variants": [[".WWWW..", ".WffW.y", ".WfXD.C", ".WWWW.y", "...l..."]],
+		"patch": [",", 1], "decor": [["y", 0, 1, 4], ["q", 0, 2, 4]],
+		"occupants": [{"chance": 0.2, "party": [["wolf", 2, 3, 0]]}]},
+	"ruined_tower": {"biomes": [F], "lvl": [5, 25], "rarity": 2.0, "spacing": 36, "ruin": 0.35, "trail": true,
+		"variants": [["..RRR..", ".R...R.", "R.gtg.R", "R.gXg.R", "R.ggg.R", ".R...R.", "..R.R.."]],
+		"decor": [["z", 2, 4, 5], ["u", 0, 2, 5]],
+		"occupants": [{"chance": 0.35, "night": true, "party": [["skeleton", 1, 2, 0], ["skeleton_archer", 1, 1, 0]]},
+			{"chance": 0.2, "party": [["goblin", 1, 2, 0], ["goblin_archer", 1, 1, 0]]}]},
+	"stone_circle": {"biomes": [F], "lvl": [1, 25], "rarity": 2.0, "spacing": 18, "trail": true,
+		"variants": [["...o...", ".o...o.", "...t...", "o..X..o", ".......", ".o...o.", "...o..."], ["..o.o..", ".o...o.", "o..Z..o", ".o...o.", "..o.o.."]],
+		"decor": [["*", 1, 3, 5]],
+		"occupants": [{"chance": 0.15, "party": [["fairy", 1, 1, 0]]}]},
+	"shrine": {"biomes": [F], "lvl": [1, 25], "rarity": 1.5, "spacing": 18, "trail": true,
+		"variants": [["*.t.*", ".....", "..Z..", ".*.*.", "t...t"]],
+		"patch": [",", 1], "decor": [["*", 2, 4, 4]],
+		"occupants": [{"chance": 0.12, "party": [["fairy", 1, 2, 0]]}]},
+	"well": {"biomes": [F], "lvl": [1, 25], "rarity": 2.0, "spacing": 18, "trail": true,
+		"variants": [["..,..", ".,I,.", "..,.."]],
+		"patch": [",", 1], "decor": [["K", 0, 1, 3]]},
+	"abandoned_farm": {"biomes": [F], "lvl": [1, 18], "rarity": 2.0, "spacing": 36, "ruin": 0.3, "need": "open", "trail": true,
+		"variants": [["FFFFFFFF", "Fkkk.kkF", "Fkk.kkkF", "Fk.J.kkF", "Fkkkk.kF", "FFF..FFF"], ["FFFFFF.", "Fkk.kF.", "FkJkkF.", "Fk.kkF.", "FF..FF."]],
+		"decor": [["K", 0, 1, 5], ["l", 0, 1, 5]],
+		"occupants": [{"chance": 0.3, "party": [["goblin", 1, 2, 0]]}, {"chance": 0.2, "party": [["turkey", 2, 4, 0]]}]},
+	"broken_wagon": {"biomes": [F], "lvl": [1, 25], "rarity": 2.0, "spacing": 18, "trail": true,
+		"variants": [["..B..", ".Kv..", "..B.b"], [".B.", "Kv.", ".bB"]],
+		"patch": [",", 1],
+		"occupants": [{"chance": 0.3, "party": [["bandit", 1, 2, 0], ["bandit_archer", 0, 1, 0]]}]},
+	"lumber_camp": {"biomes": [F], "lvl": [1, 20], "rarity": 2.0, "spacing": 36, "need": "dense", "trail": true,
+		"variants": [["j.j.l.j", ".......", "j.T.C.j", "..l...q", "j...j.."]],
+		"patch": [",", 1], "decor": [["j", 1, 3, 5]],
+		"occupants": [{"chance": 0.2, "party": [["goblin", 1, 2, 0], ["goblin_archer", 0, 1, 0]]}]},
+	"old_campsite": {"biomes": [F], "lvl": [1, 25], "rarity": 2.5, "spacing": 18,
+		"variants": [[".q.", "qhq", ".T."], ["q.h", ".q.", "..T"]],
+		"patch": [",", 1],
+		"occupants": [{"chance": 0.2, "party": [["bandit", 1, 2, 0]]}, {"chance": 0.15, "party": [["fox", 1, 2, 0]]}]},
+	"fallen_giant": {"biomes": [F], "lvl": [1, 25], "rarity": 1.5, "spacing": 18, "need": "dense",
+		"variants": [["jxxxx"], ["j", "x", "x", "x"]],
+		"decor": [["m", 1, 3, 3]],
+		"occupants": [{"chance": 0.15, "party": [["porcupine", 1, 1, 0]]}]},
+	# ======================= other biomes (until they get their own pass)
+	"shipwreck": {"biomes": [Defs.B_BEACH], "lvl": [1, 25], "rarity": 3.0, "spacing": 60,
+		"variants": [["...B.b...", "..WW.WW..", ".W.....W.", ".W..X..W.", "..W...W..", "...WBW..."]], "ruin": 0.25},
+	"smuggler_camp": {"biomes": [Defs.B_BEACH], "lvl": [1, 25], "rarity": 2.0, "spacing": 60,
+		"variants": [[".........", ".T.B.B.T.", "....C....", ".B..X..B.", "........."]],
+		"occupants": [{"chance": 0.3, "party": [["bandit", 1, 2, 0]]}]},
+	"temple_ruins": {"biomes": [Defs.B_JUNGLE], "lvl": [25, 50], "rarity": 3.0, "spacing": 80, "ruin": 0.25,
+		"variants": [["RRR.RRR", "RgggggR", "Rg.t.gR", ".g.X.g.", "Rg...gR", "RgggggR", "RRR.RRR"]]},
+	"jungle_camp": {"biomes": [Defs.B_JUNGLE], "lvl": [25, 50], "rarity": 2.0, "spacing": 80,
+		"variants": [[".F.F.F.", "F.T.T.F", "...C...", "F.B.X.F", ".F...F."]]},
+	"oasis": {"biomes": [Defs.B_DESERT], "lvl": [25, 50], "rarity": 3.0, "spacing": 90,
+		"variants": [["...p.p...", "..psssp..", ".pswwwsp.", ".swwwwws.", ".pswwwsp.", "..psssp..", "...p.p..."]]},
+	"tomb": {"biomes": [Defs.B_DESERT], "lvl": [25, 50], "rarity": 2.0, "spacing": 80, "ruin": 0.2,
+		"variants": [["YYYYYYY", "YnnnnnY", "YnYnYnY", "Ynnt.XY", "YnnnnnY", "YYY.YYY"]]},
+	"frozen_fort": {"biomes": [Defs.B_SNOW], "lvl": [25, 50], "rarity": 2.5, "spacing": 80, "ruin": 0.3,
+		"variants": [["SSS.SSS", "S.....S", "S.C.B.S", "...X...", "S.B...S", "SSS.SSS"]]},
+	"snow_hunter_camp": {"biomes": [Defs.B_SNOW], "lvl": [25, 50], "rarity": 2.0, "spacing": 80,
+		"variants": [[".......", ".T...T.", "...C...", ".B.X.b.", "......."]]},
+	"ruined_castle": {"biomes": [Defs.B_HILLS], "lvl": [50, 75], "rarity": 2.5, "spacing": 90, "ruin": 0.3,
+		"variants": [["RRRR.RRRRR", "RggggggggR", "RgRRggRRgR", "Rgg.tt.ggR", "....X.....", "Rgg....ggR", "RgRRggRRgR", "RggggggggR", "RRRRR.RRRR"]]},
+	"orc_camp": {"biomes": [Defs.B_HILLS], "lvl": [50, 75], "rarity": 2.0, "spacing": 90,
+		"variants": [["FF.FFF.FF", "F.T...T.F", "..b.C.b..", "F.T.X.T.F", "FF.FFF.FF"]]},
+	"fire_shrine": {"biomes": [Defs.B_VOLCANO], "lvl": [70, 100], "rarity": 2.0, "spacing": 90,
+		"variants": [["aRRa.aRRa", "Raaaaaaa.", "Rac.L.caR", "aaaLXLaaa", "Rac.L.caR", ".aaaaaaaR", "aRRa.aRRa"]]},
+	"troll_bridge": {"biomes": [], "lvl": [0, 999], "rarity": 0.0, "spacing": 80, "variants": [["."]],
+		"home": {"party": [["troll", 1, 1, 0]], "respawn": 420.0}},
+	"dragon_lair": {"biomes": [], "lvl": [0, 999], "rarity": 0.0, "spacing": 0,
+		"variants": [["..O..O..O..", ".O.aaaaa.O.", "..aabbbaa..", "O.ab.c.ba.O", "..ab.X.ba..", "O.ab.c.ba.O", "..aabbbaa..", ".O.aaaaa.O.", "..O..O..O.."]]},
+}
+
+
+static func build(type: String, rng: RandomNumberGenerator) -> Dictionary:
+	## Turns a design into {cells: {offset: [ground or -1, object or -1]}, core: offset or null}.
+	## object -1 = keep, 0 = clear, -2 = clear only if it blocks (margin around the footprint).
+	var d: Dictionary = DEFS[type]
+	var rows: Array = d.variants[rng.randi() % d.variants.size()]
+	var grid := []
+	for r in rows:
+		grid.append(Array(String(r).split("")))
+	# random transform: mirror and / or rotate
+	if rng.randf() < 0.5:
+		for row in grid:
+			row.reverse()
+	if rng.randf() < 0.5:
+		grid.reverse()
+	if rng.randf() < 0.5:
+		var t := []
+		for x in grid[0].size():
+			var col := []
+			for y in grid.size():
+				col.append(grid[y][x])
+			t.append(col)
+		grid = t
+	var h := grid.size()
+	var w: int = grid[0].size()
+	var cells := {}
+	var core: Variant = null
+	var ruin := float(d.get("ruin", 0.0))
+	var top_left := Vector2i(-w / 2, -h / 2)
+	# patch of trodden ground
+	if d.has("patch"):
+		var pr := int(d.patch[1])
+		var pg: int = GROUND[d.patch[0]]
+		for y in range(-pr - h / 2, pr + h / 2 + 1):
+			for x in range(-pr - w / 2, pr + w / 2 + 1):
+				var dist := Vector2(x, y).length() / (pr + maxi(w, h) * 0.45)
+				if dist < 0.55 + rng.randf() * 0.3:
+					cells[Vector2i(x, y)] = [pg, -2]
+	# clean margin
+	for y in range(-1, h + 1):
+		for x in range(-1, w + 1):
+			var o := top_left + Vector2i(x, y)
+			if not cells.has(o):
+				cells[o] = [-1, -2]
+	for y in h:
+		for x in w:
+			var ch: String = grid[y][x]
+			if ch == " ":
+				continue
+			var o := top_left + Vector2i(x, y)
+			var g: int = cells.get(o, [-1, -2])[0]
+			var obj := 0
+			if GROUND.has(ch):
+				g = GROUND[ch]
+			elif OBJ.has(ch):
+				obj = OBJ[ch]
+				if ch in BREAKABLE and rng.randf() < ruin:
+					obj = Defs.O_RUBBLE if rng.randf() < 0.4 else 0
+				if d.get("core", "") == ch and core == null:
+					core = o
+			cells[o] = [g, obj]
+	# props scattered around
+	for dec in d.get("decor", []):
+		for i in rng.randi_range(int(dec[1]), int(dec[2])):
+			for attempt in 8:
+				var a := rng.randf() * TAU
+				var r := rng.randf_range(maxf(w, h) * 0.5 + 0.5, float(dec[3]) + maxf(w, h) * 0.5)
+				var o := Vector2i(roundi(cos(a) * r), roundi(sin(a) * r))
+				if not cells.has(o) or cells[o][1] in [-1, -2]:
+					cells[o] = [cells.get(o, [-1, -1])[0], OBJ[dec[0]]]
+					break
+	return {"cells": cells, "core": core, "size": Vector2i(w, h)}

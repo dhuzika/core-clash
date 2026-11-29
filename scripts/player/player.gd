@@ -543,6 +543,32 @@ func attack_damage() -> float:
 	return d
 
 
+const EFFECT_ICONS := {"speed": "swiftness_potion", "strength": "strength_potion", "stoneskin": "stoneskin_potion",
+	"night_eye": "night_eye_potion", "learning": "brain_tonic"}
+const EFFECT_NAMES := {"speed": "Swiftness  +%d%% speed", "strength": "Strength  +%d%% damage", "stoneskin": "Stoneskin  +%d defense",
+	"night_eye": "Night Eye", "learning": "Learning  +%d%% weapon XP"}
+var _net_fx: Array = []   # raider's screen: the effects the host says we have
+
+
+func active_effects() -> Array:
+	## Potion effects (and other timed buffs) for the HUD: [icon item id, text, seconds left (-1 = counts hits)].
+	if net_proxy:
+		return _net_fx
+	var out := []
+	for k in potions:
+		var v := float(potions[k][0])
+		var fmt: String = EFFECT_NAMES.get(k, String(k).capitalize())
+		var txt := fmt % (v if k == "stoneskin" else roundi(v * 100.0)) if fmt.contains("%") else fmt
+		out.append([EFFECT_ICONS.get(k, "gem"), txt, float(potions[k][1])])
+	if _buff_regen_t > 0.0:
+		out.append(["troll_tonic", "Regeneration  +%d HP/s" % roundi(_buff_regen_rate), _buff_regen_t])
+	if _coat_poison_t > 0.0:
+		out.append(["poison_coating", "Poisoned weapon", _coat_poison_t])
+	if _coat_slime > 0:
+		out.append(["slime_coating", "Slippery armor: 25%% dodge (%d hits left)" % _coat_slime, -float(_coat_slime)])
+	return out
+
+
 func potion(key: String) -> float:
 	return float(potions[key][0]) if potions.has(key) else 0.0
 
@@ -1780,7 +1806,7 @@ func export_live() -> Dictionary:
 	return {"hp": hp, "max_hp": max_hp, "barrier": barrier, "dead": dead,
 		"respawn": _respawn_t, "cd": Array(cooldowns), "ult_cd": _ult_cd, "status": status.duplicate(),
 		"stances": stances.duplicate(), "selected": selected, "mounted": kit.mounted if kit else false,
-		"spd": speed * move_mult(), "busy": target != null or struct_target != NO_CELL or not _action.is_empty()}
+		"fx": active_effects(), "spd": speed * move_mult(), "busy": target != null or struct_target != NO_CELL or not _action.is_empty()}
 
 
 func apply_net_state(st: Dictionary) -> void:
@@ -1806,6 +1832,7 @@ func apply_net_state(st: Dictionary) -> void:
 	status = st.status
 	stances = st.stances
 	selected = int(st.selected)
+	_net_fx = st.get("fx", [])
 
 
 func _net(method: String, args: Array = []) -> bool:

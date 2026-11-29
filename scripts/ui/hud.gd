@@ -34,6 +34,8 @@ var _minimap: TextureRect
 var _minimap_tex := AtlasTexture.new()
 var _hp_bar: ProgressBar
 var _food_bar: ProgressBar
+var _fx_row: HFlowContainer   # active potion effects: icon + time left
+var _fx_sig := ""
 var _xp_bar: ProgressBar
 var _clock: Label
 var _zone: Label
@@ -162,6 +164,10 @@ func _build_side_panel() -> void:
 	vb.add_child(_hp_bar)
 	_food_bar = _bar(Color(0.85, 0.6, 0.2))
 	vb.add_child(_food_bar)
+	_fx_row = HFlowContainer.new()
+	_fx_row.add_theme_constant_override("h_separation", 4)
+	_fx_row.custom_minimum_size = Vector2(300, 0)
+	vb.add_child(_fx_row)
 
 	vb.add_child(_header("Equipment"))
 	var eq := HBoxContainer.new()
@@ -325,6 +331,38 @@ func _header(t: String) -> Label:
 	return l
 
 
+func _update_effects(p: Player) -> void:
+	## One small icon per active potion effect, with the time left under it (hover: what it does).
+	var fx := p.active_effects()
+	var sig := ""
+	for e in fx:
+		sig += "%s|%d;" % [e[1], ceili(absf(float(e[2])))]
+	if sig == _fx_sig:
+		return
+	_fx_sig = sig
+	for c in _fx_row.get_children():
+		c.queue_free()
+	for e in fx:
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 0)
+		box.tooltip_text = String(e[1])
+		box.mouse_filter = Control.MOUSE_FILTER_STOP
+		var ic := TextureRect.new()
+		ic.texture = Items.icon(String(e[0]))
+		ic.custom_minimum_size = Vector2(30, 30)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(ic)
+		var l := _label(11)
+		var t := float(e[2])
+		l.text = ("x%d" % int(-t)) if t < 0.0 else (("%dm" % ceili(t / 60.0)) if t >= 90.0 else ("%ds" % ceili(t)))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.modulate = Color(1, 0.6, 0.5) if t >= 0.0 and t < 10.0 else Color(0.9, 0.95, 1)
+		box.add_child(l)
+		_fx_row.add_child(box)
+
+
 func _bar(col: Color) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.custom_minimum_size = Vector2(300, 20)
@@ -364,6 +402,7 @@ func _process(delta: float) -> void:
 	_xp_bar.max_value = Player.xp_to_next(p.level)
 	_xp_bar.value = p.xp
 	_xp_bar.get_node("Text").text = "Level %d    %d / %d xp" % [p.level, p.xp, Player.xp_to_next(p.level)]
+	_update_effects(p)
 	_food_bar.max_value = Player.MAX_FOOD
 	_food_bar.value = p.food
 	_food_bar.get_node("Text").text = "Food  %d:%02d" % [int(p.food) / 60, int(p.food) % 60] if p.food > 0 else "Starving!"

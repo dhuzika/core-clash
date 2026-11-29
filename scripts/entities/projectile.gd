@@ -88,10 +88,10 @@ func _physics_process(delta: float) -> void:
 				queue_free()
 				return
 			cr.take_damage(damage, owner_creature if is_instance_valid(owner_creature) else null)   # the shooter may have died since
-			if owner_creature is Player and is_instance_valid(owner_creature):
+			if is_instance_valid(owner_creature) and owner_creature is Player:
 				owner_creature.on_dealt_damage(cr, damage, weapon_class)
 			if poison and not cr.dead:
-				cr.poison(3.0 + owner_creature.level * 0.4, 4.0)
+				cr.poison(3.0 + (owner_creature.level if is_instance_valid(owner_creature) else 1) * 0.4, 4.0)
 			for k in effect:
 				cr.add_status(k, float(effect[k]))
 			if boomerang or pierce:

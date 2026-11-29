@@ -2548,6 +2548,15 @@ func _misc_checks(w: World, p: Player) -> void:
 	_check("C drinks one of each potion", pots.all(func(id): return p.inventory.count_of(id) == 1) and p.potions.has("speed") and p.potions.has("strength"),
 		str(pots.map(func(id): return p.inventory.count_of(id))))
 	_check("C leaves food alone", p.inventory.count_of("roast_turkey") == 2)
+	await _wait(3)
+	var fx := p.active_effects()
+	_check("active potion effects are listed (swiftness, strength, regeneration)", fx.size() >= 3
+		and fx.any(func(e): return e[0] == "swiftness_potion" and float(e[2]) > 50.0) and fx.any(func(e): return e[0] == "troll_tonic"), str(fx))
+	_check("...and shown as icons on screen", Game.hud._fx_row.get_child_count() >= 3 and Game.hud._fx_row.is_visible_in_tree())
+	p.potions.clear()
+	p._buff_regen_t = 0.0
+	await _wait(3)
+	_check("effect icons go away when the effects end", Game.hud._fx_row.get_child_count() == 0 or Game.hud._fx_row.get_children().all(func(c): return c.is_queued_for_deletion()))
 	for id in pots + ["roast_turkey"]:
 		p.inventory.remove(id, p.inventory.count_of(id))
 	p.potions.clear()

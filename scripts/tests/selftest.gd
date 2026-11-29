@@ -908,6 +908,40 @@ func _knight_checks(w: World, p: Player) -> void:
 		p.take_damage(40.0, s1)
 	_check("blocking from the front cuts damage", p.hp > hp_b - 20.0, "%d -> %d" % [hp_b, p.hp])
 	p.stances.clear()
+	# Hold the Line: standing still, Block covers every direction (a real monster biting you from behind)
+	var htl_hit := func(with_htl: bool, moving_before: bool = false) -> float:
+		p.orders = {"bastion": 15 if with_htl else 0, "blood": 0, "constellation": 0}
+		p.stop()
+		p.target = null
+		p.hp = p.max_hp
+		p.level = 30
+		p._apply_level_stats()
+		p.hp = p.max_hp
+		await _wait(40)   # stand still
+		var wolf := Spawner.spawn("dire_wolf", p.global_position + Vector2(-30, 0), 30)   # behind (we face right)
+		wolf.home = wolf.global_position
+		wolf.hostile = true
+		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+		p.cast(1, p.global_position + Vector2(80, 0))   # Block, facing away from the wolf
+		p.stances["block"] = 99.0
+		var hp0 := p.hp
+		if moving_before:   # you were just walking: still works
+			p._still_t = 0.0
+		await _wait(150)
+		var lost := hp0 - p.hp
+		wolf.queue_free()
+		p.stances.clear()
+		await _wait(2)
+		return lost
+	var lost_plain: float = await htl_hit.call(false)
+	var lost_htl: float = await htl_hit.call(true)
+	_check("Hold the Line: Block stops hits from behind too", lost_plain > 10.0 and lost_htl < lost_plain * 0.5, "behind, no HtL lost %d, with HtL lost %d" % [lost_plain, lost_htl])
+	var lost_moving: float = await htl_hit.call(true, true)
+	_check("...even right after moving (no standing still needed)", lost_moving < lost_plain * 0.5, "lost %d" % lost_moving)
+	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+	p.level = 1
+	p._apply_level_stats()
+	p.hp = p.max_hp
 	await _clear_enemies()
 	# learning weapon skills uses weapon points and tiers
 	_check("can't learn Lunge at sword level 1", p.can_learn_skill("lunge") != "")
@@ -2527,6 +2561,12 @@ func _pvp_checks(w: World, p: Player) -> void:
 	_check("pvp: every weapon's basic attack hurts the other player", basic_fail.is_empty(), str(basic_fail))
 	var skill_fail := []
 	var tried := 0
+	# the target can't dodge here (one weak hit like Bind would otherwise be dodged now and then)
+	var gear_saved := {}
+	for sl in [Player.SLOT_ARMOR, Player.SLOT_BOOTS, Player.SLOT_RING1, Player.SLOT_RING2, Player.SLOT_AMULET]:
+		gear_saved[sl] = p.inventory.slots[sl]
+		p.inventory.slots[sl] = null
+	p._coat_slime = 0
 	for id in Skills.DEFS:
 		var d: Dictionary = Skills.DEFS[id]
 		if d.kind in ["passive", "stance", "vault", "barrier", "teleport"]:   # these don't hurt anyone
@@ -2551,6 +2591,8 @@ func _pvp_checks(w: World, p: Player) -> void:
 			skill_fail.append(id + ("" if casted else " (didn't cast: %s)" % [r.status]))
 		p.global_position = r.global_position - Vector2(36, 0)
 	_check("pvp: every damaging skill (%d) hurts the other player" % tried, skill_fail.is_empty(), str(skill_fail))
+	for sl in gear_saved:
+		p.inventory.slots[sl] = gear_saved[sl]
 	p.level = 1
 	p._apply_level_stats()
 	r.queue_free()

@@ -20,7 +20,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "resolve", "name": "Resolve", "desc": "Damage you take or block builds Resolve (up to 100). Each point: +0.3% damage, +0.08 defense. Fades out of combat."},
 			10: {"id": "shield_mastery", "name": "Shield Mastery", "desc": "Block lasts 1s longer and reflects 20% of blocked melee damage."},
-			15: {"id": "hold_the_line", "name": "Hold the Line", "desc": "Standing still for 0.5s: immune to stuns and roots, Block covers every direction, Resolve builds twice as fast."},
+			15: {"id": "hold_the_line", "name": "Hold the Line", "desc": "Block and Shield Wall cover EVERY direction. Standing still for 0.5s: immune to stuns and roots, Resolve builds twice as fast."},
 			20: {"id": "iron_skin", "name": "Iron Skin", "desc": "Heavy armor no longer slows you, and +10% defense."},
 			25: {"id": "rampart", "name": "Rampart", "ult": true, "cd": 12.0, "desc": "ULTIMATE: raise a 7-tile stone wall in front of you for 20s."},
 			30: {"id": "unbreakable", "name": "Unbreakable", "desc": "Stuns and roots last half as long. Above 50% health, no single hit can take you below 1 HP (every 30s)."},

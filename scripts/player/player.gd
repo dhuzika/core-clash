@@ -2670,7 +2670,7 @@ func take_damage(amount: float, attacker: Creature = null, melee: bool = false) 
 				if pi >= 0:
 					cooldowns[pi] *= 0.25
 			return
-		var all_round := has_milestone("hold_the_line") and _still_t >= 0.5
+		var all_round := has_milestone("hold_the_line")   # Block / Shield Wall cover every direction (no standing still needed)
 		if stances.has("shield_wall") and (all_round or _in_front(attacker, 70.0)):
 			Game.float_text(global_position + Vector2(0, -30), "blocked", Color(0.6, 0.8, 1))
 			gain_weapon_xp("shield", amount)

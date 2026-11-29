@@ -106,6 +106,12 @@ func _after_physics(delta: float) -> void:
 		hp = minf(max_hp, hp + max_hp * 0.02 * delta)
 	if _def.get("idle", false):
 		return
+	if (permanent or _def.get("undead", false)) and global_position.distance_to(p.global_position) > 600.0:
+		# left behind (e.g. you went into a dungeon or a cave, which can't be walked to): catch up
+		global_position = p.global_position + Vector2.from_angle(randf() * TAU) * 40.0
+		stop()
+		_foe = null
+		Effect.burst(global_position, Color(0.85, 0.9, 1.0), 16.0)
 	if _def.get("fly", false):
 		_fairy_tick(p, delta)
 		return
@@ -114,10 +120,6 @@ func _after_physics(delta: float) -> void:
 	if _def.get("undead", false):
 		if p.has_milestone("undying_horde") and hp < max_hp:
 			hp = minf(max_hp, hp + max_hp * 0.02 * delta)
-		if global_position.distance_to(p.global_position) > 600.0:   # left behind: catch up
-			global_position = p.global_position + Vector2.from_angle(randf() * TAU) * 40.0
-			stop()
-			Effect.burst(global_position, Color(0.4, 1.0, 0.5), 16.0)
 	if _def.get("heal", false) and p._since_combat > 4.0:
 		p.heal_quiet(p.max_hp * 0.015 * delta)
 	if _think <= 0.0:

@@ -73,6 +73,7 @@ var resolve := 0.0
 var barrier := 0.0                      # absorbs damage first (Aegis, Sanguine Armor)
 var companions: Dictionary = {}         # "hunter"/"bear"/"serpent" -> Ally
 var _comp_respawn: Dictionary = {}      # kind -> seconds until it returns
+var _comp_sync_t := 2.0                 # every 2s: re-summon companions that vanished without dying
 var _ult_cd := 0.0
 var look_order := ""                    # which order you look like ("" = plain)
 var _aura: Node2D
@@ -996,6 +997,10 @@ func _order_tick(delta: float) -> void:
 		if _comp_respawn[kind] <= 0.0:
 			_comp_respawn.erase(kind)
 			_summon(kind)
+	_comp_sync_t -= delta
+	if _comp_sync_t <= 0.0:   # a companion freed some other way (no death, so no respawn timer) comes back
+		_comp_sync_t = 2.0
+		_sync_companions()
 
 
 func _update_respawn_point() -> void:

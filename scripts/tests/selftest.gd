@@ -1058,6 +1058,26 @@ func _knight_checks(w: World, p: Player) -> void:
 	var near := Spawner.spawn("wolf", bear.global_position + Vector2(60, 0), 5)
 	await _wait(2)
 	_check("the star bear draws enemies onto itself", near._pick_target(p) == bear)
+	# companions follow you into a dungeon (it can't be walked to) and come back if they vanish without dying
+	await _clear_enemies()
+	var back_to := p.global_position
+	var dg0: Dictionary = w.layout.dungeons[0]
+	Game.dungeons.enter(dg0, true)
+	await _wait(30)
+	var far := 0
+	for c in p.companions.values():
+		if not is_instance_valid(c) or c.global_position.distance_to(p.global_position) > 200.0:
+			far += 1
+	_check("companions follow you into a dungeon", far == 0 and p._companion_count() == 3, "%d left behind" % far)
+	Game.dungeons.leave(dg0)
+	await _wait(5)
+	p.teleport(back_to)
+	await _wait(5)
+	var gone: Ally = p.companions.get("bear")
+	gone.queue_free()   # removed without dying: no death, no respawn timer
+	await _wait(160)
+	_check("a companion that vanished without dying comes back", is_instance_valid(p.companions.get("bear")) and not p.companions.get("bear").dead)
+	bear = p.companions.get("bear")
 	# each order changes your look
 	var looks := {}
 	for o in ["bastion", "blood", "constellation"]:

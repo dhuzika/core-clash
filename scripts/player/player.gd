@@ -41,8 +41,6 @@ var player_class := "knight"
 var inventory := Inventory.new(38, BAG)
 var selected := -1
 var food := 360.0
-var mana := 100.0          # shown as Stamina for the knight
-var max_mana := 100.0
 var target: Creature = null
 var xp := 0
 
@@ -486,10 +484,8 @@ func power() -> float:
 
 func _apply_level_stats() -> void:
 	var first := max_hp <= 0.0
-	max_hp = (100.0 + 14.0 * (level - 1) + order_minor("max_hp_flat") + gear_stat("max_hp")) * (1.0 + order_minor("hp_pct"))
+	max_hp = (100.0 + 14.0 * (level - 1) + order_minor("max_hp_flat") + gear_stat("max_hp") + (kit.max_hp_bonus() if kit != null else 0.0)) * (1.0 + order_minor("hp_pct"))
 	hp = max_hp if first else minf(hp, max_hp)
-	max_mana = 100.0 + 5.0 * (level - 1) + order_minor("stamina") + gear_stat("stamina") + (kit.stamina_bonus() if kit != null else 0.0)
-	mana = minf(mana, max_mana)
 
 
 func gain_xp(n: int) -> void:
@@ -502,7 +498,6 @@ func gain_xp(n: int) -> void:
 		level += 1
 		_apply_level_stats()
 		hp = max_hp
-		mana = max_mana
 		Effect.ring(global_position, Color(1, 0.9, 0.4), 40.0, 0.6)
 		Game.float_text(global_position + Vector2(0, -52), "LEVEL %d!" % level, Color(1, 0.9, 0.3))
 		Game.message("You reached level %d! (+1 %s point — press Tab)" % [level, class_title().to_lower()], Color(1, 0.9, 0.4))
@@ -789,9 +784,7 @@ func _process(delta: float) -> void:
 			_respawn()
 		return
 	_survival(delta)
-	var regen_k := kit.regen_mult() if kit != null else 1.0
 	var cd_k := kit.cd_tick_mult() if kit != null else 1.0
-	mana = minf(max_mana, mana + 8.0 * (1.0 + order_minor("stam_regen")) * regen_k * delta)
 	for i in cooldowns.size():
 		cooldowns[i] = maxf(0.0, cooldowns[i] - delta * cd_k)
 	_apply_cheats()
@@ -1326,9 +1319,6 @@ func cast(i: int, aim: Variant = null) -> bool:
 	if d.has("ammo") and ammo_count(String(d.ammo)) <= 0:
 		Game.message("No %s left - craft more at a workbench." % Items.name_of(String(d.ammo)), Color(1, 0.7, 0.5))
 		return false
-	if not _pay(float(d.cost)):
-		_blood_paid = false
-		return false
 	_action = {}
 	var cast_from := global_position
 	if not Skills.execute(self, id, m):
@@ -1367,8 +1357,6 @@ func _apply_cheats() -> void:
 	if ch.get("god", false):
 		hp = max_hp
 		food = maxf(food, MAX_FOOD * 0.5)
-	if ch.get("stamina", false):
-		mana = max_mana
 	if ch.get("no_cd", false):
 		for i in cooldowns.size():
 			cooldowns[i] = 0.0
@@ -1386,18 +1374,6 @@ func move_to(p: Vector2) -> bool:
 		_stuck_t = 0.0
 		return true
 	return super(p)
-
-
-func _pay(cost: float) -> bool:
-	if Game.cheats.get("stamina", false) and not remote:
-		return true
-	if kit != null:
-		cost *= kit.cost_mult()
-	if mana >= cost:
-		mana -= cost
-		return true
-	Game.message("Not enough stamina.", Color(0.6, 0.7, 1))
-	return false
 
 
 func blood_price_cost() -> float:
@@ -1448,8 +1424,6 @@ func cast_ultimate(m: Vector2) -> bool:
 		return false
 	if _ult_cd > 0.0:
 		Game.message("%s is on cooldown." % u.name, Color(0.8, 0.8, 1))
-		return false
-	if not _pay(float(u.cost)):
 		return false
 	var col: Color = Orders.ORDERS[u.order].color
 	if element != "" and u.has("element_ult"):
@@ -1788,7 +1762,7 @@ func import_state(st: Dictionary) -> void:
 
 func export_live() -> Dictionary:
 	## The fast-changing bits, 15 times a second (host -> raider's screen).
-	return {"hp": hp, "max_hp": max_hp, "mana": mana, "max_mana": max_mana, "barrier": barrier, "dead": dead,
+	return {"hp": hp, "max_hp": max_hp, "barrier": barrier, "dead": dead,
 		"respawn": _respawn_t, "cd": Array(cooldowns), "ult_cd": _ult_cd, "status": status.duplicate(),
 		"stances": stances.duplicate(), "selected": selected, "mounted": kit.mounted if kit else false,
 		"spd": speed * move_mult(), "busy": target != null or struct_target != NO_CELL or not _action.is_empty()}
@@ -1802,8 +1776,6 @@ func apply_net_state(st: Dictionary) -> void:
 		return
 	hp = float(st.hp)
 	max_hp = float(st.max_hp)
-	mana = float(st.mana)
-	max_mana = float(st.max_mana)
 	barrier = float(st.barrier)
 	if bool(st.dead) != dead:
 		dead = bool(st.dead)
@@ -2118,7 +2090,7 @@ func select_item(i: int) -> void:
 	var s = inventory.slots[i]
 	if s != null:
 		var d := Items.get_def(s["id"])
-		if d.has("food") or d.has("heal") or d.has("buff") or d.has("use") or d.has("mana"):
+		if d.has("food") or d.has("heal") or d.has("buff") or d.has("use"):
 			use_slot(i)
 			return
 		if d.has("place") or d.has("floor") or d.has("throw") or d.has("gear"):
@@ -2180,10 +2152,6 @@ func use_slot(i: int) -> void:
 			regen_buff(float(d.buff.regen), float(d.buff.time))
 	elif d.has("buff"):
 		regen_buff(float(d.buff.regen), float(d.buff.time))
-		inventory.take_from_slot(i)
-	elif d.has("mana"):
-		mana = minf(max_mana, mana + float(d.mana))
-		Game.float_text(global_position + Vector2(0, -36), "+%d stamina" % int(d.mana), Color(0.5, 0.7, 1))
 		inventory.take_from_slot(i)
 	elif d.has("merc"):
 		if Game.in_match() and Game.match_mgr.role == "defender" and not remote:
@@ -2696,7 +2664,6 @@ func teleport(p: Vector2, keep_enemies: bool = false) -> void:
 func _respawn() -> void:
 	dead = false
 	hp = max_hp
-	mana = max_mana
 	food = maxf(food, 120.0)
 	visible = true
 	collision_layer = 2

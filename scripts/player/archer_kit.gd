@@ -210,6 +210,10 @@ func basic_mult(t: Creature) -> float:
 	return m
 
 
+func cd_tick_mult() -> float:
+	return 1.5 if mounted and p.has_milestone("endless_ride") else 1.0
+
+
 func crit_bonus() -> float:
 	var c := 0.0
 	if p.weapon_class() == "shortbow" and p.skills_owned.has("sb_crit"):
@@ -403,8 +407,6 @@ func _process(delta: float) -> void:
 			_momentum = maxf(0.0, _momentum - delta * 3.0)
 		if p.has_milestone("warhorse"):
 			horse_hp = minf(horse_max(), horse_hp + horse_max() * 0.01 * delta)
-		if p.has_milestone("endless_ride"):
-			p.mana = minf(p.max_mana, p.mana + 8.0 * delta)
 		if p.has_milestone("hooves") and _hooves_cd <= 0.0:
 			for e in Skills.in_circle(p.global_position, 40.0, p.team):
 				if (e.global_position - p.global_position).dot(p.facing) < 0.0:

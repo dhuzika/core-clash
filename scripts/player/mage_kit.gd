@@ -117,17 +117,8 @@ func reach_bonus() -> float:
 	return 40.0 if (cls == "staff" and _owns("st_reach")) or (cls == "runes" and _owns("rn_range")) else 0.0
 
 
-func stamina_bonus() -> float:
+func max_hp_bonus() -> float:
 	return 20.0 if p.has_tome() and _owns("tm_wisdom") else 0.0
-
-
-func regen_mult() -> float:
-	var m := 1.0
-	if p.has_tome() and _owns("tm_regen"):
-		m *= 1.25
-	if p.has_milestone("mana_font"):
-		m *= 1.3
-	return m
 
 
 func defense_bonus() -> float:
@@ -135,7 +126,14 @@ func defense_bonus() -> float:
 
 
 func cd_tick_mult() -> float:
-	return 1.15 if p.has_milestone("borrowed_time") else 1.0
+	var m := 1.15 if p.has_milestone("borrowed_time") else 1.0
+	if p.has_tome() and _owns("tm_regen"):
+		m *= 1.1
+	if p.has_milestone("mana_font"):
+		m *= 1.1
+	if p.stances.has("arcane_surge"):
+		m *= 2.0
+	return m
 
 
 func cd_mult() -> float:
@@ -146,13 +144,9 @@ func cd_mult() -> float:
 		m *= 0.85
 	if p.has_milestone("quickening"):
 		m *= 0.9
+	if p.has_milestone("arcane_flow"):
+		m *= 0.9
 	return m
-
-
-func cost_mult() -> float:
-	if p.stances.has("arcane_surge"):
-		return 0.0
-	return 0.8 if p.has_milestone("arcane_flow") else 1.0
 
 
 func dot_mult() -> float:
@@ -260,9 +254,9 @@ func on_basic_hit(t: Creature, _crit: bool) -> void:
 	if p.has_milestone("slow_touch"):
 		t.add_status("slow", 1.0)
 	if cls == "wand" and _owns("wd_mana"):
-		p.mana = minf(p.max_mana, p.mana + 2.0)
+		_shave_cooldowns(0.2)
 	if cls == "scepter" and _owns("sc_charge"):
-		p.mana = minf(p.max_mana, p.mana + 3.0)
+		_shave_cooldowns(0.3)
 	if cls == "scepter" and _owns("sc_surge"):
 		_scepter_hits += 1
 		if _scepter_hits % 4 == 0:
@@ -313,7 +307,7 @@ func filter_damage(amount: float, _attacker: Creature, melee: bool) -> float:
 	if p.has_milestone("time_slip") and amount > p.max_hp * 0.15 and randf() < 0.2:
 		Game.float_text(p.global_position + Vector2(0, -44), "Time Slip!", Orders.ORDERS.chronomancer.color)
 		return 0.0
-	if p.has_milestone("elemental_ward") and p.mana >= p.max_mana * 0.7:
+	if p.has_milestone("elemental_ward") and p.hp >= p.max_hp * 0.7:
 		amount *= 0.85
 	if p.has_milestone("unholy_bond"):
 		var best: Ally = null
@@ -777,3 +771,8 @@ class TimeStopFx extends Node2D:
 	func _draw() -> void:
 		draw_circle(Vector2.ZERO, 900.0, Color(0.55, 0.6, 0.85, 0.16))
 		draw_arc(Vector2.ZERO, 40.0 + (4.0 - _life) * 10.0, 0, TAU, 32, Color(1, 0.9, 0.5, 0.8), 2.0)
+
+
+func _shave_cooldowns(t: float) -> void:
+	for i in p.cooldowns.size():
+		p.cooldowns[i] = maxf(0.0, p.cooldowns[i] - t)

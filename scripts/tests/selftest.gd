@@ -560,11 +560,9 @@ func _monster_checks(w: World, p: Player) -> void:
 	p.take_damage(500.0, null)
 	_check("creative: god mode takes no damage", p.hp == hp_g and not p.dead)
 	Game.cheats["no_cd"] = true
-	Game.cheats["stamina"] = true
 	p.cooldowns = [9.0, 9.0, 9.0, 9.0]
-	p.mana = 0.0
 	await _wait(2)
-	_check("creative: no cooldowns + infinite stamina", p.cooldowns[0] == 0.0 and p.mana == p.max_mana)
+	_check("creative: no cooldowns", p.cooldowns[0] == 0.0)
 	Game.cheats["free_craft"] = true
 	var n_wb := p.inventory.count_of("unicorn_lance")
 	var lance_r: Dictionary = {}
@@ -641,7 +639,6 @@ func _monster_checks(w: World, p: Player) -> void:
 		dummy.def.traits = {}
 		var hp_d0 := dummy.hp
 		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
-		p.mana = p.max_mana
 		p.loadout[0] = "cleave"
 		p._riposte = false
 		p.cast(0, dummy.global_position)
@@ -878,7 +875,6 @@ func _knight_checks(w: World, p: Player) -> void:
 	var start_pos := p.global_position
 	_clear_area(p.cell(), 12)
 	await _wait(2)
-	p.mana = p.max_mana
 	_check("knight starts with one skill per weapon class", Skills.CLASSES.all(func(c): return p.skills_owned.has(Skills.STARTERS[c])))
 	_check("default loadout: Q W E weapon skills, R saved for the ultimate", p.loadout.size() == 4 and p.loadout[3] == "")
 	# sword skill works with a sword
@@ -889,12 +885,11 @@ func _knight_checks(w: World, p: Player) -> void:
 	var h0 := s1.hp
 	_check("Cleave works holding a sword", p.cast(0, s1.global_position) and s1.hp < h0)
 	_check("cooldown blocks a second cast", not p.cast(0, s1.global_position))
-	_check("skills cost stamina", p.mana < p.max_mana)
+	_check("there is no stamina any more", not "mana" in p and not "max_mana" in p)
 	# spear skill doesn't work with a sword
 	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
 	_check("Thrust refuses without a spear", not p.cast(2, s1.global_position))
 	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "tusk_spear", "count": 1}
-	p.mana = p.max_mana
 	var h1 := s1.hp
 	_check("Thrust works holding a spear", p.cast(2, s1.global_position + Vector2(10, 0)) and (not is_instance_valid(s1) or s1.hp < h1))
 	_check("weapon XP is earned", int(p.weapon_xp["spear"]) > 0 or int(p.weapon_level["spear"]) > 1)
@@ -905,7 +900,6 @@ func _knight_checks(w: World, p: Player) -> void:
 	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "wooden_sword", "count": 1}
 	p.use_slot(_slot_of("wooden_shield"))
 	_check("shield goes in the off-hand", p.has_shield())
-	p.mana = p.max_mana
 	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
 	_check("Block works with a shield", p.cast(1, p.global_position + Vector2(50, 0)) and p.stances.has("block"))
 	p.facing = Vector2.RIGHT
@@ -922,7 +916,6 @@ func _knight_checks(w: World, p: Player) -> void:
 	_check("learn Lunge + Parry with sword points", p.learn_skill("lunge") and p.learn_skill("parry"))
 	p.set_loadout(2, "lunge")
 	_check("put Lunge on E", p.loadout[2] == "lunge")
-	p.mana = p.max_mana
 	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
 	var before := p.global_position
 	p.cast(2, p.global_position + Vector2(0, 200))
@@ -930,7 +923,6 @@ func _knight_checks(w: World, p: Player) -> void:
 	_check("Lunge dashes you forward", p.global_position.distance_to(before) > 80.0)
 	# parry cancels a melee hit and stuns
 	p.set_loadout(2, "parry")
-	p.mana = p.max_mana
 	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
 	var wolf := Spawner.spawn("wolf", p.global_position + Vector2(30, 0), 5)
 	await _wait(2)
@@ -941,7 +933,6 @@ func _knight_checks(w: World, p: Player) -> void:
 	_check("Parry cancels the hit and stuns the attacker", p.hp == hp_p and wolf.has_status("stun"))
 	p.skills_owned["sword_riposte"] = true
 	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
-	p.mana = p.max_mana
 	wolf.status.clear()
 	wolf.state = "windup"
 	p.cast(2, wolf.global_position)
@@ -979,7 +970,6 @@ func _knight_checks(w: World, p: Player) -> void:
 	p.resolve = 0.0
 	p.take_damage(30.0, wolf2)
 	_check("Resolve builds from damage taken", p.resolve > 5.0, str(p.resolve))
-	p.mana = p.max_mana
 	p._ult_cd = 0.0
 	p.resolve = 80.0
 	var wh := wolf2.hp
@@ -988,7 +978,6 @@ func _knight_checks(w: World, p: Player) -> void:
 	# rampart raises temporary walls
 	p.orders = {"bastion": 25, "blood": 0, "constellation": 0}
 	p._ult_cd = 0.0
-	p.mana = p.max_mana
 	_clear_area(p.cell(), 6)
 	p.facing = Vector2.RIGHT
 	p.cast(3, p.global_position + Vector2(100, 0))
@@ -1002,19 +991,16 @@ func _knight_checks(w: World, p: Player) -> void:
 	p.orders = {"bastion": 0, "blood": 30, "constellation": 0}
 	p._apply_level_stats()
 	p.hp = p.max_hp
-	p.mana = p.max_mana
 	p.cooldowns = [9.0, 0.0, 0.0, 0.0]
 	var hp_before := p.hp
 	_check("Blood Price: skip a cooldown by paying health", p.cast(0, p.global_position + Vector2(40, 0)) and p.hp < hp_before)
 	var c1 := hp_before - p.hp
 	p.cooldowns = [9.0, 0.0, 0.0, 0.0]
-	p.mana = p.max_mana
 	var hp2 := p.hp
 	p.cast(0, p.global_position + Vector2(40, 0))
 	_check("each Blood Price in a row costs more", hp2 - p.hp > c1 + 1.0, "%d then %d" % [c1, hp2 - p.hp])
 	p.hp = p.max_hp * 0.45
 	p.cooldowns = [9.0, 0.0, 0.0, 0.0]
-	p.mana = p.max_mana
 	_check("Blood Price refuses below 40% health", not p.cast(0, p.global_position + Vector2(40, 0)))
 	p.hp = p.max_hp
 	p._ult_cd = 0.0
@@ -1059,7 +1045,6 @@ func _knight_checks(w: World, p: Player) -> void:
 			p.orders[o] = tier
 			p._apply_level_stats()
 			p.hp = p.max_hp
-			p.mana = p.max_mana
 			p._ult_cd = 0.0
 			var dummy := Spawner.spawn("boar", p.global_position + Vector2(50, 0), 5)
 			await _wait(2)
@@ -1124,7 +1109,6 @@ func _knight_checks(w: World, p: Player) -> void:
 		p.set_loadout(0, id)
 		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
 		p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
-		p.mana = p.max_mana
 		p.stances.clear()
 		var dummy := Spawner.spawn("boar", p.global_position + Vector2(36, 0), 5)
 		await _wait(2)
@@ -1825,7 +1809,6 @@ func _archer_checks(w: World, p: Player) -> void:
 	p.target = null
 	# skills: shot + rain + quiver ammo
 	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
-	p.mana = p.max_mana
 	h0 = e.hp
 	p.cast(0, e.global_position)   # quickdraw
 	await _wait(40)
@@ -1842,7 +1825,6 @@ func _archer_checks(w: World, p: Player) -> void:
 	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "longbow", "count": 1}
 	p.set_loadout(0, "arrow_rain")
 	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
-	p.mana = p.max_mana
 	h0 = e.hp
 	p.cast(0, e.global_position)
 	await _wait(110)
@@ -1903,7 +1885,6 @@ func _archer_checks(w: World, p: Player) -> void:
 		p.orders[ults[u][0]] = ults[u][1]
 		p._sync_companions()
 		p._ult_cd = 0.0
-		p.mana = p.max_mana
 		p.hp = p.max_hp
 		_check("archer ultimate on R: %s" % u, p.current_ultimate().get("id", "") == u)
 		if not is_instance_valid(e) or e.dead:
@@ -2064,7 +2045,6 @@ func _mage_checks(w: World, p: Player) -> void:
 	p.level = 80
 	p._apply_level_stats()
 	p.hp = p.max_hp
-	p.mana = p.max_mana
 	# basic attack: a magic bolt from range
 	var e := await _troll_dummy(w, p.global_position + Vector2(150, 0))
 	var h0 := e.hp
@@ -2095,7 +2075,6 @@ func _mage_checks(w: World, p: Player) -> void:
 		p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "worn_tome", "count": 1} if d.class != "staff" else null
 		p.set_loadout(0, id)
 		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
-		p.mana = p.max_mana
 		p.hp = p.max_hp
 		p.barrier = 0.0
 		p.stances.clear()
@@ -2199,7 +2178,6 @@ func _mage_checks(w: World, p: Player) -> void:
 			p.orders.elemental = tier
 			var u: Dictionary = p.current_ultimate()
 			p._ult_cd = 0.0
-			p.mana = p.max_mana
 			p.hp = p.max_hp
 			e = await _mage_dummy(w, p, e, 40.0 if u.get("id", "") == "phoenix_form" else 110.0)
 			await _wait(1)
@@ -2217,7 +2195,6 @@ func _mage_checks(w: World, p: Player) -> void:
 	p.element = "fire"
 	p.orders.elemental = 75
 	p._ult_cd = 0.0
-	p.mana = p.max_mana
 	p.cast(3, p.global_position + Vector2(50, 0))
 	p.hp = 10.0
 	p.take_damage(9999.0, null)
@@ -2235,7 +2212,6 @@ func _mage_checks(w: World, p: Player) -> void:
 	p.global_position += Vector2(200, 0)
 	p.hp = p.max_hp * 0.4
 	p._ult_cd = 0.0
-	p.mana = p.max_mana
 	await _wait(2)
 	p.cast(3, p.global_position)
 	await _wait(2)
@@ -2243,7 +2219,6 @@ func _mage_checks(w: World, p: Player) -> void:
 	p.orders.chronomancer = 50
 	e = await _mage_dummy(w, p, e, 80.0)
 	p._ult_cd = 0.0
-	p.mana = p.max_mana
 	p.cast(3, p.global_position)
 	await _wait(10)
 	_check("Time Bubble: enemies inside are almost frozen", is_instance_valid(e) and e.has_status("timeslow"))
@@ -2265,7 +2240,6 @@ func _mage_checks(w: World, p: Player) -> void:
 	e = await _mage_dummy(w, p, e, 100.0)
 	e.def.attacks = Monsters.get_def("troll").attacks
 	p._ult_cd = 0.0
-	p.mana = p.max_mana
 	p.cast(3, p.global_position)
 	await _wait(2)
 	var ep := e.global_position
@@ -2410,13 +2384,11 @@ func _pvp_checks(w: World, p: Player) -> void:
 	# skills
 	ph = p.hp
 	r.cooldowns = [0.0, 0.0, 0.0, 0.0]
-	r.mana = r.max_mana
 	r.cast(0, p.global_position)
 	await _wait(10)
 	_check("pvp: raider's skill hurts the defender", p.hp < ph, "%d -> %d" % [ph, p.hp])
 	rh = r.hp
 	p.cooldowns = [0.0, 0.0, 0.0, 0.0]
-	p.mana = p.max_mana
 	p.cast(0, r.global_position)
 	await _wait(10)
 	_check("pvp: defender's skill hurts the raider", r.hp < rh, "%d -> %d" % [rh, r.hp])
@@ -2455,7 +2427,6 @@ func _pvp_checks(w: World, p: Player) -> void:
 		r.skills_owned[id] = true
 		r.loadout[0] = id
 		r.cooldowns = [0.0, 0.0, 0.0, 0.0]
-		r.mana = r.max_mana
 		r.global_position = p.global_position + Vector2(36, 0)
 		r.face_toward(p.global_position)
 		p.hp = p.max_hp

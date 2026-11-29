@@ -224,11 +224,11 @@ func _weapon_tab(cls: String) -> void:
 			var b := Button.new()
 			b.custom_minimum_size = Vector2(500, 36)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			var kind := "passive" if d.kind == "passive" else "active  ·  %.1fs  ·  %d stamina" % [float(rd.cd), int(rd.cost)]
+			var kind := "passive" if d.kind == "passive" else "active  ·  %.1fs" % float(rd.cd)
 			var stars := ("  " + "★".repeat(rk) + "☆".repeat(Skills.MAX_RANK - rk)) if d.kind != "passive" and p.class_complete(cls) else ""
 			b.text = "%s%s%s   (%s)" % ["✔ " if owned else "", d.name, stars, kind]
 			b.disabled = owned or p.can_learn_skill(id) != ""
-			b.tooltip_text = "%s%s\n%s%s" % [d.name, "  (passive)" if d.kind == "passive" else "  ·  %.1fs cooldown  ·  %d stamina" % [float(rd.cd), int(rd.cost)],
+			b.tooltip_text = "%s%s\n%s%s" % [d.name, "  (passive)" if d.kind == "passive" else "  ·  %.1fs cooldown" % float(rd.cd),
 				d.desc, ("\nRank %d/%d" % [rk, Skills.MAX_RANK]) if rk > 0 else ""]
 			b.mouse_entered.connect(func(): show_info("%s — %s%s" % [d.name, d.desc, "" if owned else "   [" + (p.can_learn_skill(id) if p.can_learn_skill(id) != "" else "click to learn") + "]"]))
 			b.pressed.connect(func():

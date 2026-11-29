@@ -10,7 +10,7 @@ const DAY_LENGTH := 720.0  # seconds for a full day + night cycle
 var world_seed: int = 0
 var skip_class_select := false
 var creative := false        # creative mode: F1 panel, T teleport, cheats
-var cheats: Dictionary = {}  # god, stamina, no_cd, fly, fast, free_craft, no_spawns, time_speed
+var cheats: Dictionary = {}  # god, no_cd, fly, fast, free_craft, no_spawns, time_speed
 var time: float = 0.0
 
 # Shortcuts to the main pieces, set by main.gd.

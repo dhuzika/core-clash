@@ -66,7 +66,7 @@ func describe(id: String) -> String:
 	if d.has("amulet"):
 		lines.append("Amulet (right click to wear)")
 	for st in [["max_hp", "%+d max health", 1.0], ["dmg_pct", "%+d%% damage", 100.0], ["atk_speed", "%+d%% attack speed", 100.0],
-			["lifesteal", "%d%% lifesteal", 100.0], ["cdr", "%d%% shorter cooldowns", 100.0], ["stamina", "%+d stamina", 1.0],
+			["lifesteal", "%d%% lifesteal", 100.0], ["cdr", "%d%% shorter cooldowns", 100.0],
 			["thorns", "attackers take %d%% back", 100.0], ["crit", "%d%% critical hits", 100.0], ["poison_chance", "%d%% chance to poison", 100.0],
 			["bleed_chance", "%d%% chance to bleed", 100.0], ["stun_chance", "%d%% chance to stun", 100.0], ["slow_chance", "%d%% chance to slow", 100.0], ["undead_bane", "%+d%% vs undead", 100.0],
 			["execute", "%+d%% vs enemies under 30%% health", 100.0]]:

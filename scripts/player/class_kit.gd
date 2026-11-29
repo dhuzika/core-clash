@@ -28,12 +28,10 @@ func class_mult(_cls: String, _skill: bool) -> float: return 1.0   # one skill /
 func target_mult(_e: Creature) -> float: return 1.0           # vs this target
 func atk_speed_mult() -> float: return 1.0
 func reach_bonus() -> float: return 0.0
-func stamina_bonus() -> float: return 0.0
-func regen_mult() -> float: return 1.0
+func max_hp_bonus() -> float: return 0.0
 func defense_bonus() -> float: return 0.0
 func cd_tick_mult() -> float: return 1.0
 func cd_mult() -> float: return 1.0
-func cost_mult() -> float: return 1.0
 func dot_mult() -> float: return 1.0
 func basic_pierce() -> bool: return false
 func adjust_skill(_id: String, d: Dictionary) -> Dictionary: return d

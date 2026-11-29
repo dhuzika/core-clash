@@ -1,7 +1,7 @@
 class_name CreativePanel
 extends PanelContainer
 ## Creative mode (F1): test anything. Turned on from the class screen or with --creative.
-##   Player    level, order points, weapon levels, skills, god mode, stamina, cooldowns, fly...
+##   Player    level, order points, weapon levels, skills, god mode, cooldowns, fly...
 ##   Items     every item, searchable — click for a full stack
 ##   Creatures spawn anything at any level
 ##   World     time of day + speed, teleport to biomes / structures, kill all, spawns on/off
@@ -106,7 +106,6 @@ func _player_tab() -> void:
 	_head("Cheats")
 	var r1 := _row()
 	_toggle(r1, "god", "God mode")
-	_toggle(r1, "stamina", "Infinite stamina")
 	_toggle(r1, "no_cd", "No cooldowns")
 	var r2 := _row()
 	_toggle(r2, "fly", "Fly (walk through anything)")
@@ -152,7 +151,7 @@ func _player_tab() -> void:
 		Game.message("Every active skill at rank 3.", Color(0.5, 1, 0.7)))
 	_head("Body")
 	var r5 := _row()
-	_btn(r5, "Full heal", func(): p.hp = p.max_hp; p.mana = p.max_mana)
+	_btn(r5, "Full heal", func(): p.hp = p.max_hp)
 	_btn(r5, "Full food", func(): p.food = Player.MAX_FOOD)
 	_btn(r5, "Clear statuses", func(): p.status.clear())
 	_btn(r5, "Empty backpack", func():
@@ -167,7 +166,6 @@ func set_level(lv: int) -> void:
 	p.xp = 0
 	p._apply_level_stats()
 	p.hp = p.max_hp
-	p.mana = p.max_mana
 
 
 func set_order(o: String, n: int) -> void:

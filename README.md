@@ -166,7 +166,7 @@ Themes: Kobold Warren / Forgotten Crypt / Fungal Hollow. Rooms fill with monster
 ## Creative mode
 
 Tick "Creative mode" on the class screen (or run with `-- --creative`). **F1** opens the panel, **T** teleports to the mouse.
-Player: level, order points (0–75), max weapon levels, unlock all skills, heal / food, god mode, infinite stamina,
+Player: level, order points (0–75), max weapon levels, unlock all skills, heal / food, god mode,
 no cooldowns, fly, fast move, free crafting. Items: every item (search + categories), click for a stack.
 Creatures: spawn any creature at a chosen level, kill all. World: time of day, time speed, stop spawns,
 teleport to biomes / structures / spawn. Dev: `--creative-tab=items` opens the panel at start.
@@ -216,7 +216,7 @@ gives up, walks home and heals. Only 2 melee + 2 ranged monsters attack at once;
 Spawns depend on habitat (water, dense trees, open ground, anthills), zone danger level, day/night and a
 slow "local favourite" map per creature. Bandit and goblin camps have guards that come back after a while.
 
-**Leveling**: kills give XP (less for monsters far below you). Each level: +14 max HP, +5 mana, +7% damage.
+**Leveling**: kills give XP (less for monsters far below you). Each level: +14 max HP, +7% damage. There is no stamina or mana: skills are limited only by their cooldowns.
 Tuned toward ~level 25 at the 1:30 early fight.
 
 ## Survival loop

@@ -31,7 +31,6 @@ var _minimap: TextureRect
 var _minimap_tex := AtlasTexture.new()
 var _hp_bar: ProgressBar
 var _food_bar: ProgressBar
-var _mana_bar: ProgressBar
 var _xp_bar: ProgressBar
 var _clock: Label
 var _zone: Label
@@ -157,8 +156,6 @@ func _build_side_panel() -> void:
 	vb.add_child(_xp_bar)
 	_hp_bar = _bar(Color(0.8, 0.18, 0.2))
 	vb.add_child(_hp_bar)
-	_mana_bar = _bar(Color(0.25, 0.45, 0.95))
-	vb.add_child(_mana_bar)
 	_food_bar = _bar(Color(0.85, 0.6, 0.2))
 	vb.add_child(_food_bar)
 
@@ -346,9 +343,6 @@ func _process(delta: float) -> void:
 	_xp_bar.max_value = Player.xp_to_next(p.level)
 	_xp_bar.value = p.xp
 	_xp_bar.get_node("Text").text = "Level %d    %d / %d xp" % [p.level, p.xp, Player.xp_to_next(p.level)]
-	_mana_bar.max_value = p.max_mana
-	_mana_bar.value = p.mana
-	_mana_bar.get_node("Text").text = "Stamina  %d / %d" % [int(p.mana), int(p.max_mana)]
 	_food_bar.max_value = Player.MAX_FOOD
 	_food_bar.value = p.food
 	_food_bar.get_node("Text").text = "Food  %d:%02d" % [int(p.food) / 60, int(p.food) % 60] if p.food > 0 else "Starving!"
@@ -583,7 +577,7 @@ static func craft_category(id: String) -> String:
 		return "Traps & Defenses" if od.has("trap") or od.has("lure") or od.has("thorns") or od.has("defense") else "Building"
 	if d.has("floor"):
 		return "Building"
-	if d.has("food") or d.has("heal") or d.has("potion") or d.has("elixir") or d.has("throw") or d.has("use") or d.has("buff") or d.has("mana") or d.has("merc"):
+	if d.has("food") or d.has("heal") or d.has("potion") or d.has("elixir") or d.has("throw") or d.has("use") or d.has("buff") or d.has("merc"):
 		return "Consumables"
 	return "Materials"
 
@@ -729,7 +723,7 @@ class MinimapDot extends Control:
 
 
 class AbilitySlot extends Control:
-	## Q/W/E/R: skill icon, key, cooldown sweep; greyed out without stamina or the right weapon.
+	## Q/W/E/R: skill icon, key, cooldown sweep; greyed out without the right weapon.
 	var index := 0
 	var key := "Q"
 	var _icon: Texture2D = null   # loaded outside _draw (loading inside draw renders blank)
@@ -758,7 +752,7 @@ class AbilitySlot extends Control:
 			elif u.get("passive", false) or u.get("choose", false):
 				tooltip_text = "%s  [R]  ULTIMATE (%s)\n%s" % [u.name, Orders.ORDERS[u.order].name, u.desc]
 			else:
-				tooltip_text = "%s  [R]  ULTIMATE (%s)\n%s\nStamina %d   Cooldown %ss" % [u.name, Orders.ORDERS[u.order].name, u.desc, int(u.cost), str(u.cd)]
+				tooltip_text = "%s  [R]  ULTIMATE (%s)\n%s\nCooldown %ss" % [u.name, Orders.ORDERS[u.order].name, u.desc, str(u.cd)]
 			queue_redraw()
 			return
 		var id: String = p.loadout[index]
@@ -766,7 +760,7 @@ class AbilitySlot extends Control:
 			tooltip_text = "Empty — press Tab to put a skill here."
 		else:
 			var d: Dictionary = Skills.DEFS[id]
-			tooltip_text = "%s  [%s]  (%s)\n%s\nStamina %d   Cooldown %ss" % [d.name, key, Skills.CLASS_NAMES[d.class], d.desc, int(d.cost), str(d.cd)]
+			tooltip_text = "%s  [%s]  (%s)\n%s\nCooldown %ss" % [d.name, key, Skills.CLASS_NAMES[d.class], d.desc, str(d.cd)]
 		queue_redraw()
 
 	func _draw() -> void:
@@ -779,7 +773,7 @@ class AbilitySlot extends Control:
 			var u: Dictionary = p.current_ultimate()
 			if not u.is_empty():
 				var tex: Texture2D = _icon
-				var ok: bool = p.mana >= float(u.get("cost", 0)) and not p.dead
+				var ok: bool = not p.dead
 				if tex:
 					draw_texture_rect(tex, r.grow(-4), false, Color.WHITE if ok else Color(0.35, 0.35, 0.45))
 				var cdu: float = p._ult_cd
@@ -797,7 +791,7 @@ class AbilitySlot extends Control:
 			return
 		if id != "":
 			var d: Dictionary = Skills.DEFS[id]
-			var usable: bool = p.holds_class(d.class) and p.mana >= float(d.cost) and not p.dead
+			var usable: bool = p.holds_class(d.class) and not p.dead
 			var icon := _icon
 			if icon:
 				draw_texture_rect(icon, r.grow(-4), false, Color.WHITE if usable else Color(0.35, 0.35, 0.45))

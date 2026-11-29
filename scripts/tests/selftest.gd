@@ -1651,12 +1651,15 @@ func _dungeon_checks(w: World, p: Player) -> void:
 	sk.state = "chase"
 	sk.face_toward(here)
 	var hp_s := sk.hp
+	var lv_s := p.level
+	p.level = sk.level   # no level-gap penalty in these checks
 	sk.take_damage(100.0, p)
 	var front := hp_s - sk.hp
 	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "war_hammer", "count": 1}
 	hp_s = sk.hp
 	sk.take_damage(100.0, p)
 	var crushed := hp_s - sk.hp
+	p.level = lv_s
 	_check("shields block frontal hits, clubs crush through", front < 40.0 and crushed >= 99.0, "%d vs %d" % [front, crushed])
 	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "wooden_sword", "count": 1}
 	sk.queue_free()
@@ -1681,7 +1684,7 @@ func _dungeon_checks(w: World, p: Player) -> void:
 	bl._release()
 	var nproj2 := w.overlay.get_children().filter(func(c): return c is Projectile).size()
 	_check("bosses spray rings of projectiles", nproj2 - nproj >= 8, str(nproj2 - nproj))
-	bl.take_damage(bl.max_hp * 0.4, p)
+	bl.take_damage(bl.max_hp * 0.4, null)
 	await _wait(2)
 	_check("boss phases trigger (Bone Lord calls ghouls)", bl._phase >= 1 and bl.summoned.size() >= 3)
 	var wisp := Enemy.new()
@@ -2002,7 +2005,10 @@ func _archer_checks(w: World, p: Player) -> void:
 	# sunder
 	e.add_status("sunder", 5.0)
 	h0 = e.hp
+	var lv_e := p.level
+	p.level = e.level
 	e.take_damage(100.0, p)
+	p.level = lv_e
 	_check("broken armor takes +25% damage", h0 - e.hp >= 124.0)
 	e.status.clear()
 	# ---- Outrider
@@ -2827,7 +2833,24 @@ func _misc_checks(w: World, p: Player) -> void:
 	await _wait(3)
 	_check("...but not during the raid (the match sets it)", p.respawn_point == Vector2.INF)
 	mm.phase = old_phase
-	# 1v1 build limits: 6 stone walls, 1 arrow tower (single player: no limit)
+	# tougher creatures and the level gap
+	var wdef := Monsters.get_def("yeti")
+	_check("higher creatures are much tankier", Monsters.hp_at(wdef, 40) >= 2.4 * (30.0 + 10.0 * 39) * float(wdef.hp) and Monsters.dmg_at(wdef, 40) >= 1.5 * (5.0 + 1.2 * 39) * float(wdef.dmg))
+	_check("level gap: none near your level, capped far above", Monsters.level_gap(22, 20) == 0.0 and is_equal_approx(Monsters.level_gap(30, 20), 0.32) and Monsters.level_gap(80, 20) == Monsters.GAP_MAX)
+	var gap_foe: Enemy = Enemy.new()
+	gap_foe.kind = "yeti"
+	gap_foe.level = 40
+	gap_foe.global_position = p.global_position + Vector2(900, 900)
+	w.add_child(gap_foe)
+	var gap_hp := gap_foe.hp
+	var plv := p.level
+	p.level = 20
+	gap_foe.take_damage(100.0, p)
+	var lost_low := gap_hp - gap_foe.hp
+	p.level = plv
+	gap_foe.queue_free()
+	_check("level 20 deals much less damage to a level-40 creature", lost_low > 0.0 and lost_low < 60.0, str(lost_low))
+	# 1v1 build limits: stone walls unlimited, 1 arrow tower (single player: no limit)
 	var home := p.cell()
 	_clear_area(home, 10)
 	var wall_item := Items.get_def("stone_wall")
@@ -2840,11 +2863,10 @@ func _misc_checks(w: World, p: Player) -> void:
 		if mm.can_build_at(p, c, wall_item):
 			w.place(c, wall_item)
 			placed += 1
-	_check("1v1: only 6 stone walls", placed == 6, str(placed))
+	_check("1v1: no limit on stone walls", placed == 7, str(placed))
 	w.place(home + Vector2i(0, 4), tower_item)
 	_check("1v1: only 1 arrow tower", not mm.can_build_at(p, home + Vector2i(2, 4), tower_item))
 	w.damage_structure(home + Vector2i(-3, -4), 9999.0, null, "raider")
-	_check("breaking a wall frees a slot", mm.can_build_at(p, home + Vector2i(4, -4), wall_item))
 	mm.phase = "raid"
 	_check("raid: defender can't build walls, doors or towers",
 		not mm.can_build_at(p, home + Vector2i(4, -4), wall_item) and not mm.can_build_at(p, home + Vector2i(4, -4), Items.get_def("wood_wall"))

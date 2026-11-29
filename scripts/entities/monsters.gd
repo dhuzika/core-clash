@@ -632,12 +632,27 @@ static func get_def(kind: String) -> Dictionary:
 	return MONSTERS.get(kind, MONSTERS["slime"])
 
 
+# Creatures get tougher faster the higher they are (the squared part), so a
+# level-40 beast has ~2.5x the health it used to and hits ~1.6x harder.
 static func hp_at(def: Dictionary, level: int) -> float:
-	return roundf((30.0 + 10.0 * (level - 1)) * float(def.hp))
+	var l := float(level - 1)
+	return roundf((40.0 + 13.0 * l + 0.35 * l * l) * float(def.hp))
 
 
 static func dmg_at(def: Dictionary, level: int) -> float:
-	return (5.0 + 1.2 * (level - 1)) * float(def.dmg)
+	var l := float(level - 1)
+	return (6.0 + 1.5 * l + 0.015 * l * l) * float(def.dmg)
+
+
+# Fighting above your level: once a creature is more than 2 levels above you,
+# each extra level makes it take 4% less damage from you and deal 4% more to you
+# (up to 60%). Rushing the level-25+ biomes at level 20 is a real risk now.
+const GAP_FREE := 2
+const GAP_STEP := 0.04
+const GAP_MAX := 0.6
+
+static func level_gap(monster_level: int, player_level: int) -> float:
+	return clampf(GAP_STEP * float(monster_level - player_level - GAP_FREE), 0.0, GAP_MAX)
 
 
 static func clamp_level(def: Dictionary, level: int) -> int:

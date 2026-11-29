@@ -13,7 +13,7 @@ const ZONE_RADIUS := 9       # attacker's build zone
 const ZONE_DISTANCE := 26    # how far from the core the zone is (siege built at its edge reaches the outer base)
 const ATTACKER_LIVES := 3
 # 1v1 build limits per player (attack is otherwise hopeless against a walled, towered base)
-const BUILD_LIMITS := {Defs.O_STONE_WALL: 6, Defs.O_ARROW_TOWER: 1}
+const BUILD_LIMITS := {Defs.O_ARROW_TOWER: 1}
 
 var phase := "lobby"         # lobby, prep, staging, raid, over
 var time_left := 0.0

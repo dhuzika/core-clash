@@ -115,6 +115,9 @@ func _trait(n: String) -> Variant:
 
 func _dmg(mult: float = 1.0) -> float:
 	var d := Monsters.dmg_at(def, level) * mult * buff_mult * randf_range(0.85, 1.15)
+	var pl := nearest_player()
+	if pl != null and not spawned_by_player():
+		d *= 1.0 + Monsters.level_gap(level, pl.level)
 	if _poison_t > 0.0 and _killer() and _killer().has_milestone("neurotoxin"):
 		d *= 0.8
 	if has_status("weaken"):   # Hex, Curse of Weakness
@@ -158,6 +161,20 @@ func nearest_player() -> Player:
 			bd = d2
 			best = pp
 	return best if best != null else Game.player
+
+
+# The player behind a hit: the player themselves, or whoever summoned the ally.
+func _player_behind(attacker: Creature) -> Player:
+	if not is_instance_valid(attacker):
+		return null
+	if attacker is Player:
+		return attacker
+	var op = attacker.get("owner_player")
+	return op if op is Player and is_instance_valid(op) else null
+
+
+func spawned_by_player() -> bool:
+	return team != "monster"
 
 
 func _killer() -> Player:
@@ -790,6 +807,9 @@ func take_damage(amount: float, attacker: Creature = null, melee: bool = false) 
 		if _block_msg_t <= 0.0:
 			_block_msg_t = 1.2
 			Game.float_text(global_position + Vector2(0, -44), "blocked" if sh != null and cut == float(sh) else "armored", Color(0.75, 0.8, 0.9))
+	var who := _player_behind(attacker)
+	if who != null and amount > 0.0:
+		amount *= 1.0 - Monsters.level_gap(level, who.level)
 	_last_attacker = attacker
 	super(amount, attacker, melee)
 	if dead:

@@ -157,8 +157,9 @@ Themes: Kobold Warren / Forgotten Crypt / Fungal Hollow. Rooms fill with monster
   myconids, gargoyles (statues), spiderlings
 - Bosses with phases: Kobold Chieftain, Grave Warden, Myconid Elder, Ogre Warlord, Bone Lord, Broodmother, The Hollow King
 - Boss dead: dungeon cleared, bonus xp, boss chest + exit portal. Refills 10 min (game time) later
-- Dungeon-only loot by rarity (uncommon / rare / epic / legendary): weapons for every class, armor, boots, shields,
-  rings (2 slots) and amulets. Boss uniques. New crafts: rope, kobold scale armor, ratskin boots, greater healing potion,
+- Dungeon-only loot by rarity (uncommon / rare / epic / legendary): chests are mostly weapons (every knight, archer and
+  mage weapon class has dungeon-only ones, e.g. Barrow Sabre, Batwing Bow, Spore Wand, Cultist Grimoire), armor, boots, shields,
+  and less often rings (2 slots) and amulets. Boss uniques. New crafts: rope, kobold scale armor, ratskin boots, greater healing potion,
   escape scroll, holy water (4x vs undead), wisp lantern, bone plate
 - Dev: `--dungeon=small|medium|large|0-4`, `--boss-room`, `--outside`; creative panel World tab has dungeon buttons
 

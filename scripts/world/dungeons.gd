@@ -57,23 +57,30 @@ const THEMES := {
 const LOOT_COMMON := [["coins", 10, 35, 10.0], ["lesser_heal_potion", 1, 3, 8.0], ["iron_ore", 2, 6, 6.0], ["torch", 2, 5, 5.0],
 	["rope", 1, 2, 5.0], ["greater_heal_potion", 1, 1, 4.0], ["gem", 1, 1, 3.0], ["bone", 2, 5, 3.0], ["fire_bomb", 1, 2, 3.0],
 	["holy_water", 1, 2, 2.0], ["escape_scroll", 1, 1, 2.0], ["old_page", 1, 3, 3.0], ["dungeon_key", 1, 1, 1.0]]
+# uncommon: mostly weapons (every class has dungeon-only ones), some armor; no rings here any more
 const LOOT_UNCOMMON := [["knights_longsword", 1, 1, 3.0], ["kobold_pike", 1, 1, 3.0], ["war_hammer", 1, 1, 3.0], ["bearded_axe", 1, 1, 3.0],
-	["rat_shiv", 1, 1, 3.0], ["chainmail", 1, 1, 3.0], ["ratskin_boots", 1, 1, 3.0], ["ring_vigor", 1, 1, 3.0], ["ring_might", 1, 1, 3.0],
-	["ring_warding", 1, 1, 3.0], ["ring_swiftness", 1, 1, 3.0], ["ring_endurance", 1, 1, 3.0], ["kobold_scale_armor", 1, 1, 2.0],
-	["greater_heal_potion", 2, 3, 3.0]]
+	["rat_shiv", 1, 1, 3.0], ["barrow_sabre", 1, 1, 3.0], ["kobold_cleaver", 1, 1, 3.0], ["grave_stiletto", 1, 1, 3.0],
+	["bone_flail", 1, 1, 3.0], ["crypt_glaive", 1, 1, 3.0],
+	["batwing_bow", 1, 1, 3.0], ["barrow_longbow", 1, 1, 3.0], ["kobold_arbalest", 1, 1, 3.0], ["gargoyle_sling", 1, 1, 3.0],
+	["rat_skinner", 1, 1, 3.0],
+	["spore_wand", 1, 1, 3.0], ["gravewood_staff", 1, 1, 3.0], ["warden_scepter", 1, 1, 3.0], ["cultist_ritual_dagger", 1, 1, 3.0],
+	["crypt_runes", 1, 1, 3.0], ["cultist_grimoire", 1, 1, 3.0],
+	["chainmail", 1, 1, 3.0], ["ratskin_boots", 1, 1, 3.0], ["kobold_scale_armor", 1, 1, 2.0], ["greater_heal_potion", 2, 3, 3.0]]
 # rare weapons / armor: forest dungeons are for uncommon gear; these are a lucky find
 const LOOT_RARE_GEAR := [["shadow_fang", 1, 1, 2.0], ["executioners_axe", 1, 1, 2.0], ["crypt_blade", 1, 1, 2.0], ["tower_shield", 1, 1, 2.0],
 	["gargoyle_aegis", 1, 1, 2.0], ["cultist_robes", 1, 1, 2.0], ["bone_plate", 1, 1, 1.5], ["ironshod_boots", 1, 1, 2.0],
-	["shadowstep_boots", 1, 1, 2.0], ["elven_longbow", 1, 1, 2.0], ["hunters_quiver", 1, 1, 2.0]]
-# rare accessories (rings, amulets): these drop as before
-const LOOT_ACCESSORY := [["ring_haste", 1, 1, 2.0], ["ring_leech", 1, 1, 2.0], ["ring_focus", 1, 1, 2.0], ["ring_thorns", 1, 1, 2.0],
+	["shadowstep_boots", 1, 1, 2.0], ["elven_longbow", 1, 1, 2.0], ["hunters_quiver", 1, 1, 2.0],
+	["soul_reaper", 1, 1, 2.0], ["nightwhisper_bow", 1, 1, 2.0], ["lich_wand", 1, 1, 2.0], ["abyssal_kris", 1, 1, 2.0], ["gargoyle_maul", 1, 1, 2.0]]
+# accessories (rings, amulets): a less common extra roll
+const LOOT_ACCESSORY := [["ring_vigor", 1, 1, 2.0], ["ring_might", 1, 1, 2.0], ["ring_warding", 1, 1, 2.0], ["ring_swiftness", 1, 1, 2.0],
+	["ring_endurance", 1, 1, 2.0], ["ring_haste", 1, 1, 1.5], ["ring_leech", 1, 1, 1.5], ["ring_focus", 1, 1, 1.5], ["ring_thorns", 1, 1, 1.5],
 	["wisp_lantern", 1, 1, 1.5], ["bone_charm", 1, 1, 1.5]]
 const LOOT_RARE := LOOT_RARE_GEAR + LOOT_ACCESSORY
-# chest kind -> [common rolls, chance of an uncommon, chance of a rare accessory, extra uncommons, chance of a RARE weapon/armor]
+# chest kind -> [common rolls, chance of an uncommon, chance of an accessory, extra uncommons, chance of a RARE weapon/armor]
 const CHESTS := {
-	"normal": [2, 0.3, 0.05, 0, 0.002],
-	"rich": [3, 1.0, 0.3, 0, 0.01],
-	"boss": [4, 1.0, 0.7, 1, 0.03],
+	"normal": [2, 0.35, 0.04, 0, 0.002],
+	"rich": [3, 1.0, 0.15, 0, 0.01],
+	"boss": [4, 1.0, 0.35, 1, 0.03],
 }
 
 

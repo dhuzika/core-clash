@@ -2969,6 +2969,10 @@ def dungeon_icons(obj_imgs):
         "crypt_blade": sword(F("a8d8c0")), "chieftain_pike": x2(tint(i_spear(), F("e8e2d0"))), "ogre_knuckle": x2(i_club(F("6a5a3a"), True, 1.8)),
         "gravewarden_blade": sword(F("80e080")), "bone_scepter": x2(i_club(F("ece4d2"), True, 1.3)), "broodfang_spear": x2(tint(i_spear(), F("a0e040"))),
         "sporecap_maul": x2(i_club(F("c04a3a"), True, 1.4)), "hollow_kings_edge": sword(F("70a8ff")),
+        "barrow_sabre": sword(F("b8c0a8")), "kobold_cleaver": x2(tint(i_axe("iron"), F("b07050"))),
+        "grave_stiletto": x2(tint(i_sword("wooden"), F("a0c8b0"))), "bone_flail": x2(i_club(F("ece4d2"), True, 1.2)),
+        "crypt_glaive": x2(tint(i_spear(), F("90c0a8"))), "soul_reaper": x2(tint(i_spear(), F("6a3a9a"))),
+        "gargoyle_maul": x2(i_club(F("6a6874"), True, 1.6)),
         "tower_shield": x2(i_shield(F("8a8c96"), F("5a5c66"))), "gargoyle_aegis": x2(i_shield(F("7a7884"), F("4a4852"), True)),
         "warden_bulwark": x2(i_shield(F("3a5a3a"), F("c8c8a0"))),
         "chainmail": x2(tint(i_armor("iron"), F("a8aab4"))), "kobold_scale_armor": x2(tint(i_armor("copper"), F("b0503a"))),
@@ -3209,6 +3213,10 @@ def mage_icons():
         "ancient_runes": runes(F("9a8a60"), F("ffe070")),
         "worn_tome": tome(F("6a4a2a"), F("c8a060")), "spell_tome": tome(F("3a4a9a"), F("e0c060")),
         "necronomicon": tome(F("2a2a2a"), F("70ff80")), "tome_of_ages": tome(F("2a5a6a"), F("ffd860")),
+        "spore_wand": wand(F("6a8a4a"), F("c0e060")), "lich_wand": wand(F("3a3a4a"), F("80ffe0")),
+        "gravewood_staff": staff(F("4a4a3a"), F("90ffa0")), "warden_scepter": scepter(F("3a5a3a"), F("e0e0a0")),
+        "cultist_ritual_dagger": rdagger(F("8a6ab0"), F("3a1a4a")), "abyssal_kris": rdagger(F("3a2a6a"), F("1a1a2a")),
+        "crypt_runes": runes(F("6a6a7a"), F("90a8ff")), "cultist_grimoire": tome(F("4a1a5a"), F("c080ff")),
     }
 
 
@@ -3275,6 +3283,9 @@ def archer_icons(obj_imgs):
         "bone_shortbow": bow(F("ece4d2")), "hunters_bow": bow(F("8a8580")), "venom_bow": bow(F("8a40c0")), "fairy_bow": bow(F("ffa0e0")),
         "owl_longbow": bow(F("8a7050"), True), "heartwood_longbow": bow(F("5a7a3a"), True), "unicorn_bow": bow(F("f8f8ff"), True),
         "bone_crossbow": crossbow(F("ece4d2")), "heavy_crossbow": crossbow(F("4a4a52")), "slime_sling": sling(F("60c060")),
+        "batwing_bow": bow(F("4a3a50")), "nightwhisper_bow": bow(F("2a2a4a")), "barrow_longbow": bow(F("7a8a70"), True),
+        "kobold_arbalest": crossbow(F("b0503a")), "gargoyle_sling": sling(F("7a7884")),
+        "rat_skinner": x2(tint(i_sword("wooden"), F("a08a7a"))),
         "copper_spear": x2(tint(i_spear(), F("d27d46"))), "copper_dagger": x2(tint(i_sword("wooden"), F("d27d46"))),
         "iron_dagger": x2(tint(i_sword("wooden"), F("c8c8d0"))), "iron_mace": x2(i_club(F("8a8c96"), True, 1.1)),
         "bone_axe": x2(tint(i_axe("iron"), F("ece4d2"))),

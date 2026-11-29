@@ -1510,6 +1510,8 @@ func _dungeon_checks(w: World, p: Player) -> void:
 	var rare_gear := {"normal": 0, "rich": 0}
 	var too_strong := 0
 	var accessories := 0
+	var rings_n := 0
+	var weapons_n := 0
 	for kind in ["normal", "rich"]:
 		for n in 10000:
 			for g in Dungeons.roll_chest(kind):
@@ -1522,11 +1524,23 @@ func _dungeon_checks(w: World, p: Player) -> void:
 					too_strong += 1
 				if (gd.has("ring") or gd.has("amulet")) and rar == "rare":
 					accessories += 1
+				if gd.has("ring"):
+					rings_n += 1
+				if gd.get("weapon", false) or gd.has("tome"):
+					weapons_n += 1
 			rolls[kind] += 1
 	_check("chests never give epic / legendary weapons or armor", too_strong == 0, str(too_strong))
 	_check("rare weapons / armor are very rare (<0.5% of normal chests, <2% of treasure chests)",
 		rare_gear.normal < 50 and rare_gear.rich < 200, "normal %d / 10000, treasure %d / 10000" % [rare_gear.normal, rare_gear.rich])
 	_check("rare accessories still drop", accessories > 500, str(accessories))
+	_check("chests give far more weapons than rings", weapons_n > rings_n * 4, "weapons %d, rings %d" % [weapons_n, rings_n])
+	var dclasses := {}
+	for e in Dungeons.LOOT_UNCOMMON:
+		var ed := Items.get_def(e[0])
+		if ed.get("dungeon", false):
+			dclasses[ed.get("class", "tome" if ed.has("tome") else "")] = true
+	var missing_cls := Skills.ALL_CLASSES.filter(func(c): return c != "shield" and c != "quiver" and not dclasses.has(c))
+	_check("every weapon class has a dungeon-only weapon", missing_cls.is_empty(), str(missing_cls))
 	var boss_c := Dungeons.roll_chest("boss")
 	_check("boss chests hold uncommon gear", boss_c.any(func(g): return Items.get_def(g[0]).get("rarity", "") == "uncommon"))
 	# rings + amulet

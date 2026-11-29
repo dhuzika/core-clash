@@ -102,7 +102,7 @@
   "bear_hide_armor": {"name": "Bear Hide Armor", "stack": 1, "armor": 6, "speed": -0.06},
   "scale_armor": {"name": "Salamander Scale Armor", "stack": 1, "armor": 3, "dodge": 0.1},
   "monkey_vest": {"name": "Monkey Hide Vest", "stack": 1, "armor": 1, "speed": 0.1, "dodge": 0.03},
-  "werewolf_armor": {"name": "Werewolf Armor", "stack": 1, "armor": 7, "speed": 0.06, "dodge": 0.05},
+  "werewolf_armor": {"name": "Werewolf Armor", "stack": 1, "armor": 10, "speed": 0.1, "dodge": 0.1, "lifesteal": 0.04, "max_hp": 30, "desc": "Cursed and savage: heavy protection that still lets you run and dodge, and heals you as you hit."},
   "bark_armor": {"name": "Living Bark Armor", "stack": 1, "armor": 5, "regen": 0.6},
   "squirrel_boots": {"name": "Squirrel Pelt Boots", "stack": 1, "boots": true, "speed": 0.04, "trap_immune": true, "desc": "Immune to ground traps and webs."},
   "wolf_boots": {"name": "Wolf Pelt Boots", "stack": 1, "boots": true, "speed": 0.08},

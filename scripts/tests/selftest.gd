@@ -2515,6 +2515,23 @@ func _misc_checks(w: World, p: Player) -> void:
 	for id in pots + ["roast_turkey"]:
 		p.inventory.remove(id, p.inventory.count_of(id))
 	p.potions.clear()
+	# monsters summoned / split off other monsters give very little xp (no farming)
+	var lv0: int = p.level
+	var xp0: int = p.xp
+	p.level = 60   # far from the next level: no level-up while measuring
+	var xp_of := func(spawned: bool) -> int:
+		var e := Spawner.spawn("skeleton", p.global_position + Vector2(300, 0), 60)
+		e.spawned_by_monster = spawned
+		p.xp = 0
+		e.take_damage(99999.0, p)
+		return p.xp
+	var xp_normal: int = xp_of.call(false)
+	var xp_spawned: int = xp_of.call(true)
+	p.level = lv0
+	p.xp = xp0
+	_check("summoned / split monsters give only ~10% xp", xp_normal > 0 and xp_spawned <= maxi(1, xp_normal / 5), "normal %d, spawned %d" % [xp_normal, xp_spawned])
+	var wa := Items.get_def("werewolf_armor")
+	_check("werewolf armor is the strongest crafted armor", int(wa.armor) >= 10 and int(wa.armor) > int(Items.get_def("iron_armor").armor))
 	# crafting search: by name or ingredient, across all categories
 	Game.hud.craft_search.text = "workbench"
 	_check("crafting search finds by name", Game.hud.recipe_matches(_recipe("workbench"), "workbench") and not Game.hud.recipe_matches(_recipe("workbench"), "sword"))

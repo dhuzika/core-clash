@@ -44,6 +44,8 @@ var elite := false
 var dungeon_id := -1
 var carries_key := false
 var summoned: Array = []
+var spawned_by_monster := false   # summoned / split off another monster: gives only a little xp (no xp farming)
+const SPAWNED_XP := 0.1
 var _phase := 0
 var _phases_done: Array = []
 var _invuln := 0.0
@@ -644,6 +646,7 @@ func summon_minion(k: String) -> Enemy:
 	if dungeon_id >= 0:
 		e.add_to_group("dungeon_%d" % dungeon_id)
 	e.hostile = true
+	e.spawned_by_monster = true
 	e.engage()
 	summoned.append(e)
 	Effect.burst(pos, Color(0.6, 0.4, 0.9), 16.0)
@@ -817,6 +820,8 @@ func die() -> void:
 	super()
 	if is_instance_valid(_last_attacker) and _last_attacker is Player:
 		var xp := Monsters.xp_for(def, level, _last_attacker.level)
+		if spawned_by_monster:
+			xp = maxi(1, roundi(xp * SPAWNED_XP))
 		_last_attacker.on_kill(self, xp)
 	elif is_instance_valid(_last_attacker) and _last_attacker is Ally:   # killed by a summon: its master gets the kill effects
 		var op: Player = _last_attacker._owner()
@@ -889,6 +894,7 @@ func die() -> void:
 				e.add_to_group("dungeon_%d" % dungeon_id)
 			e.tint = tint
 			e.hostile = true
+			e.spawned_by_monster = true
 			e.state = "chase"
 	Effect.burst(global_position, Color(0.8, 0.8, 0.8), 14.0)
 	queue_free()

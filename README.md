@@ -35,7 +35,8 @@ godot -e --path .              # open in the editor
 | Right click a backpack item | eat / drink / equip — or ready a building, trap, throwable or gear, then left click where to use it |
 | Esc | clear target / building / close window |
 | B | crafting |
-| H | drink the healing potion that fits your wound best |
+| G | drink the healing potion that fits your wound best |
+| C | drink one of every potion in your backpack at once |
 | Backpack (unlimited, scrolls) | left click moves stacks |
 
 Monsters telegraph their attacks with red shapes (wolf = cone, slime = charge lane,
@@ -168,7 +169,7 @@ Themes: Kobold Warren / Forgotten Crypt / Fungal Hollow. Rooms fill with monster
 
 Tick "Creative mode" on the class screen (or run with `-- --creative`). **F1** opens the panel, **T** teleports to the mouse.
 Player: level, order points (0–75), max weapon levels, unlock all skills, heal / food, god mode,
-no cooldowns, fly, fast move, free crafting. Items: every item (search + categories), click for a stack.
+no cooldowns, fly, fast move, free crafting. Items: every item (search + categories), click for a stack. The crafting window (B) also has a search bar (name or ingredient).
 Creatures: spawn any creature at a chosen level, kill all. World: time of day, time speed, stop spawns,
 teleport to biomes / structures / spawn. Dev: `--creative-tab=items` opens the panel at start.
 

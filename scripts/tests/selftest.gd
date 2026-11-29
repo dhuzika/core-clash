@@ -2483,25 +2483,43 @@ func _misc_checks(w: World, p: Player) -> void:
 		return InputMap.action_get_events(action).map(func(ev): return ev.physical_keycode)
 	_check("B opens crafting", KEY_B in key_of.call("crafting"))
 	_check("Tab opens the skill trees", KEY_TAB in key_of.call("skills"))
-	_check("H drinks a potion", KEY_H in key_of.call("quick_potion"))
-	# H picks the potion that fits
+	_check("G drinks a healing potion, C drinks every potion", KEY_G in key_of.call("quick_potion") and KEY_C in key_of.call("all_potions"))
+	# G picks the potion that fits
 	for id in ["lesser_heal_potion", "greater_heal_potion"]:
 		p.inventory.remove(id, p.inventory.count_of(id))
 	p.inventory.add("lesser_heal_potion", 2)
 	p.inventory.add("greater_heal_potion", 2)
 	p.hp = p.max_hp - 30.0
 	p.quick_potion()
-	_check("H uses a small potion for a small wound", p.inventory.count_of("lesser_heal_potion") == 1 and p.inventory.count_of("greater_heal_potion") == 2)
+	_check("G uses a small potion for a small wound", p.inventory.count_of("lesser_heal_potion") == 1 and p.inventory.count_of("greater_heal_potion") == 2)
 	p.level = 30
 	p._apply_level_stats()
 	p.hp = 50.0
 	p.quick_potion()
-	_check("H uses a big potion for a big wound", p.inventory.count_of("greater_heal_potion") == 1)
+	_check("G uses a big potion for a big wound", p.inventory.count_of("greater_heal_potion") == 1)
 	p.level = 1
 	p._apply_level_stats()
 	p.hp = p.max_hp
 	for id in ["lesser_heal_potion", "greater_heal_potion"]:
 		p.inventory.remove(id, p.inventory.count_of(id))
+	# C: one of every potion at once (food is not a potion)
+	var pots := ["lesser_heal_potion", "swiftness_potion", "strength_potion", "troll_tonic"]
+	for id in pots + ["roast_turkey"]:
+		p.inventory.add(id, 2)
+	p.potions.clear()
+	p.hp = p.max_hp - 20.0
+	p.drink_all_potions()
+	_check("C drinks one of each potion", pots.all(func(id): return p.inventory.count_of(id) == 1) and p.potions.has("speed") and p.potions.has("strength"),
+		str(pots.map(func(id): return p.inventory.count_of(id))))
+	_check("C leaves food alone", p.inventory.count_of("roast_turkey") == 2)
+	for id in pots + ["roast_turkey"]:
+		p.inventory.remove(id, p.inventory.count_of(id))
+	p.potions.clear()
+	# crafting search: by name or ingredient, across all categories
+	Game.hud.craft_search.text = "workbench"
+	_check("crafting search finds by name", Game.hud.recipe_matches(_recipe("workbench"), "workbench") and not Game.hud.recipe_matches(_recipe("workbench"), "sword"))
+	_check("crafting search finds by ingredient", Game.hud.recipe_matches(_recipe("wooden_sword"), "wood"))
+	Game.hud.craft_search.text = ""
 	# respawn point keeps moving during a 1v1 prep
 	var mm: MatchManager = Game.match_mgr
 	var old_phase := mm.phase

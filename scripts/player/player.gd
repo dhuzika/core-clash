@@ -1840,8 +1840,34 @@ func hire_merc(kind: String, for_raid: bool) -> Ally:
 	return a
 
 
+static func is_potion(d: Dictionary) -> bool:
+	## Drinkables for C: healing potions, buff potions, tonics, elixirs (not food).
+	return not d.has("food") and (d.has("heal") or d.has("potion") or d.get("elixir", false) or d.has("buff"))
+
+
+func drink_all_potions() -> void:
+	## C: drink one of every kind of potion in your backpack at once.
+	if _net("drink_all_potions"):
+		return
+	var ids: Array[String] = []
+	for i in inventory.bag_indices():
+		var s = inventory.slots[i]
+		if s != null and is_potion(Items.get_def(s["id"])) and not String(s["id"]) in ids:
+			ids.append(String(s["id"]))
+	if ids.is_empty():
+		msg("No potions in your backpack.", Color(1, 0.7, 0.5))
+		return
+	for id in ids:
+		for i in inventory.bag_indices():
+			var s = inventory.slots[i]
+			if s != null and s["id"] == id:
+				use_slot(i)
+				break
+	msg("Drank %d potion%s: %s" % [ids.size(), "" if ids.size() == 1 else "s", ", ".join(ids.map(func(x): return Items.name_of(x)))], Color(0.8, 1, 0.9))
+
+
 func quick_potion() -> void:
-	## H: drink the healing potion that best fits how much health you're missing.
+	## G: drink the healing potion that best fits how much health you're missing.
 	if _net("quick_potion"):
 		return
 	var missing := max_hp - hp

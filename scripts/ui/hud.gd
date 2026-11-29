@@ -2,7 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## Tibia-style layout: game view on the left, side panel on the right with
 ## minimap, stats, equipment and backpack. Hotbar along the bottom of the game
-## view, message log above it, crafting window on B, skill trees on Tab, H drinks a potion.
+## view, message log above it, crafting window on B, skill trees on Tab, G drinks a healing potion, C drinks one of every potion.
 
 const PANEL_W := 320
 const BOTTOM_H := 58  # height of the ability bar along the bottom
@@ -26,6 +26,7 @@ var _boss_box: VBoxContainer
 var _boss_name: Label
 var _boss_bar: ProgressBar
 var _craft_cat := "All"
+var craft_search: LineEdit
 const CRAFT_CATS := ["All", "Weapons & Tools", "Armor", "Building", "Traps & Defenses", "Consumables", "Materials"]
 var _minimap: TextureRect
 var _minimap_tex := AtlasTexture.new()
@@ -200,6 +201,14 @@ func _build_side_panel() -> void:
 			_refresh_slots())
 		cats.add_child(cb)
 	vb.add_child(cats)
+	craft_search = LineEdit.new()
+	craft_search.placeholder_text = "Search recipes (name or ingredient)..."
+	craft_search.clear_button_enabled = true
+	craft_search.text_changed.connect(func(_t):
+		_craft_sig = ""
+		_craft_t = 0.0)
+	craft_search.text_submitted.connect(func(_t): craft_search.release_focus())
+	vb.add_child(craft_search)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(300, 250)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -455,7 +464,11 @@ func _input(event: InputEvent) -> void:
 	## except while typing in a text box.
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if get_viewport().gui_get_focus_owner() is LineEdit:
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit:
+		if event.keycode == KEY_ESCAPE:   # stop typing, back to the game keys
+			focus.release_focus()
+			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("skills"):
 		skills_panel.toggle()
@@ -465,6 +478,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("quick_potion") and Game.player and not Game.player.dead:
 		Game.player.quick_potion()
+	elif event.is_action_pressed("all_potions") and Game.player and not Game.player.dead:
+		Game.player.drink_all_potions()
 		get_viewport().set_input_as_handled()
 
 
@@ -481,6 +496,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func toggle_crafting() -> void:
 	_craft_win.visible = not _craft_win.visible
+	if not _craft_win.visible and craft_search:
+		craft_search.release_focus()
 	_craft_sig = ""
 	_craft_t = 0.0
 
@@ -592,9 +609,13 @@ static func craft_category(id: String) -> String:
 
 func _rebuild_crafting() -> void:
 	var entries := []
-	var sig := _craft_cat + Game.player.char_class
+	var q := craft_search.text.strip_edges().to_lower() if craft_search else ""
+	var sig := _craft_cat + Game.player.char_class + "|" + q
 	for r in Items.recipes:
-		if _craft_cat != "All" and craft_category(r.result) != _craft_cat:
+		if q != "":   # searching looks through every category
+			if not recipe_matches(r, q):
+				continue
+		elif _craft_cat != "All" and craft_category(r.result) != _craft_cat:
 			continue
 		var st := recipe_state(r)
 		if st == 3:
@@ -631,6 +652,16 @@ func _rebuild_crafting() -> void:
 		b.tooltip_text = Items.describe(r.result) + ("\n\n" + need if need != "" else "\n\nYou can craft this now.")
 		b.pressed.connect(craft.bind(r))
 		_craft_list.add_child(b)
+
+
+static func recipe_matches(r: Dictionary, q: String) -> bool:
+	## Crafting search: the item's name, or any ingredient's name.
+	if Items.name_of(String(r.result)).to_lower().contains(q) or String(r.result).contains(q):
+		return true
+	for k in r.ingredients:
+		if Items.name_of(String(k)).to_lower().contains(q):
+			return true
+	return false
 
 
 func recipe_missing(r: Dictionary) -> String:

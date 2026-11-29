@@ -2307,8 +2307,8 @@ func _mage_checks(w: World, p: Player) -> void:
 			mk.hurricane_t = 0.0
 			p.sprite.offset.y = 4.0 - 16.0
 	_check("fireball cooldown is short", float(Orders.element_ult("fire", 1).cd) <= 10.0)
-	_check("buffed R cooldowns: fireball 5s, tidal wave 10s, wind blades 5s",
-		float(Orders.element_ult("fire", 1).cd) == 5.0 and float(Orders.element_ult("water", 1).cd) == 10.0 and float(Orders.element_ult("air", 1).cd) == 5.0)
+	_check("buffed R cooldowns: fireball 5s, tidal wave 10s, wind blades 7s",
+		float(Orders.element_ult("fire", 1).cd) == 5.0 and float(Orders.element_ult("water", 1).cd) == 10.0 and float(Orders.element_ult("air", 1).cd) == 7.0)
 	# wind blades: ignore all armor + 250% faster for 1s
 	p.element = "air"
 	p.orders.elemental = 25
@@ -2394,7 +2394,7 @@ func _mage_checks(w: World, p: Player) -> void:
 	p.move_to(p.global_position + Vector2(0, 80))
 	await _wait(30)
 	_check("...except you", p.global_position.distance_to(mv) > 20.0)
-	await _wait(270)   # Time Stop lasts 5s
+	await _wait(270)   # Time Stop lasts 4s
 	_check("time starts again", is_instance_valid(e) and not e.has_status("frozen"))
 	MageKit.fields.clear()
 	# time slip / foresight / temporal echo exist and don't break things

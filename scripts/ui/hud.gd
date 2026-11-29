@@ -347,8 +347,12 @@ func _update_effects(p: Player) -> void:
 		box.add_theme_constant_override("separation", 0)
 		box.tooltip_text = String(e[1])
 		box.mouse_filter = Control.MOUSE_FILTER_STOP
+		var icon_id := String(e[0])
+		var is_ult := icon_id.begins_with("skill:")
 		var ic := TextureRect.new()
-		ic.texture = Items.icon(String(e[0]))
+		ic.texture = _skill_tex(icon_id.substr(6)) if is_ult else Items.icon(icon_id)
+		if ic.texture == null:
+			ic.texture = Items.icon("gem")
 		ic.custom_minimum_size = Vector2(30, 30)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -358,9 +362,23 @@ func _update_effects(p: Player) -> void:
 		var t := float(e[2])
 		l.text = ("x%d" % int(-t)) if t < 0.0 else (("%dm" % ceili(t / 60.0)) if t >= 90.0 else ("%ds" % ceili(t)))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.modulate = Color(1, 0.6, 0.5) if t >= 0.0 and t < 10.0 else Color(0.9, 0.95, 1)
+		if is_ult:   # running ultimates: gold time, turning red for the last 3s
+			l.modulate = Color(1, 0.55, 0.45) if t < 3.0 else Color(1, 0.85, 0.35)
+			box.tooltip_text = "ULTIMATE  " + box.tooltip_text
+		else:
+			l.modulate = Color(1, 0.6, 0.5) if t >= 0.0 and t < 10.0 else Color(0.9, 0.95, 1)
 		box.add_child(l)
 		_fx_row.add_child(box)
+
+
+var _skill_texs := {}
+
+
+func _skill_tex(id: String) -> Texture2D:
+	if not _skill_texs.has(id):
+		var path := "res://assets/skills/%s.png" % id
+		_skill_texs[id] = load(path) if ResourceLoader.exists(path) else null
+	return _skill_texs[id]
 
 
 func _bar(col: Color) -> ProgressBar:

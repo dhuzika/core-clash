@@ -447,6 +447,20 @@ static func place_rune(p: Player, at: Vector2, d: Dictionary) -> bool:
 	return true
 
 
+func active_buffs() -> Array:
+	var out := []
+	if phoenix_t > 0.0:
+		var txt := "Phoenix Form: melee and traps can't touch you, you burn what's near"
+		if not _phoenix_used:
+			txt += ", you rise again if you'd die"
+		out.append(["skill:phoenix_form", txt, phoenix_t])
+	if storm_t > 0.0:
+		out.append(["skill:thunderstorm", "Thunderstorm: lightning strikes enemies around you", storm_t])
+	if hurricane_t > 0.0:
+		out.append(["skill:hurricane", "Eye of the Hurricane: very fast, enemies near you are thrown back", hurricane_t])
+	return out
+
+
 # ================================================================ ultimates
 func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 	var at := p.global_position + (m - p.global_position).limit_length(320.0)
@@ -553,9 +567,9 @@ func _time_stop() -> void:
 	for c in get_tree().get_nodes_in_group("creatures"):
 		if c.dead or c.team == p.team or c.global_position.distance_to(p.global_position) > r:
 			continue
-		c.add_status("frozen", 5.0)
+		c.add_status("frozen", 4.0)
 		c.stop()
-	fields.append({"pos": p.global_position, "r": r, "team": p.team, "k": 0.0, "until": Game.time + 5.0})
+	fields.append({"pos": p.global_position, "r": r, "team": p.team, "k": 0.0, "until": Game.time + 4.0})
 	var fx := TimeStopFx.new()
 	fx.kit = self
 	Game.world.overlay.add_child(fx)

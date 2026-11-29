@@ -22,6 +22,7 @@ func toggle_mount() -> void: pass
 func jump(_m: Vector2) -> void: pass
 func try_blink(_m: Vector2) -> bool: return false
 func dismount() -> void: pass
+func active_buffs() -> Array: return []   # running ultimates for the HUD: [icon id, text, seconds left]
 # mage-era hooks
 func damage_mult() -> float: return 1.0                       # all your damage
 func class_mult(_cls: String, _skill: bool) -> float: return 1.0   # one skill / weapon class

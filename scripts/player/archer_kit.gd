@@ -288,6 +288,17 @@ func _poison_burst(at: Vector2) -> void:
 		e.add_status("root", 1.5)
 
 
+func active_buffs() -> Array:
+	var out := []
+	if skygod_t > 0.0:
+		out.append(["skill:wrath_sky_god", "Wrath of the Sky God: melee and traps can't touch you", skygod_t])
+	if nightmare_t > 0.0:
+		out.append(["skill:nightmare_steed", "Nightmare Steed: your horse can't be hurt, right click blinks", nightmare_t])
+	if dragon_t > 0.0:
+		out.append(["skill:dragon_rider", "Dragon Rider: fireballs and extreme speed", dragon_t])
+	return out
+
+
 # ================================================================ ultimates
 func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 	var col: Color = Orders.ORDERS[Orders.ult_def(id).order].color

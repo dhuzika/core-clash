@@ -594,6 +594,36 @@ func active_effects() -> Array:
 		out.append(["poison_coating", "Poisoned weapon", _coat_poison_t])
 	if _coat_slime > 0:
 		out.append(["slime_coating", "Slippery armor: 25%% dodge (%d hits left)" % _coat_slime, -float(_coat_slime)])
+	out.append_array(ult_buffs())
+	return out
+
+
+func ult_buffs() -> Array:
+	## Ultimates (and last-stand passives) that are running on you right now.
+	## Icon ids starting with "skill:" come from assets/skills (the HUD draws these with a gold label).
+	var out := []
+	if _invuln_t > 0.0:
+		out.append(["skill:retribution", "Invulnerable", _invuln_t])
+	if _citadel_t > 0.0:
+		out.append(["skill:citadel", "Citadel: 70% less damage, reflect 50% of hits", _citadel_t])
+	if _fortress_t > 0.0:
+		out.append(["skill:citadel", "Living Fortress: 80% less damage, rooted", _fortress_t])
+	if _bloodlet_t > 0.0:
+		out.append(["skill:bloodletting", "Bloodletting: +50% damage, hits bleed, double lifesteal", _bloodlet_t])
+	if _avatar_t > 0.0:
+		var immortal := _avatar_t - (AVATAR_LEN - AVATAR_IMMORTAL)
+		var txt := "Crimson Avatar: +60% damage, cleave, 30% lifesteal"
+		if immortal > 0.0:
+			txt += " (can't die for %ds more)" % ceili(immortal)
+		out.append(["skill:crimson_avatar", txt, _avatar_t])
+	if _frenzy_t > 0.0:
+		out.append(["skill:crimson_avatar", "Crimson Frenzy: can't fall below 1 HP, 40% faster attacks", _frenzy_t])
+	if _hunt_t > 0.0:
+		out.append(["skill:call_the_hunt", "Call the Hunt: companions deal double damage", _hunt_t])
+	if _starbound_t > 0.0:
+		out.append(["skill:starbound_blade", "Starbound Blade: hits fire star bolts and poison, +20% defense", _starbound_t])
+	if kit != null:
+		out.append_array(kit.active_buffs())
 	return out
 
 
@@ -1567,7 +1597,7 @@ func cast_ultimate(m: Vector2) -> bool:
 						c.hp = c.max_hp)
 	Effect.ring(global_position, col, 30.0, 0.5)
 	Game.float_text(global_position + Vector2(0, -52), u.name + "!", col)
-	_ult_cd = float(u.cd) * (1.0 - order_minor("cdr")) * (kit.cd_mult() if kit != null else 1.0)
+	_ult_cd = float(u.cd) * maxf(0.6, (1.0 - order_minor("cdr")) * (kit.cd_mult() if kit != null else 1.0))
 	_blood_paid = false
 	return true
 

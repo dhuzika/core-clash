@@ -4,7 +4,7 @@ extends Node2D
 
 var kit: ArcherKit
 var life := 4.0
-var radius := 110.0
+var radius := 130.0
 var _tick := 0.0
 var _t := 0.0
 
@@ -29,10 +29,10 @@ func _process(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = 0.5
 		for e in Skills.in_circle(global_position, radius * 0.6, kit.p.team):
-			Skills.hit(p, e, 0.35, {"class": ""})
+			Skills.hit(p, e, 0.7, {"class": ""})
 	if life <= 0.0:
 		for e in Skills.in_circle(global_position, radius, kit.p.team):
-			Skills.hit(p, e, 0.8, {"class": ""})
+			Skills.hit(p, e, 1.6, {"class": ""})
 			if is_instance_valid(e) and not e.dead:
 				kit._knock(e, (e.global_position - global_position).normalized(), 280.0)
 		Effect.ring(global_position, Orders.ORDERS.sylph.color, radius, 0.4)

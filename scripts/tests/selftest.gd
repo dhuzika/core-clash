@@ -2253,6 +2253,34 @@ func _mage_checks(w: World, p: Player) -> void:
 			mk.hurricane_t = 0.0
 			p.sprite.offset.y = 4.0 - 16.0
 	_check("fireball cooldown is short", float(Orders.element_ult("fire", 1).cd) <= 10.0)
+	_check("buffed R cooldowns: fireball 5s, tidal wave 10s, wind blades 5s",
+		float(Orders.element_ult("fire", 1).cd) == 5.0 and float(Orders.element_ult("water", 1).cd) == 10.0 and float(Orders.element_ult("air", 1).cd) == 5.0)
+	# wind blades: ignore all armor + 250% faster for 1s
+	p.element = "air"
+	p.orders.elemental = 25
+	p._ult_cd = 0.0
+	mk.gust_t = 0.0
+	var sp0 := mk.speed_mult()
+	p.cast(3, p.global_position + Vector2(100, 0))
+	_check("wind blades: 250% faster for 1s", mk.gust_t > 0.0 and is_equal_approx(mk.speed_mult(), sp0 * 3.5))
+	await _wait(80)
+	_check("...which wears off", mk.gust_t <= 0.0)
+	var armored := await _mage_dummy(w, p, e, 110.0)
+	armored.def = armored.def.duplicate(true)
+	armored.def.traits = {"armored": 0.8}
+	var ah := armored.hp
+	Skills.hit(p, armored, 1.0, {"class": ""})
+	var plain_dmg := ah - armored.hp
+	ah = armored.hp
+	Skills.hit(p, armored, 1.0, {"class": "", "pierce_armor": true})
+	var pierced_dmg := ah - armored.hp
+	_check("armor pierce ignores armor", pierced_dmg > plain_dmg * 3.0 and not armored.has_status("pierced"), "%d vs %d" % [plain_dmg, pierced_dmg])
+	e = armored
+	# blind players can't use skills
+	p.add_status("blind", 2.0)
+	p._ult_cd = 0.0
+	_check("a blinded player can't use skills", not p.cast(0, p.global_position + Vector2(50, 0)) and not p.cast(3, p.global_position + Vector2(50, 0)))
+	p.status.erase("blind")
 	# phoenix revives
 	p.element = "fire"
 	p.orders.elemental = 75
@@ -2312,7 +2340,7 @@ func _mage_checks(w: World, p: Player) -> void:
 	p.move_to(p.global_position + Vector2(0, 80))
 	await _wait(30)
 	_check("...except you", p.global_position.distance_to(mv) > 20.0)
-	await _wait(200)
+	await _wait(270)   # Time Stop lasts 5s
 	_check("time starts again", is_instance_valid(e) and not e.has_status("frozen"))
 	MageKit.fields.clear()
 	# time slip / foresight / temporal echo exist and don't break things
@@ -2597,6 +2625,15 @@ func _misc_checks(w: World, p: Player) -> void:
 	Game.hud._refresh_slots()
 	var shown_ids: Array = Game.hud._bag_shown.map(func(i): return p.inventory.slots[i]["id"] if p.inventory.slots[i] != null else "")
 	_check("PvP tab shows only the picked items", "lesser_heal_potion" in shown_ids and not "stone" in shown_ids, str(shown_ids))
+	Game.hud._bag_cat = "All"
+	Game.hud._bag_shown = []
+	Game.hud._refresh_slots()
+	var tagged := []
+	for sl in Game.hud._slots:
+		var it = p.inventory.slots[sl.index]
+		if it != null and sl.pvp_tag.visible:
+			tagged.append(it["id"])
+	_check("items in the PvP tab are tagged in every tab", "lesser_heal_potion" in tagged and not "stone" in tagged, str(tagged))
 	Game.hud.toggle_pvp_item("lesser_heal_potion")
 	_check("Ctrl + left click again removes it", Game.hud.pvp_items.is_empty())
 	Game.hud._bag_cat = "All"

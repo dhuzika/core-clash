@@ -418,7 +418,11 @@ static func hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool 
 	if d.has("behind") and p.is_behind(e):
 		dmg *= float(d.behind)
 		Game.float_text(e.global_position + Vector2(0, -44), "Backstab!", Color(1, 0.6, 0.3))
+	if d.get("pierce_armor", false):   # ignores all armor (players' defense, monsters' armor / shields)
+		e.status["pierced"] = 1.0
 	e.take_damage(dmg, p, not skill)
+	if is_instance_valid(e):
+		e.status.erase("pierced")
 	p.on_dealt_damage(e, dmg, String(d.get("class", "")))
 	if d.has("drain"):
 		p.heal_quiet(dmg * float(d.drain))

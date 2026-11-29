@@ -9,6 +9,7 @@ var index := 0
 var _icon: TextureRect
 var _count: Label
 var _num: Label
+var pvp_tag: Label   # small red "PvP" in the corner: this item is in your PvP tab
 var _sb_normal: StyleBoxFlat
 var _sb_selected: StyleBoxFlat
 
@@ -40,6 +41,15 @@ func _init() -> void:
 	_num.position = Vector2(4, 1)
 	_num.modulate = Color(1, 1, 1, 0.55)
 	add_child(_num)
+
+	pvp_tag = _label(9, HORIZONTAL_ALIGNMENT_RIGHT)
+	pvp_tag.text = "PvP"
+	pvp_tag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pvp_tag.position = Vector2(-24, 0)
+	pvp_tag.size = Vector2(22, 12)
+	pvp_tag.add_theme_color_override("font_color", Color(1, 0.4, 0.3))
+	pvp_tag.visible = false
+	add_child(pvp_tag)
 
 	gui_input.connect(_on_gui_input)
 	mouse_entered.connect(func(): hovered.emit(index))
@@ -75,6 +85,7 @@ var _sb_rarity: Dictionary = {}
 func set_item(item: Variant, selected: bool) -> void:
 	_icon.texture = Items.icon(item["id"]) if item != null else null
 	_count.text = str(item["count"]) if item != null and item["count"] > 1 else ""
+	pvp_tag.visible = item != null and Game.hud != null and String(item["id"]) in Game.hud.pvp_items
 	var rar: String = Items.get_def(item["id"]).get("rarity", "") if item != null else ""
 	if selected:
 		add_theme_stylebox_override("panel", _sb_selected)

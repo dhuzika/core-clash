@@ -3,7 +3,7 @@ extends Node2D
 ## Sylph's Fairy Court: a ring of fairies for 10s. Inside it you heal; fairies shoot enemies near it.
 
 var kit: ArcherKit
-var life := 10.0
+var life := 14.0
 var radius := 120.0
 var _shot := 0.0
 var _t := 0.0
@@ -22,7 +22,7 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	if p.global_position.distance_to(global_position) <= radius:
-		p.heal_quiet(p.max_hp * 0.03 * delta)
+		p.heal_quiet(p.max_hp * 0.05 * delta)
 	_shot -= delta
 	if _shot <= 0.0:
 		_shot = 0.45

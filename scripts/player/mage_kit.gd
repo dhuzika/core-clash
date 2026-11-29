@@ -31,6 +31,7 @@ var hurricane_t := 0.0
 var _hurr_cd := 0.0
 # chronomancer
 var haste_t := 0.0
+var gust_t := 0.0   # Wind Blades: +250% speed
 var _echoing := false
 var _hist: Array = []            # [time, position, hp], last few seconds (Rewind)
 var _hist_t := 0.0
@@ -169,6 +170,8 @@ func speed_mult() -> float:
 		m *= 1.5
 	if hurricane_t > 0.0:
 		m *= 1.6
+	if gust_t > 0.0:
+		m *= 3.5
 	return m
 
 
@@ -449,13 +452,13 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 	var at := p.global_position + (m - p.global_position).limit_length(320.0)
 	match id:
 		"fireball":
-			var d := {"class": "", "mult": 3.0, "explode": 64.0, "bleed": 4.0, "speed": 640.0, "range": 420.0, "style": "orb", "hit_r": 15.0}
+			var d := {"class": "", "mult": 6.0, "explode": 64.0, "bleed": 4.0, "speed": 640.0, "range": 420.0, "style": "orb", "hit_r": 15.0}
 			Skills.fire_shot(p, d, dir, Color(1, 0.5, 0.15), p.global_position, 0, [])
 		"meteor":
-			Effect.telegraph(at, Color(1, 0.45, 0.15), 100.0, 1.0)
+			Effect.telegraph(at, Color(1, 0.45, 0.15), 120.0, 1.0)
 			get_tree().create_timer(1.0).timeout.connect(_meteor_land.bind(at))
 		"phoenix_form":
-			phoenix_t = 10.0
+			phoenix_t = 14.0
 			_phoenix_used = false
 			Effect.burst(p.global_position, Color(1, 0.55, 0.2), 60.0)
 			Game.message("You burst into flames: PHOENIX FORM!", Color(1, 0.6, 0.25))
@@ -465,7 +468,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 				Effect.burst(p.global_position + dir * len * k / 6.0, Color(0.35, 0.6, 1.0), 30.0)
 			Effect.lane(p.global_position, dir, len, 64.0, Color(0.35, 0.65, 1.0))
 			for e in Skills.in_line(p.global_position, dir, len, 64.0, p.team):
-				Skills.hit(p, e, 2.2, {"class": "", "slow": 2.0})
+				Skills.hit(p, e, 3.5, {"class": "", "slow": 6.0})
 				if is_instance_valid(e) and not e.dead:
 					e.force_move(dir * 320.0, 0.2)
 		"maelstrom":
@@ -478,22 +481,24 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			Effect.ring(p.global_position, Color(0.35, 0.65, 1.0), r, 0.7)
 			Effect.burst(p.global_position, Color(0.4, 0.7, 1.0), r * 0.7)
 			for e in Skills.in_circle(p.global_position, r, p.team):
-				Skills.hit(p, e, 4.0, {"class": "", "stun": 3.0})
+				Skills.hit(p, e, 7.0, {"class": "", "stun": 3.0})
 				if is_instance_valid(e) and not e.dead:
 					e.add_status("slow", 6.0)
-			p.heal(p.max_hp * 0.3)
+			p.heal(p.max_hp * 0.4)
 			Game.message("A great flood sweeps everything away!", Color(0.45, 0.7, 1.0))
 		"wind_blades":
 			for k in 7:
 				var dd := dir.rotated(deg_to_rad(-35.0 + 70.0 * k / 6.0))
-				var d := {"class": "", "mult": 1.1, "pierce": true, "speed": 600.0, "range": 300.0, "style": "orb", "hit_r": 8.0}
+				var d := {"class": "", "mult": 1.8, "pierce": true, "pierce_armor": true, "speed": 600.0, "range": 300.0, "style": "orb", "hit_r": 8.0}
 				Skills.fire_shot(p, d, dd, Color(0.8, 1.0, 0.9), p.global_position, 0, [])
+			gust_t = 1.0   # +250% move speed for 1s
+			Effect.burst(p.global_position, Color(0.8, 1.0, 0.9), 30.0)
 		"thunderstorm":
-			storm_t = 6.0
+			storm_t = 9.0
 			_storm_cd = 0.0
 			Game.message("Thunder rolls above you...", Color(0.85, 0.95, 1.0))
 		"hurricane":
-			hurricane_t = 8.0
+			hurricane_t = 12.0
 			Effect.ring(p.global_position, Color(0.8, 1, 0.9), 140.0, 0.6)
 			Game.message("You become the EYE OF THE HURRICANE!", Color(0.8, 1, 0.9))
 		"rewind":
@@ -515,9 +520,9 @@ func _meteor_land(at: Vector2) -> void:
 		return
 	Effect.burst(at, Color(1, 0.5, 0.15), 100.0)
 	Effect.ring(at, Color(1, 0.7, 0.3), 110.0, 0.5)
-	for e in Skills.in_circle(at, 100.0, p.team):
-		Skills.hit(p, e, 6.0, {"class": "", "stun": 1.5, "bleed": 4.0})
-	Skills.hit_structures(p, at, 100.0, 4.0)
+	for e in Skills.in_circle(at, 120.0, p.team):
+		Skills.hit(p, e, 10.0, {"class": "", "stun": 1.5, "bleed": 4.0})
+	Skills.hit_structures(p, at, 120.0, 4.0)
 
 
 func _rewind() -> void:
@@ -533,7 +538,7 @@ func _rewind() -> void:
 	p._last_cell = p.cell()
 	p.stop()
 	p.target = null
-	p.hp = maxf(p.hp, float(target[2]))
+	p.hp = minf(p.max_hp, maxf(p.hp, float(target[2])) + p.max_hp * 0.15)
 	for s in ["slow", "root", "stun"]:
 		p.status.erase(s)
 	Effect.burst(p.global_position, Orders.ORDERS.chronomancer.color, 30.0)
@@ -548,9 +553,9 @@ func _time_stop() -> void:
 	for c in get_tree().get_nodes_in_group("creatures"):
 		if c.dead or c.team == p.team or c.global_position.distance_to(p.global_position) > r:
 			continue
-		c.add_status("frozen", 4.0)
+		c.add_status("frozen", 5.0)
 		c.stop()
-	fields.append({"pos": p.global_position, "r": r, "team": p.team, "k": 0.0, "until": Game.time + 4.0})
+	fields.append({"pos": p.global_position, "r": r, "team": p.team, "k": 0.0, "until": Game.time + 5.0})
 	var fx := TimeStopFx.new()
 	fx.kit = self
 	Game.world.overlay.add_child(fx)
@@ -578,7 +583,7 @@ static func time_factor(pos: Vector2, team: String) -> float:
 func _process(delta: float) -> void:
 	if p == null:
 		return
-	for t in ["_bone_cd", "_grave_cd", "_overload_t", "haste_t", "_stasis_cd", "_trail_cd", "_burn_cd"]:
+	for t in ["_bone_cd", "_grave_cd", "_overload_t", "haste_t", "gust_t", "_stasis_cd", "_trail_cd", "_burn_cd"]:
 		set(t, maxf(0.0, get(t) - delta))
 	_since_hit += delta
 	if p.dead:
@@ -698,9 +703,9 @@ class RuneMine extends Node2D:
 
 class Vortex extends Node2D:
 	var kit: MageKit
-	var _life := 6.0
+	var _life := 8.0
 	var _tick := 0.0
-	const R := 120.0
+	const R := 140.0
 
 	func _process(delta: float) -> void:
 		_life -= delta
@@ -717,7 +722,7 @@ class Vortex extends Node2D:
 		if _tick <= 0.0:
 			_tick = 0.5
 			for e in Skills.in_circle(global_position, R, p.team):
-				Skills.hit(p, e, 0.6, {"class": ""})
+				Skills.hit(p, e, 1.0, {"class": ""})
 
 	func _draw() -> void:
 		draw_circle(Vector2.ZERO, R, Color(0.25, 0.5, 1.0, 0.18))

@@ -5,6 +5,7 @@ extends Node2D
 
 const BLIND := 20.0
 const BOSS_BLIND := 8.0
+const PLAYER_BLIND := 4.0   # a blinded player can't use skills and misses half their attacks
 var kit: ArcherKit
 var life := 20.0
 var _t := 0.0
@@ -29,7 +30,7 @@ func _process(delta: float) -> void:
 			bd = dist
 			best = e
 	if best != null:
-		global_position = global_position.move_toward(best.global_position, 115.0 * delta)
+		global_position = global_position.move_toward(best.global_position, 230.0 * delta)
 		if bd < 26.0 + best.radius:
 			burst()
 			return
@@ -42,7 +43,9 @@ func burst() -> void:
 	var n := 0
 	for e in Skills.in_circle(global_position, 100.0, kit.p.team):
 		var boss: bool = e is Enemy and e.def.get("traits", {}).has("boss")
-		e.add_status("blind", BOSS_BLIND if boss else BLIND)
+		e.add_status("blind", PLAYER_BLIND if e is Player else (BOSS_BLIND if boss else BLIND))
+		e.add_status("root", 2.0)
+		Skills.hit(kit.p, e, 2.5, {"class": ""})
 		n += 1
 	Game.message("The snare bursts! %d enem%s blinded." % [n, "y" if n == 1 else "ies"], Color(0.85, 0.6, 1))
 	queue_free()

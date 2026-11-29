@@ -771,7 +771,7 @@ func take_damage(amount: float, attacker: Creature = null, melee: bool = false) 
 		Game.float_text(global_position + Vector2(0, -34), "immune", Color(0.7, 0.7, 1))
 		return
 	# shields and armor: clubs crush through both, and a stunned or attacking guard is open
-	var crush: bool = (attacker is Player and attacker.weapon_class() == "club") or has_status("sunder")
+	var crush: bool = (attacker is Player and attacker.weapon_class() == "club") or has_status("sunder") or has_status("pierced")
 	if has_status("sunder"):
 		amount *= 1.25
 	var cut := 0.0

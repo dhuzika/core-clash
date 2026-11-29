@@ -285,6 +285,7 @@ func _poison_burst(at: Vector2) -> void:
 	Hazard.spawn(at, 64.0, 4.0, p.attack_damage() * 0.5 + 4.0, Color(0.55, 0.9, 0.3), p.team, p)
 	for e in Skills.in_circle(at, 64.0, p.team):
 		e.poison(p.attack_damage() * 0.4, 5.0)
+		e.add_status("root", 1.5)
 
 
 # ================================================================ ultimates
@@ -302,7 +303,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			z.kit = self
 			Game.world.overlay.add_child(z)
 		"wrath_sky_god":
-			skygod_t = 8.0
+			skygod_t = 12.0
 			Effect.ring(p.global_position, col, 80.0, 0.6)
 			Game.message("You rise on the winds of the Sky God!", col)
 		"trample":
@@ -315,7 +316,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 				land -= dir * 12.0
 				tries += 1
 			for e in Skills.in_line(start, dir, start.distance_to(land) + 20.0, 56.0, p.team):
-				Skills.hit(p, e, 1.6, {"class": "", "stun": 0.8})
+				Skills.hit(p, e, 3.2, {"class": "", "stun": 1.5})
 				if is_instance_valid(e) and not e.dead:
 					_knock(e, dir.orthogonal() * (1.0 if randf() < 0.5 else -1.0), 240.0)
 			p.collision_mask = 0
@@ -327,21 +328,21 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			if horse_respawn > 0.0:
 				horse_respawn = 0.0
 			mount()
-			nightmare_t = 10.0
+			nightmare_t = 14.0
 			_set_horse_look()
 			Effect.burst(p.global_position, Color(0.3, 0.9, 0.5), 50.0)
 			Game.message("Your horse rises as a NIGHTMARE STEED! Right click to blink.", Color(0.4, 0.95, 0.6))
 		"dragon_rider":
 			horse_respawn = 0.0
 			mount()
-			dragon_t = 10.0
+			dragon_t = 14.0
 			_set_horse_look()
 			Effect.burst(p.global_position, Color(1, 0.5, 0.2), 70.0)
 			Game.message("Your horse becomes a DRAGON!", Color(1, 0.55, 0.25))
 		"puppet_show":
 			for k in 3:
-				var at := p.global_position + (m - p.global_position).limit_length(200.0) + Vector2.from_angle(TAU * k / 3.0) * 34.0
-				_decoy(at, 6.0, true)
+				var at := p.global_position + (m - p.global_position).limit_length(240.0) + Vector2.from_angle(TAU * k / 3.0) * 34.0
+				_decoy(at, 1.5, true)
 			Effect.burst(m, col, 40.0)
 		"mirage_snare":
 			var s := MirageSnare.new()
@@ -353,7 +354,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			var a := Ally.new()
 			a.owner_player = p
 			a.kind = "titan"
-			a.life = 15.0
+			a.life = 20.0
 			a.position = p.global_position + dir * 50.0
 			Game.world.ysort.add_child(a)
 			Effect.burst(a.position, col, 80.0)
@@ -434,7 +435,7 @@ func _process(delta: float) -> void:
 				var t: Creature = p.nearest_enemy(p.global_position, 320.0)
 				if t != null:
 					_fire_cd = 0.4
-					var d := {"class": "", "mult": 0.9, "explode": 40.0, "bleed": 3.0, "speed": 480.0, "range": 340.0, "style": "orb"}
+					var d := {"class": "", "mult": 1.4, "explode": 52.0, "bleed": 3.0, "speed": 480.0, "range": 340.0, "style": "orb"}
 					Skills.fire_shot(p, d, (t.global_position - p.global_position).normalized(), Color(1, 0.45, 0.1), p.global_position + Vector2(0, -16), 0, [])
 			if dragon_t <= 0.0:
 				_set_horse_look()
@@ -444,12 +445,12 @@ func _process(delta: float) -> void:
 		p.sprite.offset.y = (4.0 - 16.0) - 16.0 - sin(skygod_t * 3.0) * 3.0
 		_rain_cd -= delta
 		if _rain_cd <= 0.0:
-			_rain_cd = 0.3
-			var es := Skills.in_circle(p.global_position, 260.0, p.team)
+			_rain_cd = 0.2
+			var es := Skills.in_circle(p.global_position, 280.0, p.team)
 			if not es.is_empty():
 				var e: Creature = es[randi() % es.size()]
 				Effect.lane(e.global_position + Vector2(0, -90), Vector2.DOWN, 90.0, 4.0, Orders.ORDERS.sylph.color)
-				Skills.hit(p, e, 0.8, {"class": ""})
+				Skills.hit(p, e, 1.1, {"class": ""})
 		if skygod_t <= 0.0 and not mounted:
 			p.sprite.offset.y = 4.0 - 16.0
 	# shooting on the move (riding, Run and Gun, Barrage is in Player)

@@ -101,8 +101,8 @@ var _frenzy_cd := 0.0
 var _unbreak_cd := 0.0
 var _bloodlet_t := 0.0
 var _avatar_t := 0.0
-const AVATAR_LEN := 10.0       # Crimson Avatar buffs
-const AVATAR_IMMORTAL := 5.0   # ...but you can only not-die for the first 5s
+const AVATAR_LEN := 12.0       # Crimson Avatar buffs
+const AVATAR_IMMORTAL := 6.0   # ...but you can only not-die for the first 5s
 var _avatar_active := false
 var _flying := false
 var _citadel_t := 0.0
@@ -829,7 +829,7 @@ func _process(delta: float) -> void:
 		_rage = 0
 	if _avatar_active and _avatar_t <= 0.0:
 		_avatar_active = false
-		hp = maxf(1.0, hp * 0.7)  # Crimson Avatar ends: pay the price
+		hp = maxf(1.0, hp * 0.85)  # Crimson Avatar ends: pay the price
 		Game.message("The Crimson Avatar fades...", Color(1, 0.4, 0.4))
 	if velocity.length() > 20.0:
 		_still_t = 0.0
@@ -1178,6 +1178,9 @@ func _arrow_effect(t: Creature, fx: Dictionary) -> void:
 
 
 func _basic_hit(t: Creature, ranged: bool = false, mult: float = 1.0) -> void:
+	if has_status("blind") and randf() < 0.5:   # blinded (Mirage Snare): half your attacks miss
+		Game.float_text(t.global_position + Vector2(0, -30), "miss", Color(0.8, 0.7, 1))
+		return
 	var cls := weapon_class()
 	var dmg := attack_damage() * randf_range(0.8, 1.2) * situational_mult(t) + bonus_flat()
 	dmg *= mult
@@ -1334,6 +1337,9 @@ func cast(i: int, aim: Variant = null) -> bool:
 	var m: Vector2 = aim if aim != null else aim_pos()
 	if has_status("frozen") or (kit != null and kit.frozen()):
 		return false
+	if has_status("blind"):
+		msg("You're blinded: you can't use skills!", Color(0.85, 0.6, 1))
+		return false
 	if i == 3:
 		return cast_ultimate(m)
 	var id := loadout[i]
@@ -1475,30 +1481,30 @@ func cast_ultimate(m: Vector2) -> bool:
 		"rampart":
 			var center := global_position + dir * 44.0
 			var perp := dir.orthogonal()
-			for k in range(-2, 3):
-				Game.world.place_temp(Game.world.world_to_cell(center + perp * 32.0 * k), Defs.O_STONE_WALL, 8.0)
+			for k in range(-3, 4):
+				Game.world.place_temp(Game.world.world_to_cell(center + perp * 32.0 * k), Defs.O_STONE_WALL, 20.0)
 		"retribution":
-			var dmg := attack_damage() * (1.5 + resolve / 20.0)
-			Effect.ring(global_position, col, 100.0, 0.5)
-			for e in Skills.in_circle(global_position, 100.0, team):
+			var dmg := attack_damage() * (3.0 + resolve / 10.0)
+			Effect.ring(global_position, col, 140.0, 0.5)
+			for e in Skills.in_circle(global_position, 140.0, team):
 				e.take_damage(dmg, self)
 				if is_instance_valid(e) and not e.dead:
-					e.add_status("stun", 1.5)
+					e.add_status("stun", 2.5)
 			resolve = 0.0
-			_invuln_t = 2.0
+			_invuln_t = 3.0
 		"citadel":
-			_citadel_t = 8.0
+			_citadel_t = 14.0
 			resolve = 100.0
 		"bloodletting":
-			var cost := hp * 0.2
+			var cost := hp * 0.1
 			hp -= cost
 			_blood_spent.append([Game.time, cost])
-			_bloodlet_t = 8.0
+			_bloodlet_t = 10.0
 		"exsanguinate":
-			Effect.ring(global_position, col, 130.0, 0.5)
+			Effect.ring(global_position, col, 170.0, 0.5)
 			var total := 0.0
-			for e in Skills.in_circle(global_position, 130.0, team):
-				var dmg: float = (e.max_hp - e.hp) * 0.25 + attack_damage()
+			for e in Skills.in_circle(global_position, 170.0, team):
+				var dmg: float = (e.max_hp - e.hp) * 0.4 + attack_damage() * 2.0
 				e.take_damage(dmg, self)
 				total += dmg
 			heal(total)
@@ -1506,28 +1512,28 @@ func cast_ultimate(m: Vector2) -> bool:
 			_avatar_t = AVATAR_LEN
 			_avatar_active = true
 		"call_the_hunt":
-			_hunt_t = 10.0
+			_hunt_t = 15.0
 			var h = companions.get("hunter")
-			if h != null and is_instance_valid(h) and not h.dead:
-				for k in 5:
-					var t := nearest_enemy(h.global_position, 300.0)
-					if t:
-						var tref: WeakRef = weakref(t)
-						get_tree().create_timer(0.12 * k).timeout.connect(func():
-							var tt = tref.get_ref()
-							if tt != null and not tt.dead:
-								_star_bolt(tt))
+			var from: Node2D = h if h != null and is_instance_valid(h) and not h.dead else self   # no hunter: the volley comes from you
+			for k in 10:
+				var t := nearest_enemy(from.global_position, 320.0)
+				if t:
+					var tref: WeakRef = weakref(t)
+					get_tree().create_timer(0.12 * k).timeout.connect(func():
+						var tt = tref.get_ref()
+						if tt != null and not tt.dead:
+							_star_bolt(tt))
 		"starbound_blade":
-			_starbound_t = 12.0
+			_starbound_t = 18.0
 		"supernova":
 			var at := global_position
-			Effect.telegraph(at, col, 150.0, 1.0)
+			Effect.telegraph(at, col, 190.0, 1.0)
 			get_tree().create_timer(1.0).timeout.connect(func():
-				Effect.burst(at, Color(0.9, 0.92, 1.0), 150.0)
-				for e in Skills.in_circle(at, 150.0, team):
-					e.take_damage(attack_damage() * 6.0, self)
+				Effect.burst(at, Color(0.9, 0.92, 1.0), 190.0)
+				for e in Skills.in_circle(at, 190.0, team):
+					e.take_damage(attack_damage() * 10.0, self)
 					if is_instance_valid(e) and not e.dead:
-						e.add_status("stun", 2.0)
+						e.add_status("stun", 3.0)
 				for c in companions.values():
 					if is_instance_valid(c):
 						c.hp = c.max_hp)
@@ -2668,7 +2674,7 @@ func take_damage(amount: float, attacker: Creature = null, melee: bool = false) 
 		if _citadel_t > 0.0:
 			attacker.take_damage(amount * 0.5, self)
 			amount *= 0.3
-		amount = maxf(1.0, amount - defense())
+		amount = maxf(1.0, amount - (0.0 if has_status("pierced") else defense()))
 		if not blocked:
 			_gain_resolve(amount)
 		if is_melee:

@@ -1,4 +1,8 @@
-# Core Clash (working title)
+# Core Clash
+
+**Download the game (Windows):** [CoreClash.exe](https://github.com/dhuzika/core-clash/releases/latest/download/CoreClash.exe) — just run it. ·
+[All releases](https://github.com/dhuzika/core-clash/releases) · How to play a 1v1: see the "1v1 over LAN" section below.
+
 
 Top-down survival game in Godot 4.7 (3/4 pixel-art view, free League-style
 click-to-move, QWER abilities, telegraphed monster attacks) that will become a 1v1 raid game: each player preps their

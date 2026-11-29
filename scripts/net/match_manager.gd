@@ -12,6 +12,8 @@ const BASE_RADIUS := 14      # tiles around the core
 const ZONE_RADIUS := 9       # attacker's build zone
 const ZONE_DISTANCE := 26    # how far from the core the zone is (siege built at its edge reaches the outer base)
 const ATTACKER_LIVES := 3
+# 1v1 build limits per player (attack is otherwise hopeless against a walled, towered base)
+const BUILD_LIMITS := {Defs.O_STONE_WALL: 6, Defs.O_ARROW_TOWER: 1}
 
 var phase := "lobby"         # lobby, prep, staging, raid, over
 var time_left := 0.0
@@ -314,6 +316,9 @@ func build_block_reason(p: Player, c: Vector2i, item: Dictionary) -> String:
 	var pos := Game.world.cell_pos(c)
 	if item.get("place", "") == "core" and core_cell.x > -9999 and Game.world.get_object(core_cell) == Defs.O_CORE:
 		return "You already placed your core."
+	var oid := Defs.object_id(String(item.get("place", "")))
+	if phase != "lobby" and BUILD_LIMITS.has(oid) and Game.world.built_count(p.team, oid) >= int(BUILD_LIMITS[oid]):
+		return "1v1 limit: you can only have %d %s%s." % [BUILD_LIMITS[oid], Defs.obj(oid).name, "s" if int(BUILD_LIMITS[oid]) > 1 else ""]
 	if p.team == "raider":
 		if zone_center == Vector2.INF or pos.distance_to(zone_center) > ZONE_RADIUS * World.TS:
 			return "You can only build inside your zone (the orange ring)."

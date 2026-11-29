@@ -52,6 +52,15 @@ var _networking := false
 var struct_hp: Dictionary = {}   # damaged buildings: cell -> health left
 var edited: Dictionary = {}      # every cell changed since the map was generated (sent to the raider)
 var owners: Dictionary = {}      # cell -> team that built it ("player" if missing)
+var built: Dictionary = {}       # cell -> [team, object id] for everything a player placed (build limits)
+
+
+func built_count(team: String, object_id: int) -> int:
+	var n := 0
+	for c in built:
+		if built[c][0] == team and int(built[c][1]) == object_id:
+			n += 1
+	return n
 signal structure_hit(c: Vector2i)
 
 
@@ -536,6 +545,8 @@ func set_object(c: Vector2i, id: int) -> void:
 		lures.erase(c)
 	if struct_hp.has(c) and id != get_object(c):
 		struct_hp.erase(c)
+	if built.has(c) and id != int(built[c][1]):
+		built.erase(c)   # destroyed / dismantled: frees a slot under the build limit
 	if Defs.obj(id).has("defense"):
 		defenses[c] = 0.5
 	elif defenses.has(c):
@@ -659,6 +670,7 @@ func place(c: Vector2i, item: Dictionary, team: String = "player") -> void:
 	else:
 		_regrow.erase(c)
 		set_object(c, Defs.object_id(item.place))
+		built[c] = [team, get_object(c)]
 		if team != "player":
 			owners[c] = team
 		if Defs.obj(get_object(c)).get("core", false) and Game.match_mgr:

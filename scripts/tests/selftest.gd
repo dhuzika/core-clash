@@ -2184,6 +2184,29 @@ func _misc_checks(w: World, p: Player) -> void:
 	await _wait(3)
 	_check("...but not during the raid (the match sets it)", p.respawn_point == Vector2.INF)
 	mm.phase = old_phase
+	# 1v1 build limits: 6 stone walls, 1 arrow tower (single player: no limit)
+	var home := p.cell()
+	_clear_area(home, 10)
+	var wall_item := Items.get_def("stone_wall")
+	var tower_item := Items.get_def("arrow_tower")
+	_check("no build limit outside a 1v1", mm.can_build_at(p, home, wall_item) or mm.phase != "lobby")
+	mm.phase = "prep"
+	var placed := 0
+	for k in 7:
+		var c := home + Vector2i(-3 + k, -4)
+		if mm.can_build_at(p, c, wall_item):
+			w.place(c, wall_item)
+			placed += 1
+	_check("1v1: only 6 stone walls", placed == 6, str(placed))
+	w.place(home + Vector2i(0, 4), tower_item)
+	_check("1v1: only 1 arrow tower", not mm.can_build_at(p, home + Vector2i(2, 4), tower_item))
+	w.damage_structure(home + Vector2i(-3, -4), 9999.0, null, "raider")
+	_check("breaking a wall frees a slot", mm.can_build_at(p, home + Vector2i(4, -4), wall_item))
+	_check("walls and tower are easier to break", w.structure_max(home + Vector2i(-2, -4)) == 250.0 and w.structure_max(home + Vector2i(0, 4)) == 150.0 and Defs.obj(Defs.O_WOOD_WALL).hp == 120.0)
+	for k in 7:
+		w.set_object(home + Vector2i(-3 + k, -4), 0)
+	w.set_object(home + Vector2i(0, 4), 0)
+	mm.phase = old_phase
 	# Constellation companions' special attacks
 	p.orders = {"bastion": 0, "blood": 0, "constellation": 30}
 	p._sync_companions()

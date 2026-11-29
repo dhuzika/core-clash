@@ -176,5 +176,14 @@
   {"result": "frost_crossbow", "count": 1, "ingredients": {"ice_crystal": 2, "iron_ore": 12, "ox_horn": 1}, "station": "workbench"},
   {"result": "frost_wand", "count": 1, "ingredients": {"frost_essence": 2, "ice_crystal": 1, "antler": 1}, "station": "workbench"},
   {"result": "glacial_staff", "count": 1, "ingredients": {"frost_essence": 3, "ice_crystal": 2, "mammoth_tusk": 1}, "station": "workbench"},
-  {"result": "yeti_tome", "count": 1, "ingredients": {"yeti_fur": 2, "frost_essence": 2, "old_page": 3}, "station": "workbench"}
+  {"result": "yeti_tome", "count": 1, "ingredients": {"yeti_fur": 2, "frost_essence": 2, "old_page": 3}, "station": "workbench"},
+  {"result": "frost_axe", "count": 1, "ingredients": {"iron_ore": 12, "ice_crystal": 2, "ox_horn": 1}, "station": "workbench"},
+  {"result": "icicle_dagger", "count": 1, "ingredients": {"ice_crystal": 2, "frost_pelt": 1, "iron_ore": 6}, "station": "workbench"},
+  {"result": "caribou_bow", "count": 1, "ingredients": {"antler": 1, "caribou_hide": 2, "frost_pelt": 1}, "station": "workbench"},
+  {"result": "frost_sling", "count": 1, "ingredients": {"frost_gel": 3, "caribou_hide": 1}, "station": "workbench"},
+  {"result": "horn_knife", "count": 1, "ingredients": {"ox_horn": 1, "frost_pelt": 1, "iron_ore": 4}, "station": "workbench"},
+  {"result": "frost_quiver", "count": 1, "ingredients": {"caribou_hide": 2, "frost_pelt": 2, "antler": 1}, "station": "workbench"},
+  {"result": "frost_scepter", "count": 1, "ingredients": {"frost_essence": 2, "iron_ore": 8, "ice_crystal": 1}, "station": "workbench"},
+  {"result": "frozen_ritual_dagger", "count": 1, "ingredients": {"frost_essence": 1, "bear_claw": 1, "ice_crystal": 1}, "station": "workbench"},
+  {"result": "frost_runes", "count": 1, "ingredients": {"ice_crystal": 3, "frost_essence": 1}, "station": "workbench"}
 ]

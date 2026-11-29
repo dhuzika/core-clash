@@ -3247,6 +3247,8 @@ def mage_icons():
         "cultist_ritual_dagger": rdagger(F("8a6ab0"), F("3a1a4a")), "abyssal_kris": rdagger(F("3a2a6a"), F("1a1a2a")),
         "crypt_runes": runes(F("6a6a7a"), F("90a8ff")), "cultist_grimoire": tome(F("4a1a5a"), F("c080ff")),
         "frost_wand": wand(F("c8b090"), F("a0e0ff")), "glacial_staff": staff(F("a8c8e0"), F("d0f0ff")), "yeti_tome": tome(F("e8ecf2"), F("60a8ff")),
+        "frost_scepter": scepter(F("c8dcf4"), F("60c0ff")), "frozen_ritual_dagger": rdagger(F("a0d0f0"), F("2a3a4a")),
+        "frost_runes": runes(F("8a9aa8"), F("a0e0ff")),
     }
 
 
@@ -3314,6 +3316,7 @@ def archer_icons(obj_imgs):
         "owl_longbow": bow(F("8a7050"), True), "heartwood_longbow": bow(F("5a7a3a"), True), "unicorn_bow": bow(F("f8f8ff"), True),
         "bone_crossbow": crossbow(F("ece4d2")), "heavy_crossbow": crossbow(F("4a4a52")), "slime_sling": sling(F("60c060")),
         "antler_longbow": bow(F("c8b090"), True), "frost_crossbow": crossbow(F("a0c8e8")),
+        "caribou_bow": bow(F("8a7a68")), "frost_sling": sling(F("a0c8e8")), "frost_quiver": quiver(F("c8dcf4")),
         "batwing_bow": bow(F("4a3a50")), "nightwhisper_bow": bow(F("2a2a4a")), "barrow_longbow": bow(F("7a8a70"), True),
         "kobold_arbalest": crossbow(F("b0503a")), "gargoyle_sling": sling(F("7a7884")),
         "rat_skinner": x2(tint(i_sword("wooden"), F("a08a7a"))),
@@ -3465,12 +3468,14 @@ def main():
         "snowshoes": i_boots(F("8a7a68")), "mammoth_shield": i_shield(F("6a4a32"), F("f4ecd8")), "ice_crystal_ring": i_ring(F("a0e0ff")),
         "heart_of_winter": i_amulet(F("60a8ff"), F("c8e8ff")), "frostbite_sword": i_sword("iron"), "glacier_spear": i_spear(),
         "mammoth_maul": i_club(F("f4ecd8"), True, 1.5), "frostbrand": i_sword("iron"),
+        "frost_axe": i_axe("iron"), "icicle_dagger": i_sword("wooden"), "horn_knife": i_sword("wooden"),
     }
     tints = {"wolf_pelt_armor": F("9a9590"), "boar_hide_armor": F("6a4a34"), "bear_hide_armor": F("3a3430"),
              "scale_armor": F("e05a20"), "monkey_vest": F("8a5e3a"), "werewolf_armor": F("6a5a4a"), "bark_armor": F("5a7a3a"),
              "rotten_flesh": F("7a9a5a"), "wolf_fang_knife": F("e8e0d0"), "chief_saber": F("c8c8d8"),
              "ice_crystal": F("a0e0ff"), "frost_pelt_armor": F("c8dcf4"), "polar_bear_armor": F("f0f0ea"), "yeti_hide_armor": F("b8cce0"),
-             "frostbite_sword": F("a8d8ff"), "glacier_spear": F("a0d0f0"), "frostbrand": F("70b0ff")}
+             "frostbite_sword": F("a8d8ff"), "glacier_spear": F("a0d0f0"), "frostbrand": F("70b0ff"),
+             "frost_axe": F("a8d0f0"), "icicle_dagger": F("c8ecff"), "horn_knife": F("6a5a48")}
     for name, img in drops.items():
         if name in tints:
             img = tint(img, tints[name])

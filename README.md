@@ -155,7 +155,8 @@ Snow creatures only spawn in the snow (monsters.gd `"biome": "snow"`, Monsters.B
 - Mini-boss: Frost Giant (ice blast stuns): drops the Frost Giant Heart and sometimes Frostbrand.
 - Crafts (workbench): Frost Pelt / Polar Bear / Yeti Hide armor, Snowshoes, Mammoth Shield, Ice Crystal Ring,
   Heart of Winter; Frostbite Sword, Glacier Spear, Mammoth Maul, Antler Longbow, Frost Crossbow, Frost Wand,
-  Glacial Staff, Yeti Tome (frost weapons slow).
+  Glacial Staff, Yeti Tome, Frost Axe, Icicle Dagger, Caribou Bow, Frost Sling, Horn Knife, Frost Quiver, Frost Scepter,
+  Frozen Ritual Dagger, Frost Rune Stones: every weapon type (frost weapons slow).
 
 ## Dungeons (forest)
 

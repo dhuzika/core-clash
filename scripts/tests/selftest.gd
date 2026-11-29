@@ -2704,6 +2704,28 @@ func _misc_checks(w: World, p: Player) -> void:
 			if Items.get_def(dr[0]).is_empty():
 				bad_drops.append("%s:%s" % [k, dr[0]])
 	_check("snow biome: 12+ creatures, all drops are real items", snow.size() >= 12 and bad_drops.is_empty(), "%d creatures, bad: %s" % [snow.size(), bad_drops])
+	# every biome with its own creatures offers every weapon type (dropped, or crafted from its materials)
+	for roster in Monsters.BIOME_ROSTERS.values():
+		var mats := {}
+		var got := {}
+		for k in Monsters.MONSTERS:
+			if Monsters.MONSTERS[k].get("biome", "") == roster:
+				for dr in Monsters.MONSTERS[k].get("drops", []):
+					mats[dr[0]] = true
+					got[dr[0]] = true
+		for r in Items.recipes:
+			if r.ingredients.keys().any(func(ing): return mats.has(ing)):
+				got[r.result] = true
+		var covered := {}
+		for id in got:
+			var gd := Items.get_def(id)
+			if gd.get("weapon", false) and gd.has("class"):
+				covered[gd["class"]] = true
+			for oh in ["shield", "quiver", "tome"]:
+				if gd.has(oh):
+					covered[oh] = true
+		var missing_w := Skills.ALL_CLASSES.filter(func(c): return not covered.has(c))
+		_check("%s biome: a weapon of every type (18) drops or can be crafted" % roster, missing_w.is_empty(), str(missing_w))
 	Game.cheats["god"] = true
 	var fighters := []
 	for i in snow.size():

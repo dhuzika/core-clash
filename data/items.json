@@ -339,5 +339,14 @@
   "frost_crossbow": {"name": "Frost Crossbow", "stack": 1, "weapon": true, "ranged": true, "class": "crossbow", "damage": 18, "attack_speed": 1.6, "range": 280, "proj_speed": 660, "slow_chance": 0.2, "desc": "20% chance to slow."},
   "frost_wand": {"name": "Frost Wand", "stack": 1, "weapon": true, "ranged": true, "class": "wand", "damage": 13, "attack_speed": 0.52, "range": 230, "proj_speed": 560, "style": "orb", "color": [0.6, 0.85, 1.0], "slow_chance": 0.25, "desc": "25% chance to slow."},
   "glacial_staff": {"name": "Glacial Staff", "stack": 1, "weapon": true, "ranged": true, "class": "staff", "damage": 19, "attack_speed": 1.05, "range": 260, "proj_speed": 480, "style": "orb", "color": [0.55, 0.8, 1.0], "two_handed": true, "slow_chance": 0.2, "desc": "20% chance to slow."},
-  "yeti_tome": {"name": "Yeti Tome", "stack": 1, "tome": true, "max_hp": 30, "dmg_pct": 0.06, "cdr": 0.03, "desc": "Off-hand. Unlocks Tome skills. +30 max health, +6% damage, 3% shorter cooldowns."}
+  "yeti_tome": {"name": "Yeti Tome", "stack": 1, "tome": true, "max_hp": 30, "dmg_pct": 0.06, "cdr": 0.03, "desc": "Off-hand. Unlocks Tome skills. +30 max health, +6% damage, 3% shorter cooldowns."},
+  "frost_axe": {"name": "Frost Axe", "stack": 1, "weapon": true, "class": "axe", "damage": 18, "attack_speed": 1.1, "reach": 28, "tool": "axe", "speed": 2.0, "slow_chance": 0.15, "desc": "15% chance to slow. Chops trees fast."},
+  "icicle_dagger": {"name": "Icicle Dagger", "stack": 1, "weapon": true, "class": "dagger", "damage": 13, "attack_speed": 0.5, "reach": 22, "slow_chance": 0.15, "crit": 0.08, "desc": "15% chance to slow, +8% critical hits."},
+  "caribou_bow": {"name": "Caribou Bow", "stack": 1, "weapon": true, "class": "shortbow", "damage": 13, "attack_speed": 0.65, "ranged": true, "range": 230, "proj_speed": 540, "crit": 0.06, "desc": "+6% critical hits."},
+  "frost_sling": {"name": "Frost Sling", "stack": 1, "weapon": true, "class": "sling", "damage": 12, "attack_speed": 0.8, "ranged": true, "range": 210, "proj_speed": 440, "style": "rock", "slow_chance": 0.2, "desc": "20% chance to slow."},
+  "horn_knife": {"name": "Horn Knife", "stack": 1, "weapon": true, "class": "knife", "damage": 13, "attack_speed": 0.5, "reach": 24, "bleed_chance": 0.15, "desc": "15% chance to make foes bleed."},
+  "frost_quiver": {"name": "Frost Quiver", "stack": 1, "quiver": true, "atk_speed": 0.06, "max_hp": 15, "desc": "Off-hand quiver. +6% attack speed, +15 max health."},
+  "frost_scepter": {"name": "Frost Scepter", "stack": 1, "weapon": true, "class": "scepter", "damage": 16, "attack_speed": 1.0, "reach": 30, "slow_chance": 0.2, "desc": "20% chance to slow."},
+  "frozen_ritual_dagger": {"name": "Frozen Ritual Dagger", "stack": 1, "weapon": true, "class": "ritual", "damage": 13, "attack_speed": 0.56, "reach": 22, "lifesteal": 0.06, "desc": "6% lifesteal."},
+  "frost_runes": {"name": "Frost Rune Stones", "stack": 1, "weapon": true, "class": "runes", "damage": 15, "attack_speed": 0.85, "ranged": true, "range": 230, "proj_speed": 460, "style": "orb", "color": [0.6, 0.85, 1.0], "slow_chance": 0.2, "desc": "20% chance to slow."}
 }

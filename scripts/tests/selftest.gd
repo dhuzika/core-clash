@@ -2176,8 +2176,23 @@ func _mage_checks(w: World, p: Player) -> void:
 	mk.undead.clear()
 	await _wait(2)
 	# ---- Elemental Mage: choose an element, element ultimates
-	p.orders = {"necromancer": 0, "elemental": 25, "chronomancer": 0}
+	p.orders = {"necromancer": 0, "elemental": 26, "chronomancer": 0}
 	p.element = ""
+	# the Fire / Water / Air buttons must be visible in the K window (they were cut off below the milestone list)
+	var sp: SkillsPanel = Game.hud.skills_panel
+	sp._tab = "orders"
+	sp.visible = true
+	sp.refresh()
+	await _wait(3)
+	var fire_b: Button = null
+	for b in sp.find_children("*", "Button", true, false):
+		if b.text == "Fire" and b.is_visible_in_tree():
+			fire_b = b
+	var body_r: Rect2 = sp._body.get_global_rect()
+	_check("element buttons show inside the skills window (also past 25 points)", fire_b != null and body_r.encloses(fire_b.get_global_rect()),
+		"button %s, window %s" % [fire_b.get_global_rect() if fire_b else "none", body_r])
+	sp.visible = false
+	p.orders = {"necromancer": 0, "elemental": 25, "chronomancer": 0}
 	_check("elemental: R asks you to choose an element", p.current_ultimate().get("choose", false) and not p.cast(3, p.global_position))
 	p.choose_element("fire")
 	_check("element chosen: Fire → Fireball on R", p.element == "fire" and p.current_ultimate().get("id", "") == "fireball")

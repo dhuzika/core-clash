@@ -151,11 +151,17 @@ func _orders_tab() -> void:
 					refresh())
 				er.add_child(eb)
 			col.add_child(er)
+			# right under the +1 button: below the milestone list it would be cut off the window
+			col.move_child(pick, scroll.get_index())
+			col.move_child(er, scroll.get_index())
+			scroll.custom_minimum_size.y = 360
 		elif o == "elemental" and p.element != "":
 			var tag := Label.new()
 			tag.text = "Element: %s" % Orders.ELEMENT_NAMES[p.element]
 			tag.modulate = Orders.ELEMENT_COLORS[p.element]
 			col.add_child(tag)
+			col.move_child(tag, scroll.get_index())
+			scroll.custom_minimum_size.y = 395
 		var ms: Dictionary = od.milestones
 		var keys := ms.keys()
 		keys.sort()

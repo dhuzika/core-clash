@@ -97,7 +97,8 @@ Rebuild: `godot --headless --path . --export-release "Windows" build/windows/Cor
 3. Attacker: Join 1v1 -> type that IP -> Connect. Host presses Start. Both pick a class.
 Rules (light version, one raid decides): PREP 30 min (host can change it) each in your own world; the defender gets a
 Core to place. STAGING 5 min: attacker is sent near the defender's base into an orange zone (can't leave, can only build
-there); defender can't leave the blue ring (14 tiles around the core). RAID 15 min: destroy the core = attacker wins;
+there); defender can't leave the blue ring (14 tiles around the core). RAID 15 min (defender can only place traps now: no walls, doors,
+towers or anything else that blocks the way): destroy the core = attacker wins;
 otherwise defender wins. Attacker has 3 lives; defender always respawns but waits 10s, 20s, 30s...
 Attacker's prep: Siege Bombs (350 damage to buildings), Mercenary Contracts bought with coins (Goblin Brute, Bandit
 Archer, Goblin Sapper — they come with you when the raid starts), and a Spyglass that shows a scout report of the

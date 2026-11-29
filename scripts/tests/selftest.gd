@@ -2520,6 +2520,13 @@ func _misc_checks(w: World, p: Player) -> void:
 	_check("1v1: only 1 arrow tower", not mm.can_build_at(p, home + Vector2i(2, 4), tower_item))
 	w.damage_structure(home + Vector2i(-3, -4), 9999.0, null, "raider")
 	_check("breaking a wall frees a slot", mm.can_build_at(p, home + Vector2i(4, -4), wall_item))
+	mm.phase = "raid"
+	_check("raid: defender can't build walls, doors or towers",
+		not mm.can_build_at(p, home + Vector2i(4, -4), wall_item) and not mm.can_build_at(p, home + Vector2i(4, -4), Items.get_def("wood_wall"))
+		and not mm.can_build_at(p, home + Vector2i(4, -4), Items.get_def("door")))
+	_check("raid: defender can still place traps", mm.can_build_at(p, home + Vector2i(4, -4), Items.get_def("spike_trap"))
+		and mm.can_build_at(p, home + Vector2i(4, -4), Items.get_def("tar_pit")))
+	mm.phase = "prep"
 	_check("walls and tower are easier to break", w.structure_max(home + Vector2i(-2, -4)) == 250.0 and w.structure_max(home + Vector2i(0, 4)) == 150.0 and Defs.obj(Defs.O_WOOD_WALL).hp == 120.0)
 	for k in 7:
 		w.set_object(home + Vector2i(-3 + k, -4), 0)

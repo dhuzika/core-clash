@@ -176,6 +176,7 @@ func _start_staging() -> void:
 	if p.global_position.distance_to(base_center) > BASE_RADIUS * World.TS:
 		p.teleport(base_center + Vector2(0, 40), true)
 	Game.message("STAGING: the raider is arriving! You can't leave your base for %d min." % ceili(time_left / 60.0), Color(1, 0.75, 0.5))
+	Game.message("Last chance to build walls: once the raid starts you can only place traps.", Color(1, 0.75, 0.5))
 	if Game.net:
 		Game.net.request_raider()
 
@@ -244,6 +245,8 @@ func _start_raid() -> void:
 	phase = "raid"
 	time_left = float(cfg.raid)
 	Game.message("THE RAID BEGINS! Protect your core for %d minutes." % maxi(1, roundi(time_left / 60.0)), Color(1, 0.5, 0.4))
+	if role != "attacker":
+		Game.message("No more walls, doors or towers now - traps only.", Color(1, 0.7, 0.5))
 
 
 # ================================================================ attacker: load the defender's world
@@ -365,6 +368,8 @@ func build_block_reason(p: Player, c: Vector2i, item: Dictionary) -> String:
 	if p.team == "raider":
 		if zone_center == Vector2.INF or pos.distance_to(zone_center) > ZONE_RADIUS * World.TS:
 			return "You can only build inside your zone (the orange ring)."
+	elif phase == "raid" and oid > 0 and Defs.obj(oid).get("block", false):
+		return "During the raid you can't build anything that blocks the way (walls, doors, towers...). Traps still work."
 	elif phase == "staging" and pos.distance_to(base_center) > BASE_RADIUS * World.TS:
 		return "During staging you can only build inside your base."
 	return ""

@@ -554,8 +554,10 @@ func _on_slot_clicked(i: int, button: int) -> void:
 
 # ---------------------------------------------------------------- crafting
 func recipe_state(r: Dictionary, who: Player = null) -> int:
-	## 0 = craftable, 1 = station ok but missing items, 2 = needs a station nearby
+	## 0 = craftable, 1 = station ok but missing items, 2 = needs a station nearby, 3 = another class's gear
 	var p := who if who != null else Game.player
+	if not recipe_for_class(r, p):
+		return 3
 	if r.has("requires") and not p.has_milestone(String(r.requires)):
 		return 2
 	if Game.cheats.get("free_craft", false):
@@ -564,6 +566,12 @@ func recipe_state(r: Dictionary, who: Player = null) -> int:
 	if station != "" and not p.has_station(station):
 		return 2
 	return 0 if p.inventory.has_all(r.ingredients) else 1
+
+
+static func recipe_for_class(r: Dictionary, p: Player) -> bool:
+	## You only see (and can craft) the weapons and gear of your own class.
+	var owner := Items.class_owner(String(r.result))
+	return owner == "" or owner == p.char_class
 
 
 static func craft_category(id: String) -> String:
@@ -584,11 +592,13 @@ static func craft_category(id: String) -> String:
 
 func _rebuild_crafting() -> void:
 	var entries := []
-	var sig := _craft_cat
+	var sig := _craft_cat + Game.player.char_class
 	for r in Items.recipes:
 		if _craft_cat != "All" and craft_category(r.result) != _craft_cat:
 			continue
 		var st := recipe_state(r)
+		if st == 3:
+			continue
 		entries.append([st, r])
 		sig += str(st)
 		if st == 1:   # keep "what's missing" up to date as you gather

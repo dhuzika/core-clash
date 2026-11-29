@@ -1795,8 +1795,16 @@ func _archer_checks(w: World, p: Player) -> void:
 	for am in ["fire_arrows", "poison_arrows", "frost_arrows", "net_arrows", "tracer_arrows"]:
 		p.inventory.remove(am, p.inventory.count_of(am))
 	p.inventory.slots[Player.SLOT_AMMO] = null
+	_check("knight crafting: swords and shields shown, bows / arrows / wands / tomes hidden",
+		Game.hud.recipe_state(_recipe("wooden_sword")) != 3 and Game.hud.recipe_state(_recipe("wooden_shield")) != 3
+		and Game.hud.recipe_state(_recipe("wooden_shortbow")) == 3 and Game.hud.recipe_state(_recipe("fire_arrows")) == 3
+		and Game.hud.recipe_state(_recipe("apprentice_wand")) == 3 and Game.hud.recipe_state(_recipe("worn_tome")) == 3)
 	p.become_class("archer")
 	await _wait(2)
+	_check("archer crafting: bows / arrows shown, swords hidden, gathering axe for everyone",
+		Game.hud.recipe_state(_recipe("wooden_shortbow")) != 3 and Game.hud.recipe_state(_recipe("fire_arrows")) != 3
+		and Game.hud.recipe_state(_recipe("wooden_sword")) == 3 and Game.hud.recipe_state(_recipe("copper_axe")) != 3
+		and not Game.hud.craft(_recipe("wooden_sword")))
 	_check("archer: class switch (orders, starters, bow + quiver, kit)", p.char_class == "archer" and p.orders.has("sylph") and p.orders.has("outrider") and p.orders.has("trickster")
 		and p.skills_owned.has("quickdraw") and p.weapon_class() == "shortbow" and p.has_quiver() and p.kit != null and not p.skills_owned.has("cleave"))
 	_check("archer reaches far", p.reach() >= 190.0)
@@ -2034,6 +2042,9 @@ func _mage_checks(w: World, p: Player) -> void:
 	_clear_area(p.cell(), 14)
 	p.become_class("mage")
 	await _wait(2)
+	_check("mage crafting: wands / tomes shown, bows hidden",
+		Game.hud.recipe_state(_recipe("apprentice_wand")) != 3 and Game.hud.recipe_state(_recipe("worn_tome")) != 3
+		and Game.hud.recipe_state(_recipe("wooden_shortbow")) == 3)
 	_check("mage: class switch (orders, starters, wand + tome, kit)", p.char_class == "mage" and p.orders.has("necromancer") and p.orders.has("elemental")
 		and p.orders.has("chronomancer") and p.skills_owned.has("magic_missiles") and p.weapon_class() == "wand" and p.has_tome() and p.kit is MageKit
 		and p.inventory.count_of("apprentice_staff") == 1 and not p.skills_owned.has("cleave"))

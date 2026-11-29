@@ -52,6 +52,29 @@ func ability_icon(id: String) -> Texture2D:
 const RARITY := {"uncommon": Color(0.4, 0.95, 0.4), "rare": Color(0.4, 0.65, 1.0), "epic": Color(0.8, 0.45, 1.0), "legendary": Color(1.0, 0.6, 0.2)}
 
 
+# basic gathering tools anyone can craft, whatever their class (archers and mages still need to chop wood)
+const SHARED_TOOLS := ["copper_axe", "iron_axe"]
+
+
+func class_owner(id: String) -> String:
+	## Which character class an item is gear for: "knight" / "archer" / "mage", or "" for everyone.
+	if id in SHARED_TOOLS:
+		return ""
+	var d := get_def(id)
+	if d.has("shield"):
+		return "knight"
+	if d.has("quiver") or d.get("ammo", false):
+		return "archer"
+	if d.has("tome"):
+		return "mage"
+	if d.get("weapon", false) and d.has("class"):
+		var c := String(d["class"])
+		for ch in ["knight", "archer", "mage"]:
+			if c in Skills.classes_for(ch):
+				return ch
+	return ""
+
+
 func rarity_color(r: String) -> Color:
 	return RARITY.get(r, Color(0.33, 0.38, 0.52))
 

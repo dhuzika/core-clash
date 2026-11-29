@@ -177,7 +177,7 @@ Alchemy Table: swiftness / strength / stoneskin / night-eye potions, brain tonic
 fire bombs and poison flasks. Movement gear with cooldowns: glider (over anything), grappling hook (pull to a
 tree / rock / wall), climbing claws (over ridges and walls). Digging claws, darts, lucky charm. Weapons with
 properties: unicorn lance (heal on hit), werewolf claws (lifesteal), dire fang blade (bleed), heartwood maul
-(stun), heartwood shield (regen). Crafting window has category tabs.
+(stun), heartwood shield (regen). Crafting window has category tabs and only lists your own class's weapons and gear (shields = knight; bows, quivers, arrows = archer; wands, staffs, tomes = mage); copper / iron axes stay craftable for everyone for chopping.
 
 ## Forest nature + structures (scripts/world/structures.gd, chunk_gen.gd)
 

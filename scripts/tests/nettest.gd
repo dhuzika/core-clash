@@ -81,6 +81,7 @@ func _host_tick(mm: MatchManager) -> void:
 		if mode != "pvp":
 			r.inventory.slots[Player.SLOT_WEAPON] = {"id": "huge_club", "count": 1}
 		_ok["raider_class"] = r.char_class
+		_ok["mercs_arrived"] = get_tree().get_nodes_in_group("allies").filter(func(a): return a.team == "raider" and a.kind.begins_with("merc")).size()
 		_ok["raider_spawned"] = r.team == "raider" and r.remote
 	if mode == "pvp" and mm.phase == "raid" and mm.raider != null and is_instance_valid(mm.raider):
 		var r := mm.raider
@@ -131,6 +132,14 @@ func _client_tick(mm: MatchManager) -> void:
 	var p := Game.player
 	if mode == "pvp" and mm.phase == "prep" and p.char_class != "archer" and not Net.in_raid_view:
 		p.become_class("archer")   # the case that failed in a real match: an archer raider
+		p.inventory.add("merc_brute_contract", 1)
+		p.inventory.add("merc_sapper_contract", 1)
+		p.inventory.add("spyglass", 1)
+	if mode == "pvp" and mm.phase == "prep" and not _ok.has("scout_sent") and _t > 4.0:
+		_ok["scout_sent"] = true
+		p.use_slot(p.inventory.bag_indices().filter(func(i): return p.inventory.slots[i] != null and p.inventory.slots[i]["id"] == "spyglass")[0])
+	if not mm.last_scout.is_empty():
+		_ok["scout_report"] = mm.last_scout.core
 	if not Net.in_raid_view:
 		return
 	var w := Game.world

@@ -578,7 +578,7 @@ static func craft_category(id: String) -> String:
 		return "Traps & Defenses" if od.has("trap") or od.has("lure") or od.has("thorns") or od.has("defense") else "Building"
 	if d.has("floor"):
 		return "Building"
-	if d.has("food") or d.has("heal") or d.has("potion") or d.has("elixir") or d.has("throw") or d.has("use") or d.has("buff") or d.has("mana"):
+	if d.has("food") or d.has("heal") or d.has("potion") or d.has("elixir") or d.has("throw") or d.has("use") or d.has("buff") or d.has("mana") or d.has("merc"):
 		return "Consumables"
 	return "Materials"
 
@@ -592,6 +592,9 @@ func _rebuild_crafting() -> void:
 		var st := recipe_state(r)
 		entries.append([st, r])
 		sig += str(st)
+		if st == 1:   # keep "what's missing" up to date as you gather
+			for k in r.ingredients:
+				sig += str(mini(Game.player.inventory.count_of(k), int(r.ingredients[k])))
 	if sig == _craft_sig:
 		return
 	_craft_sig = sig
@@ -615,9 +618,29 @@ func _rebuild_crafting() -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(0, 38)
 		b.disabled = st != 0
-		b.tooltip_text = Items.describe(r.result)
+		var need := recipe_missing(r)
+		b.tooltip_text = Items.describe(r.result) + ("\n\n" + need if need != "" else "\n\nYou can craft this now.")
 		b.pressed.connect(craft.bind(r))
 		_craft_list.add_child(b)
+
+
+func recipe_missing(r: Dictionary) -> String:
+	## What you still need for a recipe, for its tooltip.
+	var p := Game.player
+	var lines: Array[String] = []
+	if r.has("requires") and not p.has_milestone(String(r.requires)):
+		lines.append("Needs the %s passive (Trickster)." % String(r.requires).replace("_", " ").capitalize())
+	var station: String = r.get("station", "")
+	if station != "" and not p.has_station(station):
+		lines.append("Needs a %s: carry one in your backpack or stand near one." % Items.name_of(station).to_lower())
+	for k in r.ingredients:
+		var have := p.inventory.count_of(k)
+		var want := int(r.ingredients[k])
+		if have < want:
+			lines.append("  %d more %s  (you have %d / %d)" % [want - have, Items.name_of(k), have, want])
+	if lines.is_empty():
+		return ""
+	return "Missing:\n" + "\n".join(lines)
 
 
 func craft(r: Dictionary, who: Player = null) -> bool:
@@ -661,13 +684,15 @@ class MinimapMarks extends Control:
 		for dg in w.layout.dungeons:
 			var e := Vector2(dg.entrance) + Vector2(0.5, 0.5)
 			var d := e.distance_squared_to(Vector2(p.cell()))
-			if d < nd:
+			var done: bool = Game.dungeons != null and Game.dungeons.is_cleared(dg)
+			if d < nd and not done:   # the arrow points to the nearest dungeon you haven't cleared
 				nd = d
 				nearest = e
 			if reg.has_point(e):
-				any_in_view = true
+				if not done:
+					any_in_view = true
 				var at := (e - reg.position) * k
-				var col := Color(0.8, 0.45, 1.0) if p.level >= Dungeons.MIN_LEVEL else Color(0.6, 0.55, 0.65)
+				var col := Color(0.45, 0.45, 0.5) if done else (Color(0.8, 0.45, 1.0) if p.level >= Dungeons.MIN_LEVEL else Color(0.6, 0.55, 0.65))
 				var pts := PackedVector2Array([at + Vector2(0, -5), at + Vector2(5, 0), at + Vector2(0, 5), at + Vector2(-5, 0)])
 				draw_colored_polygon(pts, col)
 				pts.append(at + Vector2(0, -5))

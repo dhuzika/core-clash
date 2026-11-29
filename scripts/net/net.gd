@@ -140,6 +140,24 @@ func _rpc_submit_raider(state: Dictionary) -> void:
 		Game.match_mgr.spawn_raider(state, multiplayer.get_remote_sender_id())
 
 
+func request_scout() -> void:
+	if active() and other_id != 0:
+		_rpc_request_scout.rpc_id(other_id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_request_scout() -> void:
+	if is_host and Game.match_mgr:
+		_rpc_scout_report.rpc_id(multiplayer.get_remote_sender_id(), Game.match_mgr.scout_report())
+		Game.message("You feel watched... (the attacker scouted your base)", Color(1, 0.7, 0.5))
+
+
+@rpc("authority", "call_remote", "reliable", 1)
+func _rpc_scout_report(rep: Dictionary) -> void:
+	if Game.match_mgr:
+		Game.match_mgr.show_scout(rep)
+
+
 func send_world(seed_v: int, edits: Array, info: Dictionary) -> void:
 	_rpc_enter_world.rpc_id(other_id, seed_v, edits, info)
 

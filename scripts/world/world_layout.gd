@@ -900,10 +900,12 @@ func _place_dungeons() -> void:
 		# small ones show up early (forest level 8+), bigger ones deeper in; fall back lower if there's no room
 		var min_lvl: float = {"large": 16.0, "medium": 12.0, "small": 8.0}[size]
 		var placed := false
+		# small dungeons try the early forest (up to level 14) first, so some are close to home
+		var max_lvl: float = 14.0 if size == "small" else 99.0
 		for lv in [min_lvl, min_lvl - 3.0, 6.0]:
 			for spacing in [9.0, 7.0, 5.0, 3.0]:
 				for i in cands:
-					if level[i] < lv:
+					if level[i] < lv or (level[i] > max_lvl and lv == min_lvl):
 						continue
 					var cell := Vector2i(i % cw, i / cw) * SCALE + Vector2i(4, 4)
 					if Vector2(cell).distance_to(Vector2(spawn_cell)) < 10.0 * SCALE:

@@ -68,7 +68,7 @@ func describe(id: String) -> String:
 	for st in [["max_hp", "%+d max health", 1.0], ["dmg_pct", "%+d%% damage", 100.0], ["atk_speed", "%+d%% attack speed", 100.0],
 			["lifesteal", "%d%% lifesteal", 100.0], ["cdr", "%d%% shorter cooldowns", 100.0], ["stamina", "%+d stamina", 1.0],
 			["thorns", "attackers take %d%% back", 100.0], ["crit", "%d%% critical hits", 100.0], ["poison_chance", "%d%% chance to poison", 100.0],
-			["bleed_chance", "%d%% chance to bleed", 100.0], ["stun_chance", "%d%% chance to stun", 100.0], ["undead_bane", "%+d%% vs undead", 100.0],
+			["bleed_chance", "%d%% chance to bleed", 100.0], ["stun_chance", "%d%% chance to stun", 100.0], ["slow_chance", "%d%% chance to slow", 100.0], ["undead_bane", "%+d%% vs undead", 100.0],
 			["execute", "%+d%% vs enemies under 30%% health", 100.0]]:
 		if d.has(st[0]) and not d.has("desc"):
 			lines.append(st[1] % int(round(float(d[st[0]]) * float(st[2]))))

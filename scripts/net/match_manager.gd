@@ -212,6 +212,14 @@ func spawn_raider(state: Dictionary, peer: int) -> void:
 	r.global_position = zone_center
 	w.ysort.add_child(r)
 	r.import_state(state)
+	var mercs := 0
+	for i in r.inventory.bag_indices():   # mercenary contracts: they come along for the raid
+		var it = r.inventory.slots[i]
+		if it != null and Items.get_def(it["id"]).has("merc"):
+			for n in int(it["count"]):
+				r.hire_merc(String(Items.get_def(it["id"]).merc), true)
+				mercs += 1
+			r.inventory.slots[i] = null
 	r.display_name = "Raider"
 	r.hp = r.max_hp
 	r.respawn_point = zone_center
@@ -221,7 +229,9 @@ func spawn_raider(state: Dictionary, peer: int) -> void:
 		edits.append([c, w.get_ground(c), w.get_object(c)])
 	Game.net.send_world(Game.world_seed, edits, {"zone": zone_center, "base": base_center, "core": core_cell,
 		"owners": w.owners, "t": time_left})
-	Game.message("The raider has arrived to the %s." % _direction(zone_center - base_center), Color(1, 0.6, 0.4))
+	Game.message("The raider has arrived to the %s%s." % [_direction(zone_center - base_center), (" with %d mercenar%s" % [mercs, "y" if mercs == 1 else "ies"]) if mercs > 0 else ""], Color(1, 0.6, 0.4))
+	if mercs > 0:
+		r.msg("%d mercenar%s came with you." % [mercs, "y" if mercs == 1 else "ies"], Color(1, 0.85, 0.5))
 
 
 static func _direction(v: Vector2) -> String:
@@ -302,6 +312,39 @@ func on_core_placed(c: Vector2i) -> void:
 	if phase == "prep":
 		Game.message("Core placed. Your base is the area around it (blue ring once the raider comes).", Color(0.6, 0.9, 1))
 		_attach_rings()
+
+
+func scout_report() -> Dictionary:
+	## Host: what the attacker's spyglass sees of the defender's base.
+	var w := Game.world
+	var center: Vector2i = core_cell if core_cell.x > -9999 else Game.player.cell()
+	var hide_traps := Game.player.has_milestone("hidden_traps")
+	var cells := []
+	var counts := {}
+	var r := BASE_RADIUS + 4
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			var c := center + Vector2i(x, y)
+			if not w.built.has(c) or w.built[c][0] != "player":
+				continue
+			var oid := w.get_object(c)
+			var od := Defs.obj(oid)
+			if od.has("trap") and hide_traps:
+				continue
+			cells.append([x, y, oid])
+			counts[od.name] = int(counts.get(od.name, 0)) + 1
+	return {"cells": cells, "counts": counts, "core": core_cell.x > -9999, "r": r}
+
+
+var last_scout: Dictionary = {}
+
+
+func show_scout(rep: Dictionary) -> void:
+	last_scout = rep
+	var panel := ScoutPanel.new()
+	panel.report = rep
+	_ui.add_child(panel)
+	Game.message("Scout report: %s" % (", ".join(rep.counts.keys().map(func(k): return "%d %s" % [rep.counts[k], k])) if not rep.counts.is_empty() else "nothing built yet"), Color(0.8, 0.9, 1))
 
 
 func can_move_core() -> bool:
@@ -421,3 +464,49 @@ class MatchRings extends Node2D:
 		if mm.zone_center != Vector2.INF and mm.phase in ["staging", "raid"]:
 			var zc := Color(1.0, 0.6, 0.25, 0.6 if mm.phase == "staging" else 0.3)
 			draw_arc(mm.zone_center, MatchManager.ZONE_RADIUS * World.TS, 0, TAU, 72, zc, 3.0)
+
+
+
+# ================================================================ the spyglass report
+class ScoutPanel extends PanelContainer:
+	var report: Dictionary
+	var _life := 25.0
+
+	func _ready() -> void:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.06, 0.07, 0.09, 0.95)
+		sb.border_color = Color(0.6, 0.75, 1.0)
+		sb.set_border_width_all(2)
+		sb.set_content_margin_all(8)
+		add_theme_stylebox_override("panel", sb)
+		position = Vector2(30, 90)
+		custom_minimum_size = Vector2(330, 380)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: queue_free())
+
+	func _process(delta: float) -> void:
+		_life -= delta
+		if _life <= 0.0:
+			queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		var f := ThemeDB.fallback_font
+		draw_string(f, Vector2(10, 22), "SCOUT REPORT: the defender's base", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.75, 0.88, 1))
+		var r := int(report.r)
+		var k := 300.0 / (2 * r + 1)
+		var o := Vector2(15, 34)
+		draw_rect(Rect2(o, Vector2(300, 300)), Color(0.18, 0.3, 0.16))
+		draw_arc(o + Vector2(150, 150), MatchManager.BASE_RADIUS * k, 0, TAU, 48, Color(0.4, 0.75, 1, 0.6), 1.5)
+		for e in report.cells:
+			var od := Defs.obj(int(e[2]))
+			var col: Color = od.get("color", Color.WHITE)
+			draw_rect(Rect2(o + Vector2((e[0] + r) * k, (e[1] + r) * k), Vector2(k, k)), col)
+			if od.get("core", false):
+				draw_circle(o + Vector2((e[0] + r + 0.5) * k, (e[1] + r + 0.5) * k), k * 1.2, Color(0.4, 0.9, 1))
+		if not report.core:
+			draw_string(f, o + Vector2(60, 150), "No core placed yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.8, 0.6))
+		var y := 352.0
+		var line := ", ".join(report.counts.keys().map(func(n): return "%d %s" % [report.counts[n], n]))
+		draw_string(f, Vector2(10, y), line if line != "" else "Nothing built yet.", HORIZONTAL_ALIGNMENT_LEFT, 310, 11, Color(1, 1, 1))
+		draw_string(f, Vector2(10, y + 18), "(click to close)", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.7, 0.7, 0.75))

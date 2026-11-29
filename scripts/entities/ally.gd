@@ -14,9 +14,13 @@ const KINDS := {
 	"serpent": {"name": "Star Serpent", "sheet": "salamander", "hp": 0.7, "dmg": 0.5, "speed": 140.0, "scale": 1.25, "range": 0.0,
 		"special": {"name": "Venom Spit", "cd": 7.0, "range": 210.0}},
 	# archer
-	"fairy": {"name": "Fairy", "sheet": "fairy", "hp": 0.35, "dmg": 0.4, "speed": 150.0, "scale": 0.9, "range": 170.0, "heal": true, "tint": [1.2, 1.0, 1.3]},
-	"fairy2": {"name": "Fairy", "sheet": "fairy", "hp": 0.35, "dmg": 0.4, "speed": 150.0, "scale": 0.9, "range": 170.0, "heal": true, "tint": [1.0, 1.25, 1.2]},
+	"fairy": {"name": "Fairy", "sheet": "fairy", "hp": 0.35, "dmg": 0.65, "speed": 220.0, "scale": 0.9, "range": 240.0, "heal": true, "fly": true, "orbit": 0.0, "tint": [1.2, 1.0, 1.3]},
+	"fairy2": {"name": "Fairy", "sheet": "fairy", "hp": 0.35, "dmg": 0.65, "speed": 220.0, "scale": 0.9, "range": 240.0, "heal": true, "fly": true, "orbit": PI, "tint": [1.0, 1.25, 1.2]},
 	"decoy": {"name": "Decoy", "sheet": "", "hp": 0.4, "dmg": 0.0, "speed": 0.0, "scale": 1.0, "range": 0.0, "taunt": true, "idle": true, "tint": [0.8, 0.7, 1.1]},
+	# mercenaries (hired with contracts; in a 1v1 they come with the attacker)
+	"merc_brute": {"name": "Goblin Brute", "sheet": "goblin_brute", "hp": 1.3, "dmg": 0.8, "speed": 115.0, "scale": 1.35, "range": 0.0, "tint": [1.0, 0.95, 0.85]},
+	"merc_archer": {"name": "Bandit Archer", "sheet": "bandit_archer", "hp": 0.6, "dmg": 0.6, "speed": 120.0, "scale": 1.0, "range": 210.0, "tint": [1.0, 1.0, 1.0]},
+	"merc_sapper": {"name": "Goblin Sapper", "sheet": "goblin", "hp": 0.6, "dmg": 0.5, "speed": 125.0, "scale": 0.85, "range": 0.0, "sapper": true, "tint": [1.25, 0.85, 0.6]},
 	"titan": {"name": "Phantom Titan", "sheet": "phantom_titan", "hp": 6.0, "dmg": 3.0, "speed": 120.0, "scale": 3.0, "range": 0.0, "taunt": true,
 		"aoe": 80.0, "hunt": 520.0, "tint": [1.0, 1.0, 1.0]},
 }
@@ -32,6 +36,8 @@ var _cd := 0.0
 var _foe: Creature = null
 var _think := 0.0
 var special_cd := 3.0        # first special a few seconds after appearing
+var _fly_t := 0.0
+var _pulse_t := 2.0
 var _casting := 0.0           # wind-up of a special (stands still)
 
 
@@ -91,6 +97,11 @@ func _after_physics(delta: float) -> void:
 	if p.has_milestone("celestial_guidance") and global_position.distance_to(p.global_position) < 90.0 and hp < max_hp:
 		hp = minf(max_hp, hp + max_hp * 0.02 * delta)
 	if _def.get("idle", false):
+		return
+	if _def.get("fly", false):
+		_fairy_tick(p, delta)
+		return
+	if _def.get("sapper", false) and _sapper_tick(p, delta):
 		return
 	if _def.get("heal", false) and p._since_combat > 4.0:
 		p.heal_quiet(p.max_hp * 0.015 * delta)
@@ -267,3 +278,96 @@ func _spit(foe: Creature) -> void:
 	pr.on_impact = func(pos: Vector2):
 		Hazard.spawn(pos, 56.0, 4.0, cloud_dps, Color(0.55, 0.9, 0.3), t, me if is_instance_valid(me) else null)
 	Game.world.overlay.add_child(pr)
+
+
+# ================================================================ fairies (Sylph): fly around you, shoot, heal
+func _fairy_tick(p: Player, delta: float) -> void:
+	collision_mask = 0   # flies over trees and walls
+	_fly_t += delta
+	# circle around the player and keep up, whatever happens
+	var spot := p.global_position + Vector2.from_angle(_fly_t * 1.6 + float(_def.orbit)) * 34.0 + Vector2(0, -6)
+	var dist := global_position.distance_to(spot)
+	if dist > 500.0:
+		global_position = spot
+		Effect.burst(spot, Color(1, 0.8, 1), 12.0)
+	else:
+		global_position = global_position.move_toward(spot, maxf(float(_def.speed), dist * 5.0) * delta)
+	sprite.frame = (sprite.frame / 3) * 3 + 1 + int(_fly_t * 8.0) % 2   # wings keep flapping
+	# heal pulse, in or out of combat
+	_pulse_t -= delta
+	if _pulse_t <= 0.0:
+		_pulse_t = 5.0
+		if p.hp < p.max_hp * 0.9 and not p.dead:
+			p.heal(p.max_hp * 0.04)
+			Effect.ring(p.global_position, Color(1, 0.75, 1), 22.0, 0.4)
+	# shoot the nearest enemy around the player (never wander off after it)
+	_cd -= delta
+	if _cd > 0.0:
+		return
+	var foe: Creature = null
+	var bd := float(_def.range)
+	for e in Skills._enemies(team):
+		if e is Enemy and (e.def.get("temper", "") == "passive" or not e.hostile):
+			continue
+		var d: float = e.global_position.distance_to(global_position)
+		if d < bd and e.global_position.distance_to(p.global_position) < 260.0:
+			bd = d
+			foe = e
+	if foe == null:
+		return
+	_cd = 0.8
+	face_toward(foe.global_position)
+	var dir := (foe.global_position - global_position).normalized()
+	var pr := Projectile.new()
+	pr.team = team
+	pr.owner_creature = self
+	pr.style = "orb"
+	pr.color = Color(1.0, 0.7, 1.0)
+	pr.position = global_position + Vector2(0, -6) + dir * 6.0
+	pr.vel = dir * 460.0
+	pr.max_range = float(_def.range) + 30.0
+	pr.damage = damage()
+	pr.hit_radius = 5.0
+	pr.over_walls = true
+	if p.has_milestone("will_o_wisp"):
+		pr.effect = {"blind": 2.0}
+	Game.world.overlay.add_child(pr)
+
+
+# ================================================================ sapper mercenary: blows up enemy buildings
+var _sap_target := Vector2i(-99999, -99999)
+var _sap_cd := 0.0
+
+
+func _sapper_tick(p: Player, delta: float) -> bool:
+	## Returns true while busy with a building (otherwise it fights / follows like any ally).
+	var w := Game.world
+	_sap_cd -= delta
+	if _sap_target.x < -9999 or not w.can_damage_structure(_sap_target, team):
+		_sap_target = Vector2i(-99999, -99999)
+		var best := 300.0
+		for c in w.structures_in(global_position, 300.0, team):
+			var d: float = w.cell_pos(c).distance_to(global_position)
+			if d < best:
+				best = d
+				_sap_target = c
+		if _sap_target.x < -9999:
+			return false
+	var at := w.cell_pos(_sap_target)
+	if global_position.distance_to(at) > 70.0:
+		if not is_moving():
+			move_to(at)
+		return true
+	stop()
+	face_toward(at)
+	if _sap_cd <= 0.0:
+		_sap_cd = 2.5
+		Effect.telegraph(at, Color(1, 0.55, 0.2), 40.0, 0.5)
+		var t := team
+		var me := self
+		var dmg := damage() * 6.0
+		get_tree().create_timer(0.5).timeout.connect(func():
+			Effect.burst(at, Color(1, 0.55, 0.2), 40.0)
+			for c in Game.world.structures_in(at, 40.0, t):
+				Game.world.damage_structure(c, dmg, me if is_instance_valid(me) else null, t))
+	return true

@@ -17,6 +17,14 @@ func _ready() -> void:
 	Game.dungeons = self
 
 
+func is_cleared(dg: Dictionary) -> bool:
+	## Boss beaten and not refilled yet.
+	if not state.has(dg.id):
+		return false
+	var s: Dictionary = state[dg.id]
+	return s.cleared and Game.time - float(s.cleared_at) < Dungeons.RESET_TIME
+
+
 func st(dg: Dictionary) -> Dictionary:
 	if not state.has(dg.id):
 		state[dg.id] = {"cleared": false, "cleared_at": -1e9, "rooms": {}, "alive": {}}

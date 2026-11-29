@@ -163,6 +163,9 @@ func generate(seed: int, w: int, h: int) -> void:
 	overlay = Overlay.new()
 	overlay.z_index = 30
 	add_child(overlay)
+	var bars := StructBars.new()
+	bars.z_index = 31
+	add_child(bars)
 
 	astar.cell_size = Vector2(1, 1)
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES

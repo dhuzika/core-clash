@@ -3140,6 +3140,20 @@ def archer_sheets():
     return sheets
 
 
+def siege_bomb():
+    img = i_bomb()
+    rect(img, 4, 6, 11, 7, hexc("8a6a3a")); rect(img, 4, 10, 11, 11, hexc("8a6a3a"))
+    return x2(img)
+
+
+def spyglass():
+    img = new(16)
+    for t in range(12):
+        rect(img, 2 + t, 12 - t, 3 + t, 13 - t, hexc("c8a040") if t % 4 else hexc("8a6a2a"))
+    blob(img, 13, 3, 2, 2, hexc("90d0ff"), light=0.5)
+    return x2(img)
+
+
 def archer_icons(obj_imgs):
     F = hexc
     def bow(col, big=False):
@@ -3186,6 +3200,14 @@ def archer_icons(obj_imgs):
         "fire_arrows": ammo(F("ff6020")), "poison_arrows": ammo(F("9040d0")), "frost_arrows": ammo(F("90d8ff")),
         "net_arrows": ammo(F("e8e8e0")), "tracer_arrows": ammo(F("ffe040")),
         "trick_chest": x2(tint(i_shield(F("d0a040"), F("8a5a30")), F("d0a040"))) if False else fit32(obj_imgs["trick_chest"]),
+        "bone_shortbow": bow(F("ece4d2")), "hunters_bow": bow(F("8a8580")), "venom_bow": bow(F("8a40c0")), "fairy_bow": bow(F("ffa0e0")),
+        "owl_longbow": bow(F("8a7050"), True), "heartwood_longbow": bow(F("5a7a3a"), True), "unicorn_bow": bow(F("f8f8ff"), True),
+        "bone_crossbow": crossbow(F("ece4d2")), "heavy_crossbow": crossbow(F("4a4a52")), "slime_sling": sling(F("60c060")),
+        "copper_spear": x2(tint(i_spear(), F("d27d46"))), "copper_dagger": x2(tint(i_sword("wooden"), F("d27d46"))),
+        "iron_dagger": x2(tint(i_sword("wooden"), F("c8c8d0"))), "iron_mace": x2(i_club(F("8a8c96"), True, 1.1)),
+        "bone_axe": x2(tint(i_axe("iron"), F("ece4d2"))),
+        "siege_bomb": siege_bomb(), "spyglass": spyglass(),
+        "merc_brute_contract": x2(i_page(F("4a7a30"))), "merc_archer_contract": x2(i_page(F("3a5a2a"))), "merc_sapper_contract": x2(i_page(F("d06020"))),
     }
 
 

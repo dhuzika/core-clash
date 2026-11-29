@@ -1132,6 +1132,8 @@ func _basic_hit(t: Creature, ranged: bool = false, mult: float = 1.0) -> void:
 			t.poison(attack_damage() * 0.2, 4.0)
 		if randf() < float(wd.get("stun_chance", 0.0)):
 			t.add_status("stun", 0.8)
+		if randf() < float(wd.get("slow_chance", 0.0)):
+			t.add_status("slow", 1.5)
 	Effect.burst(t.global_position + Vector2(0, -10), Color(1, 1, 1), 10.0)
 	if cls == "sword" and skills_owned.has("sword_flow"):
 		_flow = mini(_flow + 1, 4)
@@ -1591,6 +1593,7 @@ func _do_action(delta: float) -> void:
 					gain_xp(hx + w.level_at(c) * 6)
 				else:
 					Game.message("You gathered from the %s." % name)
+					gain_xp(Player.harvest_xp(od, w.level_at(c)))
 
 
 func _dungeon_use(c: Vector2i) -> void:
@@ -1755,6 +1758,33 @@ func attack_id(id: int) -> void:
 	_action = {}
 	_windup = -1.0
 	_amove_point = null
+
+
+static func harvest_xp(od: Dictionary, zone_level: int) -> int:
+	## Gathering gives xp: longer jobs give more, ores and gems 2.5x, a little more in harder areas.
+	var h: Dictionary = od.get("harvest", {})
+	var xp := float(h.get("time", 1.0)) * 2.0
+	for dr in h.get("drops", []):
+		var id: String = dr[0]
+		if id.ends_with("_ore") or id in ["gem", "coal", "obsidian", "fire_crystal"]:
+			xp *= 2.5
+			break
+	xp += zone_level / 5.0
+	return maxi(1, roundi(xp))
+
+
+func hire_merc(kind: String, for_raid: bool) -> Ally:
+	## A mercenary that follows you: 3 minutes in single player, the whole raid in a 1v1.
+	var a := Ally.new()
+	a.kind = kind
+	a.owner_player = self
+	a.permanent = for_raid
+	a.life = 180.0
+	a.position = global_position + Vector2.from_angle(randf() * TAU) * 30.0
+	Game.world.ysort.add_child(a)
+	if not for_raid:
+		msg("%s joins you for 3 minutes." % Ally.KINDS[kind].name, Color(1, 0.85, 0.5))
+	return a
 
 
 func quick_potion() -> void:
@@ -2074,6 +2104,25 @@ func use_slot(i: int) -> void:
 		mana = minf(max_mana, mana + float(d.mana))
 		Game.float_text(global_position + Vector2(0, -36), "+%d stamina" % int(d.mana), Color(0.5, 0.7, 1))
 		inventory.take_from_slot(i)
+	elif d.has("merc"):
+		if Game.in_match() and Game.match_mgr.role == "defender" and not remote:
+			msg("In a 1v1 only the attacker can hire mercenaries.", Color(1, 0.7, 0.5))
+			return
+		if Game.in_match() and (remote or net_proxy or Game.match_mgr.role == "attacker"):
+			msg("Keep it in your backpack: your mercenaries join you when the raid starts.", Color(1, 0.85, 0.5))
+			return
+		inventory.take_from_slot(i)
+		hire_merc(String(d.merc), false)
+	elif d.get("use", "") == "scout":
+		if item_cd.get("spyglass", 0.0) > 0.0:
+			msg("Spyglass: %ds" % ceili(item_cd.spyglass), Color(0.8, 0.8, 1))
+			return
+		if not Game.in_match() or Game.match_mgr.role != "attacker" or Game.match_mgr.phase != "prep":
+			msg("Use it in a 1v1, as the attacker, during prep: it scouts the defender's base.", Color(0.8, 0.85, 1))
+			return
+		item_cd["spyglass"] = 120.0
+		Game.net.request_scout()
+		msg("You peer toward the defender's base...", Color(0.8, 0.9, 1))
 	elif d.get("use", "") == "escape":
 		var dg := Game.world.layout.dungeon_at(cell())
 		if dg.is_empty():
@@ -2185,7 +2234,7 @@ func use_at(m: Vector2) -> bool:
 			get_tree().create_timer(0.4).timeout.connect(func():
 				Effect.burst(at, col, r)
 				for sc in Game.world.structures_in(at, r, me.team):   # bombs blow up enemy walls too
-					Game.world.damage_structure(sc, dmg * (2.0 if t.has("burn") else 1.0), me)
+					Game.world.damage_structure(sc, float(t.siege) if t.has("siege") else dmg * (2.0 if t.has("burn") else 1.0), me)
 				if t.has("burn"):   # fire clears spider webs
 					var wc := Game.world.world_to_cell(at)
 					for yy in range(-2, 3):

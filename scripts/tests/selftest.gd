@@ -51,6 +51,29 @@ func _run() -> void:
 	var home := p.cell()
 	_clear_area(home, 12)
 	await _wait(3)
+	if OS.get_environment("LAYOUT_STATS") != "":
+		var lows := []
+		var bad := 0
+		var counts := []
+		for sd in range(1, 31):
+			var L := WorldLayout.new()
+			L.generate(sd, 1536, 1536)
+			counts.append(L.dungeons.size())
+			var n := 0
+			for dg in L.dungeons:
+				if L.level_at(dg.entrance) <= 14:
+					n += 1
+				var grid := Dungeons.build(L, dg)
+				var S: int = grid.S
+				var seen := Dungeons._flood(grid.g, grid.o, S, dg.exit - dg.origin)
+				var bc: Vector2i = dg.rooms[0].rect.get_center()
+				if seen[bc.y * S + bc.x] == 0:
+					bad += 1
+			lows.append(n)
+		lows.sort()
+		print("LAYOUT per map: %d-%d dungeons, early (<=14) min %d median %d, broken %d" % [counts.min(), counts.max(), lows[0], lows[15], bad])
+		get_tree().quit(0)
+		return
 	if OS.get_environment("ONLY_MISC") != "":
 		await _misc_checks(w, p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -1862,6 +1885,8 @@ func _archer_checks(w: World, p: Player) -> void:
 		e.home = e.global_position
 		e.velocity = Vector2.ZERO
 		e.status.clear()
+		e.hp = e.max_hp
+		e._poison_t = 0.0
 		e.state = "recover"
 		e._state_t = 999.0
 		await _wait(1)
@@ -2207,6 +2232,113 @@ func _misc_checks(w: World, p: Player) -> void:
 		w.set_object(home + Vector2i(-3 + k, -4), 0)
 	w.set_object(home + Vector2i(0, 4), 0)
 	mm.phase = old_phase
+	# gathering gives xp
+	_check("gathering xp: ore veins are worth more than trees", Player.harvest_xp(Defs.obj(Defs.O_IRON_ROCK), 1) > Player.harvest_xp(Defs.obj(Defs.O_TREE), 1) and Player.harvest_xp(Defs.obj(Defs.O_TREE), 1) >= 2)
+	if p.inventory.count_of("copper_axe") == 0:
+		p.inventory.add("copper_axe", 1)
+	p.target = null
+	p.struct_target = Player.NO_CELL
+	p._action = {}
+	var gc := p.cell() + Vector2i(1, 0)
+	w.set_object(gc, Defs.O_TREE)
+	var xp_before := p.xp + p.level * 100000
+	p.right_click(w.cell_pos(gc), false)
+	await _until(func(): return w.get_object(gc) != Defs.O_TREE, 400)
+	await _wait(2)
+	_check("chopping a tree gives xp", p.xp + p.level * 100000 > xp_before)
+	w.set_object(gc, 0)
+	# recipe tooltip shows what's missing
+	var cs: Dictionary = Items.recipes.filter(func(rr): return rr.result == "copper_sword")[0]
+	p.inventory.remove("copper_ore", p.inventory.count_of("copper_ore"))
+	p.inventory.add("copper_ore", 3)
+	var miss: String = Game.hud.recipe_missing(cs)
+	_check("recipe tooltip lists what's missing", miss.contains("13 more Copper Ore") and miss.contains("3 / 16"), miss)
+	p.inventory.remove("copper_ore", 3)
+	# new craftable weapons
+	var new_w := ["bone_shortbow", "hunters_bow", "venom_bow", "fairy_bow", "owl_longbow", "heartwood_longbow", "unicorn_bow", "bone_crossbow",
+		"heavy_crossbow", "slime_sling", "copper_spear", "copper_dagger", "iron_dagger", "iron_mace", "bone_axe"]
+	_check("15 new weapons can be crafted", new_w.all(func(id): return Items.recipes.any(func(rr): return rr.result == id) and Items.get_def(id).get("weapon", false)))
+	_check("building health bars are drawn", w.get_children().any(func(c): return c is StructBars))
+	# dungeon arrow skips cleared dungeons
+	var dm: DungeonManager = Game.dungeons
+	var L := w.layout
+	var near_dg: Dictionary = L.dungeons[0]
+	for dg in L.dungeons:
+		if Vector2(dg.entrance).distance_to(Vector2(p.cell())) < Vector2(near_dg.entrance).distance_to(Vector2(p.cell())):
+			near_dg = dg
+	var s0 := dm.st(near_dg)
+	s0.cleared = true
+	s0.cleared_at = Game.time
+	_check("a cleared dungeon counts as cleared (arrow moves on)", dm.is_cleared(near_dg))
+	s0.cleared = false
+	# siege bomb + sapper mercenary vs the defender's walls
+	var r := Player.new()
+	r.team = "raider"
+	r.remote = true
+	r.global_position = w.cell_pos(p.cell() + Vector2i(-3, 0))
+	w.ysort.add_child(r)
+	await _wait(2)
+	var sw := p.cell() + Vector2i(1, 2)
+	w.set_object(sw, Defs.O_STONE_WALL)
+	w.struct_hp.erase(sw)
+	r.inventory.add("siege_bomb", 1)
+	r.selected = r.inventory.bag_indices().filter(func(i): return r.inventory.slots[i] != null and r.inventory.slots[i]["id"] == "siege_bomb")[0]
+	r.use_at(w.cell_pos(sw))
+	await _wait(40)
+	_check("a siege bomb smashes a stone wall", w.get_object(sw) != Defs.O_STONE_WALL)
+	w.set_object(sw, Defs.O_STONE_WALL)
+	w.struct_hp.erase(sw)
+	var sap := r.hire_merc("merc_sapper", true)
+	await _wait(300)
+	_check("a sapper mercenary blows up enemy walls", w.get_object(sw) != Defs.O_STONE_WALL or w.structure_hp(sw) < w.structure_max(sw))
+	_check("mercenaries fight for their hirer", sap.team == "raider")
+	w.set_object(sw, 0)
+	r.queue_free()
+	for a in get_tree().get_nodes_in_group("allies"):
+		a.queue_free()
+	await _wait(2)
+	var brute := p.hire_merc("merc_brute", false)
+	await _wait(2)
+	_check("single player: a contract hires a mercenary for 3 minutes", is_instance_valid(brute) and not brute.permanent and brute.life > 170.0)
+	brute.queue_free()
+	# the Sylph fairy flies with you and helps
+	p.become_class("archer")
+	p.orders = {"sylph": 10, "outrider": 0, "trickster": 0}
+	p._sync_companions()
+	await _wait(3)
+	var fairy: Ally = null
+	for a in get_tree().get_nodes_in_group("allies"):
+		if a.kind == "fairy":
+			fairy = a
+	_check("sylph fairy appears", fairy != null)
+	if fairy != null:
+		p.global_position += Vector2(260, 0)
+		await _wait(40)
+		_check("the fairy keeps up with you (flies)", fairy.global_position.distance_to(p.global_position) < 70.0, str(int(fairy.global_position.distance_to(p.global_position))))
+		p.hp = p.max_hp * 0.5
+		var fh := p.hp
+		fairy._pulse_t = 0.0
+		await _wait(3)
+		_check("the fairy heals you, even in a fight", p.hp > fh)
+		var fd := Spawner.spawn("troll", p.global_position + Vector2(120, 0), 20)
+		fd.home = fd.global_position
+		await _wait(2)
+		fd.hostile = true
+		fd.state = "recover"
+		fd._state_t = 999.0
+		fd.def = fd.def.duplicate(true)
+		fd.def.attacks = []
+		fd.def.traits = {}
+		var th := fd.hp
+		await _wait(90)
+		_check("the fairy shoots enemies near you", fd.hp < th)
+		fd.queue_free()
+	p.become_class("knight")
+	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+	p.hp = p.max_hp
+	for a in get_tree().get_nodes_in_group("allies"):
+		a.queue_free()
+	await _wait(2)
 	# Constellation companions' special attacks
 	p.orders = {"bastion": 0, "blood": 0, "constellation": 30}
 	p._sync_companions()

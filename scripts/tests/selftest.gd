@@ -456,7 +456,7 @@ func _monster_checks(w: World, p: Player) -> void:
 	for lv in range(1, 25):
 		total += Player.xp_to_next(lv)
 		kills += float(Player.xp_to_next(lv)) / Monsters.xp_for(Monsters.get_def("wolf"), mini(lv, 10) if lv < 10 else lv, lv)
-	_check("level 25 takes ~120-200 even fights (about 30 min)", kills > 100.0 and kills < 220.0, "%d kills, %d xp" % [kills, total])
+	_check("level 25 takes ~70-150 even fights (longer fights, about 30 min)", kills > 60.0 and kills < 150.0, "%d kills, %d xp" % [kills, total])
 	# crafting additions: potions, throwables, movement gear, weapon properties, charm
 	await _clear_enemies()
 	_clear_area(p.cell(), 10)
@@ -1469,12 +1469,30 @@ func _dungeon_checks(w: World, p: Player) -> void:
 		dm.enter(dg)
 		await _wait(3)
 	# chest loot quality
-	var rich := Dungeons.roll_chest("boss")
-	var has_rare := false
-	for g in rich:
-		if Items.get_def(g[0]).get("rarity", "") in ["rare", "epic", "legendary"]:
-			has_rare = true
-	_check("boss chests always hold a rare item", has_rare)
+	# loot balance: weapons / armor are uncommon at most; rare gear is a lucky find; accessories as before
+	var rolls := {"normal": 0, "rich": 0}
+	var rare_gear := {"normal": 0, "rich": 0}
+	var too_strong := 0
+	var accessories := 0
+	for kind in ["normal", "rich"]:
+		for n in 10000:
+			for g in Dungeons.roll_chest(kind):
+				var gd := Items.get_def(g[0])
+				var rar: String = gd.get("rarity", "")
+				var is_gear: bool = gd.get("weapon", false) or gd.has("armor") or gd.has("shield") or gd.has("boots") or gd.has("quiver")
+				if is_gear and rar == "rare":
+					rare_gear[kind] += 1
+				if is_gear and rar in ["epic", "legendary"]:
+					too_strong += 1
+				if (gd.has("ring") or gd.has("amulet")) and rar == "rare":
+					accessories += 1
+			rolls[kind] += 1
+	_check("chests never give epic / legendary weapons or armor", too_strong == 0, str(too_strong))
+	_check("rare weapons / armor are very rare (<0.5% of normal chests, <2% of treasure chests)",
+		rare_gear.normal < 50 and rare_gear.rich < 200, "normal %d / 10000, treasure %d / 10000" % [rare_gear.normal, rare_gear.rich])
+	_check("rare accessories still drop", accessories > 500, str(accessories))
+	var boss_c := Dungeons.roll_chest("boss")
+	_check("boss chests hold uncommon gear", boss_c.any(func(g): return Items.get_def(g[0]).get("rarity", "") == "uncommon"))
 	# rings + amulet
 	var hp0 := p.max_hp
 	p.inventory.add("ring_vigor", 1)
@@ -1597,8 +1615,10 @@ func _dungeon_checks(w: World, p: Player) -> void:
 				if w.get_object(c) == Defs.O_BOSS_CHEST:
 					bchest = c
 		_check("portal + boss chest appear", portal and bchest.x >= 0)
-		var drops := w.floor_items.get_children().filter(func(d): return d is ItemDrop and Items.get_def(d.item_id).get("rarity", "") in ["epic", "legendary"])
-		_check("the boss drops its own unique item", not drops.is_empty())
+		var drops := w.floor_items.get_children().filter(func(d): return d is ItemDrop and Items.get_def(d.item_id).get("rarity", "") == "uncommon" and (Items.get_def(d.item_id).get("weapon", false) or Items.get_def(d.item_id).has("armor") or Items.get_def(d.item_id).has("boots")))
+		_check("the boss drops an uncommon weapon / armor", not drops.is_empty())
+		var strong := w.floor_items.get_children().filter(func(d): return d is ItemDrop and Items.get_def(d.item_id).get("rarity", "") in ["epic", "legendary"] and (Items.get_def(d.item_id).get("weapon", false) or Items.get_def(d.item_id).has("armor")))
+		_check("no epic / legendary weapons or armor from forest bosses", strong.is_empty())
 		_check("clearing gives bonus xp", p.level > lv_before or p.xp > 0)
 	# leave
 	dm.leave(dg)

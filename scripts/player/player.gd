@@ -439,7 +439,7 @@ static func xp_to_next(lvl: int) -> int:
 
 
 func power() -> float:
-	return 1.0 + 0.07 * (level - 1)
+	return 1.0 + 0.05 * (level - 1)   # slower growth: fights last longer
 
 
 func _apply_level_stats() -> void:

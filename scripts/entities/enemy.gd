@@ -837,6 +837,10 @@ func die() -> void:
 				if float(j[3]) < 1.0 and by_player:
 					Game.message("Rare drop: %s!" % Items.name_of(j[0]), Color(1, 0.75, 0.3))
 				break
+	if _trait("boss") != null:
+		var g := Dungeons.uncommon_gear()
+		Game.world.spawn_drop(cell(), g, 1)
+		Game.message("%s dropped %s!" % [def.name, Items.name_of(g)], Color(0.6, 1, 0.6))
 	var bdrops: Array = def.get("boss_drops", [])
 	if not bdrops.is_empty():
 		var is_mini: bool = _trait("boss") == "mini"

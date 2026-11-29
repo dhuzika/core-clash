@@ -61,16 +61,19 @@ const LOOT_UNCOMMON := [["knights_longsword", 1, 1, 3.0], ["kobold_pike", 1, 1, 
 	["rat_shiv", 1, 1, 3.0], ["chainmail", 1, 1, 3.0], ["ratskin_boots", 1, 1, 3.0], ["ring_vigor", 1, 1, 3.0], ["ring_might", 1, 1, 3.0],
 	["ring_warding", 1, 1, 3.0], ["ring_swiftness", 1, 1, 3.0], ["ring_endurance", 1, 1, 3.0], ["kobold_scale_armor", 1, 1, 2.0],
 	["greater_heal_potion", 2, 3, 3.0]]
-const LOOT_RARE := [["shadow_fang", 1, 1, 2.0], ["executioners_axe", 1, 1, 2.0], ["crypt_blade", 1, 1, 2.0], ["tower_shield", 1, 1, 2.0],
+# rare weapons / armor: forest dungeons are for uncommon gear; these are a lucky find
+const LOOT_RARE_GEAR := [["shadow_fang", 1, 1, 2.0], ["executioners_axe", 1, 1, 2.0], ["crypt_blade", 1, 1, 2.0], ["tower_shield", 1, 1, 2.0],
 	["gargoyle_aegis", 1, 1, 2.0], ["cultist_robes", 1, 1, 2.0], ["bone_plate", 1, 1, 1.5], ["ironshod_boots", 1, 1, 2.0],
-	["shadowstep_boots", 1, 1, 2.0], ["ring_haste", 1, 1, 2.0], ["ring_leech", 1, 1, 2.0], ["ring_focus", 1, 1, 2.0],
-	["ring_thorns", 1, 1, 2.0], ["wisp_lantern", 1, 1, 1.5], ["bone_charm", 1, 1, 1.5],
-	["elven_longbow", 1, 1, 2.0], ["hunters_quiver", 1, 1, 2.0], ["repeating_crossbow", 1, 1, 0.8]]
-# chest kind -> [common rolls, chance of an uncommon, chance of a rare, extra uncommon guaranteed]
+	["shadowstep_boots", 1, 1, 2.0], ["elven_longbow", 1, 1, 2.0], ["hunters_quiver", 1, 1, 2.0]]
+# rare accessories (rings, amulets): these drop as before
+const LOOT_ACCESSORY := [["ring_haste", 1, 1, 2.0], ["ring_leech", 1, 1, 2.0], ["ring_focus", 1, 1, 2.0], ["ring_thorns", 1, 1, 2.0],
+	["wisp_lantern", 1, 1, 1.5], ["bone_charm", 1, 1, 1.5]]
+const LOOT_RARE := LOOT_RARE_GEAR + LOOT_ACCESSORY
+# chest kind -> [common rolls, chance of an uncommon, chance of a rare accessory, extra uncommons, chance of a RARE weapon/armor]
 const CHESTS := {
-	"normal": [2, 0.3, 0.05, 0],
-	"rich": [3, 1.0, 0.35, 0],
-	"boss": [4, 1.0, 1.0, 1],
+	"normal": [2, 0.3, 0.05, 0, 0.002],
+	"rich": [3, 1.0, 0.3, 0, 0.01],
+	"boss": [4, 1.0, 0.7, 1, 0.03],
 }
 
 
@@ -110,8 +113,16 @@ static func roll_chest(kind: String) -> Array:
 	for i in int(spec[3]):
 		got.append([_pick(LOOT_UNCOMMON)[0], 1])
 	if randf() < float(spec[2]):
-		got.append([_pick(LOOT_RARE)[0], 1])
+		got.append([_pick(LOOT_ACCESSORY)[0], 1])
+	if randf() < float(spec[4]):
+		got.append([_pick(LOOT_RARE_GEAR)[0], 1])
 	return got
+
+
+static func uncommon_gear() -> String:
+	## A random uncommon weapon / armor piece (bosses always drop one).
+	var gear := LOOT_UNCOMMON.filter(func(e): return Items.get_def(e[0]).get("weapon", false) or Items.get_def(e[0]).has("armor") or Items.get_def(e[0]).has("boots"))
+	return String(_pick(gear)[0])
 
 
 # ================================================================ generator

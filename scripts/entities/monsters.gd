@@ -1,7 +1,7 @@
 class_name Monsters
 ## Every monster, as data. Stats scale with level:
 ##   hp  = (30 + 10 * (level - 1)) * hp
-##   dmg = (6 + 1.5 * (level - 1)) * dmg      (per attack, times the attack's own "dmg")
+##   dmg = (5 + 1.2 * (level - 1)) * dmg      (per attack, times the attack's own "dmg")
 ##
 ## temper:  passive (runs away)  |  neutral (fights back when hit)  |  hostile
 ## attacks: tried in order, each with its own cooldown ("cd"). Types:
@@ -215,7 +215,7 @@ const MONSTERS := {
 			{"type": "charge", "trigger": 110.0, "windup": 0.6, "recover": 0.8, "cd": 6.0, "speed": 300.0, "time": 0.35, "stun": 1.2, "dmg": 1.0, "effect": {"stun": 0.6}},
 			{"type": "bite", "trigger": 28.0, "windup": 0.45, "recover": 0.55, "reach": 44.0, "cone": 55.0},
 		],
-		"traits": {"shielded": 0.75}, "drops": [["bone", 2, 4, 1.0], ["skull", 1, 1, 0.2], ["chainmail", 1, 1, 0.015], ["crypt_blade", 1, 1, 0.01]]},
+		"traits": {"shielded": 0.75}, "drops": [["bone", 2, 4, 1.0], ["skull", 1, 1, 0.2], ["chainmail", 1, 1, 0.015], ["crypt_blade", 1, 1, 0.002]]},
 	"ghoul": {"name": "Ghoul", "lvl": [14, 32], "undead": true, "hp": 1.1, "dmg": 1.1, "speed": 122.0, "radius": 8.0,
 		"temper": "hostile", "aggro": 270.0, "rarity": 0.0, "xp": 1.3,
 		"attacks": [
@@ -228,7 +228,7 @@ const MONSTERS := {
 			{"type": "summon", "trigger": 9999.0, "windup": 1.1, "recover": 0.6, "cd": 14.0, "kinds": ["skeleton_warrior"], "count": 1, "max": 3},
 			{"type": "shoot", "trigger": 250.0, "windup": 0.6, "recover": 1.0, "style": "orb", "speed": 240.0, "range": 290.0, "radius": 7.0, "color": [0.7, 0.3, 1.0]},
 		], "traits": {"keep_away": 150.0},
-		"drops": [["old_page", 1, 3, 0.7], ["coins", 3, 10, 0.6], ["escape_scroll", 1, 1, 0.05], ["cultist_robes", 1, 1, 0.015]]},
+		"drops": [["old_page", 1, 3, 0.7], ["coins", 3, 10, 0.6], ["escape_scroll", 1, 1, 0.05], ["cultist_robes", 1, 1, 0.003]]},
 	"wisp": {"name": "Wisp", "lvl": [14, 32], "undead": true, "hp": 0.5, "dmg": 1.0, "speed": 118.0, "radius": 6.0, "scale": 0.9,
 		"temper": "hostile", "aggro": 260.0, "rarity": 0.0, "xp": 1.0,
 		"attacks": [{"type": "explode", "trigger": 46.0, "windup": 1.0, "recover": 0.1, "radius": 58.0, "dmg": 2.2, "color": [0.6, 0.9, 1.0]}],
@@ -247,7 +247,7 @@ const MONSTERS := {
 			{"type": "charge", "trigger": 180.0, "windup": 0.8, "recover": 1.0, "cd": 6.0, "speed": 320.0, "time": 0.55, "stun": 2.0, "dmg": 1.4},
 			{"type": "slam", "trigger": 36.0, "windup": 0.75, "recover": 0.8, "radius": 56.0, "dmg": 1.2},
 		],
-		"traits": {"armored": 0.5, "poison_immune": true}, "drops": [["iron_ore", 2, 6, 0.8], ["chainmail", 1, 1, 0.04], ["tower_shield", 1, 1, 0.02]]},
+		"traits": {"armored": 0.5, "poison_immune": true}, "drops": [["iron_ore", 2, 6, 0.8], ["chainmail", 1, 1, 0.04], ["tower_shield", 1, 1, 0.004]]},
 	"gel_cube": {"name": "Gelatinous Cube", "lvl": [14, 32], "hp": 2.6, "dmg": 1.2, "speed": 42.0, "radius": 13.0, "scale": 1.7,
 		"temper": "hostile", "aggro": 200.0, "rarity": 0.0, "xp": 2.0,
 		"attacks": [{"type": "bite", "trigger": 30.0, "windup": 0.7, "recover": 0.8, "reach": 40.0, "cone": 70.0, "dmg": 1.3, "effect": {"root": 1.2}}],
@@ -266,7 +266,7 @@ const MONSTERS := {
 			{"type": "bite", "trigger": 30.0, "windup": 0.4, "recover": 0.5, "reach": 46.0, "cone": 55.0},
 		],
 		"traits": {"armored": 0.3, "disguise": {"sheet": "gargoyle_statue", "name": "old statue", "wake": 70.0, "msg": "The statue moves - a GARGOYLE!"}},
-		"drops": [["stone", 2, 5, 1.0], ["gem", 1, 1, 0.2], ["gargoyle_aegis", 1, 1, 0.02]]},
+		"drops": [["stone", 2, 5, 1.0], ["gem", 1, 1, 0.2], ["gargoyle_aegis", 1, 1, 0.004]]},
 	"spiderling": {"name": "Spiderling", "sheet": "giant_spider", "lvl": [14, 32], "hp": 0.35, "dmg": 0.6, "speed": 140.0, "radius": 5.0, "scale": 0.6,
 		"temper": "hostile", "aggro": 240.0, "rarity": 0.0, "xp": 0.4,
 		"attacks": [{"type": "bite", "trigger": 22.0, "windup": 0.3, "recover": 0.4, "reach": 32.0, "cone": 50.0, "effect": {"poison": 2.0}}],
@@ -280,7 +280,7 @@ const MONSTERS := {
 			{"type": "bite", "trigger": 36.0, "windup": 0.4, "recover": 0.45, "reach": 56.0, "cone": 40.0},
 		],
 		"traits": {"boss": "mini", "phases": [{"at": 0.5, "summon": ["kobold", 3], "msg": "The Chieftain calls his tribe!"}]},
-		"boss_drops": ["chieftain_pike", "ring_of_the_pack"], "drops": [["coins", 30, 60, 1.0], ["kobold_scale", 4, 8, 1.0], ["dungeon_key", 1, 1, 0.5]]},
+		"boss_drops": ["ring_of_the_pack"], "drops": [["coins", 30, 60, 1.0], ["kobold_scale", 4, 8, 1.0], ["dungeon_key", 1, 1, 0.5]]},
 	"grave_warden": {"name": "Grave Warden", "lvl": [14, 34], "undead": true, "hp": 7.0, "dmg": 1.5, "speed": 90.0, "radius": 10.0, "scale": 1.4,
 		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 12.0,
 		"attacks": [
@@ -289,7 +289,7 @@ const MONSTERS := {
 			{"type": "bite", "trigger": 32.0, "windup": 0.45, "recover": 0.5, "reach": 50.0, "cone": 60.0},
 		],
 		"traits": {"boss": "mini", "shielded": 0.8, "phases": [{"at": 0.5, "summon": ["skeleton_warrior", 2], "msg": "The Warden raises the dead!"}]},
-		"boss_drops": ["warden_bulwark", "gravewarden_blade"], "drops": [["bone", 6, 10, 1.0], ["coins", 30, 60, 1.0], ["dungeon_key", 1, 1, 0.5]]},
+		"boss_drops": [], "drops": [["bone", 6, 10, 1.0], ["coins", 30, 60, 1.0], ["dungeon_key", 1, 1, 0.5]]},
 	"myconid_elder": {"name": "Myconid Elder", "lvl": [14, 34], "hp": 7.0, "dmg": 1.2, "speed": 65.0, "radius": 12.0, "scale": 1.6,
 		"temper": "hostile", "aggro": 300.0, "rarity": 0.0, "xp": 12.0,
 		"attacks": [
@@ -300,7 +300,7 @@ const MONSTERS := {
 		],
 		"traits": {"boss": "mini", "poison_immune": true, "regen": 0.008, "regen_block": 3.0,
 			"phases": [{"at": 0.5, "summon": ["myconid", 3], "msg": "Spores burst from the Elder!"}]},
-		"boss_drops": ["sporecap_maul", "mossy_boots", "spore_mantle"], "drops": [["spore_cap", 4, 8, 1.0], ["coins", 25, 50, 1.0], ["dungeon_key", 1, 1, 0.5]]},
+		"boss_drops": [], "drops": [["spore_cap", 4, 8, 1.0], ["coins", 25, 50, 1.0], ["dungeon_key", 1, 1, 0.5]]},
 	# ------------------------------------------------------------ bosses (medium + large dungeons)
 	"ogre_warlord": {"name": "Ogre Warlord", "lvl": [14, 34], "hp": 13.0, "dmg": 1.9, "speed": 85.0, "radius": 15.0, "scale": 2.1,
 		"temper": "hostile", "aggro": 340.0, "rarity": 0.0, "xp": 25.0,
@@ -314,7 +314,7 @@ const MONSTERS := {
 		"traits": {"boss": "boss", "phases": [
 			{"at": 0.6, "summon": ["kobold_sapper", 2], "msg": "The Warlord bellows for help!"},
 			{"at": 0.3, "enrage": 1.35, "msg": "The Ogre Warlord is ENRAGED!"}]},
-		"boss_drops": ["ogre_knuckle", "warlord_plate"], "drops": [["coins", 60, 120, 1.0], ["iron_ore", 8, 16, 1.0], ["gem", 1, 3, 1.0]]},
+		"boss_drops": [], "drops": [["coins", 60, 120, 1.0], ["iron_ore", 8, 16, 1.0], ["gem", 1, 3, 1.0]]},
 	"bone_lord": {"name": "Bone Lord", "lvl": [14, 34], "undead": true, "hp": 11.0, "dmg": 1.5, "speed": 85.0, "radius": 10.0, "scale": 1.5,
 		"temper": "hostile", "aggro": 340.0, "rarity": 0.0, "xp": 25.0,
 		"attacks": [
@@ -327,7 +327,7 @@ const MONSTERS := {
 		"traits": {"boss": "boss", "keep_away": 160.0, "teleport": 7.0, "phases": [
 			{"at": 0.66, "summon": ["ghoul", 3], "msg": "The Bone Lord calls the hungry dead!"},
 			{"at": 0.33, "enrage": 1.3, "msg": "The Bone Lord's power surges!"}]},
-		"boss_drops": ["bone_scepter", "amulet_of_bones"], "drops": [["bone", 10, 20, 1.0], ["coins", 60, 120, 1.0], ["ectoplasm", 2, 5, 1.0]]},
+		"boss_drops": ["amulet_of_bones"], "drops": [["bone", 10, 20, 1.0], ["coins", 60, 120, 1.0], ["ectoplasm", 2, 5, 1.0]]},
 	"broodmother": {"name": "Broodmother", "sheet": "broodmother", "lvl": [14, 34], "hp": 13.0, "dmg": 1.7, "speed": 100.0, "radius": 16.0, "scale": 2.3,
 		"temper": "hostile", "aggro": 340.0, "rarity": 0.0, "xp": 25.0,
 		"attacks": [
@@ -340,7 +340,7 @@ const MONSTERS := {
 		],
 		"traits": {"boss": "boss", "poison_immune": true, "phases": [
 			{"at": 0.5, "summon": ["spiderling", 5], "enrage": 1.25, "msg": "The Broodmother's eggs burst open!"}]},
-		"boss_drops": ["broodfang_spear", "heart_of_the_brood"], "drops": [["chitin", 6, 12, 1.0], ["venom_sac", 2, 4, 1.0], ["coins", 60, 120, 1.0]]},
+		"boss_drops": ["heart_of_the_brood"], "drops": [["chitin", 6, 12, 1.0], ["venom_sac", 2, 4, 1.0], ["coins", 60, 120, 1.0]]},
 	"hollow_king": {"name": "The Hollow King", "lvl": [14, 36], "undead": true, "hp": 18.0, "dmg": 2.0, "speed": 95.0, "radius": 12.0, "scale": 1.8,
 		"temper": "hostile", "aggro": 360.0, "rarity": 0.0, "xp": 45.0,
 		"attacks": [
@@ -354,7 +354,7 @@ const MONSTERS := {
 		"traits": {"boss": "boss", "armored": 0.25, "light": [0.4, 0.6, 1.0], "phases": [
 			{"at": 0.66, "summon": ["animated_armor", 2], "invuln": 2.0, "msg": "\"Rise, my guard!\""},
 			{"at": 0.33, "enrage": 1.35, "msg": "THE HOLLOW KING ENRAGES!"}]},
-		"boss_drops": ["hollow_kings_edge", "hollow_plate", "crown_of_the_hollow"], "drops": [["coins", 120, 250, 1.0], ["gem", 3, 6, 1.0], ["iron_ore", 12, 20, 1.0]]},
+		"boss_drops": ["crown_of_the_hollow"], "drops": [["coins", 120, 250, 1.0], ["gem", 3, 6, 1.0], ["iron_ore", 12, 20, 1.0]]},
 }
 
 # Zombies drop almost anything: one extra roll from this list (weight), good things are rare.
@@ -382,7 +382,7 @@ static func hp_at(def: Dictionary, level: int) -> float:
 
 
 static func dmg_at(def: Dictionary, level: int) -> float:
-	return (6.0 + 1.5 * (level - 1)) * float(def.dmg)
+	return (5.0 + 1.2 * (level - 1)) * float(def.dmg)
 
 
 static func clamp_level(def: Dictionary, level: int) -> int:
@@ -390,7 +390,7 @@ static func clamp_level(def: Dictionary, level: int) -> int:
 
 
 static func xp_for(def: Dictionary, level: int, player_level: int) -> int:
-	var xp := (8.0 + 5.0 * level) * float(def.get("xp", 1.0))
+	var xp := (8.0 + 5.0 * level) * float(def.get("xp", 1.0)) * 1.5   # fights take longer, so each is worth more
 	var diff := player_level - level
 	if diff > 4:
 		xp *= maxf(0.15, 1.0 - 0.15 * (diff - 4))  # farming weak stuff isn't worth much

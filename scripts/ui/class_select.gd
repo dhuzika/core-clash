@@ -80,9 +80,9 @@ func _pick(cls: String) -> void:
 	Game.player.become_class(cls)
 	chosen.emit(cls)
 	if cls == "archer":
-		Game.message("You are an Archer. Press K for your skill trees. Right click to shoot; your skills depend on the weapon you hold.", Color(1, 0.9, 0.6))
+		Game.message("You are an Archer. Press Tab for your skill trees. Right click to shoot; your skills depend on the weapon you hold.", Color(1, 0.9, 0.6))
 	else:
-		Game.message("You are a Knight. Press K for your skill trees. Your skills depend on the weapon you hold.", Color(1, 0.9, 0.6))
+		Game.message("You are a Knight. Press Tab for your skill trees. Your skills depend on the weapon you hold.", Color(1, 0.9, 0.6))
 	if Game.creative:
 		Game.message("CREATIVE MODE: F1 opens the creative panel, T teleports to the mouse.", Color(0.5, 1, 0.7))
 	queue_free()

@@ -16,7 +16,7 @@ signal status_changed(text: String)
 const PORT := 7777
 const SNAP_RATE := 25.0
 const INPUT_METHODS := ["right_click", "left_click", "cast", "use_slot", "select_item", "set_loadout", "learn_skill",
-	"upgrade_skill", "add_order_point", "attack_move", "stop_all", "toggle_mount", "jump", "craft_recipe", "cancel_all", "attack_id"]
+	"upgrade_skill", "add_order_point", "attack_move", "stop_all", "toggle_mount", "jump", "craft_recipe", "cancel_all", "attack_id", "quick_potion"]
 
 var peer: ENetMultiplayerPeer
 var is_host := false

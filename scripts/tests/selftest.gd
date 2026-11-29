@@ -51,6 +51,11 @@ func _run() -> void:
 	var home := p.cell()
 	_clear_area(home, 12)
 	await _wait(3)
+	if OS.get_environment("ONLY_MISC") != "":
+		await _misc_checks(w, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_PVP") != "":
 		await _pvp_checks(w, p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -229,6 +234,7 @@ func _run() -> void:
 	await _archer_checks(w, p)
 	await _siege_checks(w, p)
 	await _pvp_checks(w, p)
+	await _misc_checks(w, p)
 
 	print("SELFTEST DONE: %d failure(s)" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -1278,7 +1284,12 @@ func _dungeon_checks(w: World, p: Player) -> void:
 	var sizes := {}
 	for dg in L.dungeons:
 		sizes[dg.size] = sizes.get(dg.size, 0) + 1
-	_check("5 forest dungeons: 2 small, 2 medium, 1 large", L.dungeons.size() == 5 and sizes.get("small", 0) == 2 and sizes.get("medium", 0) == 2 and sizes.get("large", 0) == 1, str(sizes))
+	_check("10 forest dungeons: 6 small, 3 medium, 1 large", L.dungeons.size() == 10 and sizes.get("small", 0) == 6 and sizes.get("medium", 0) == 3 and sizes.get("large", 0) == 1, str(sizes))
+	var near := 0
+	for dg in L.dungeons:
+		if L.level_at(dg.entrance) <= 14:
+			near += 1
+	_check("some dungeons sit early in the forest (level 14 or lower)", near >= 3, str(near))
 	var in_forest := true
 	var ent_ok := true
 	for dg in L.dungeons:
@@ -1351,11 +1362,11 @@ func _dungeon_checks(w: World, p: Player) -> void:
 	var lvl0 := p.level
 	p.level = 10
 	p._apply_level_stats()
-	_check("can't enter below level 20", not dm.enter(dg) and not w.is_dungeon(p.cell()))
-	p.level = 20
+	_check("can't enter below level 15", not dm.enter(dg) and not w.is_dungeon(p.cell()))
+	p.level = 15
 	p._apply_level_stats()
 	p.hp = p.max_hp
-	_check("level 20 enters the dungeon", dm.enter(dg) and w.is_dungeon(p.cell()))
+	_check("level 15 enters the dungeon", dm.enter(dg) and w.is_dungeon(p.cell()))
 	await _wait(5)
 	_check("inside it is dark and no natural spawns", w.is_cave(p.cell()))
 	# walk next to a monster room: it fills up
@@ -2107,4 +2118,88 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p._apply_level_stats()
 	r.queue_free()
 	p.hp = p.max_hp
+	await _wait(2)
+
+
+func _misc_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	_clear_area(p.cell(), 12)
+	await _wait(2)
+	# keys
+	var key_of := func(action: String) -> Array:
+		return InputMap.action_get_events(action).map(func(ev): return ev.physical_keycode)
+	_check("B opens crafting", KEY_B in key_of.call("crafting"))
+	_check("Tab opens the skill trees", KEY_TAB in key_of.call("skills"))
+	_check("H drinks a potion", KEY_H in key_of.call("quick_potion"))
+	# H picks the potion that fits
+	for id in ["lesser_heal_potion", "greater_heal_potion"]:
+		p.inventory.remove(id, p.inventory.count_of(id))
+	p.inventory.add("lesser_heal_potion", 2)
+	p.inventory.add("greater_heal_potion", 2)
+	p.hp = p.max_hp - 30.0
+	p.quick_potion()
+	_check("H uses a small potion for a small wound", p.inventory.count_of("lesser_heal_potion") == 1 and p.inventory.count_of("greater_heal_potion") == 2)
+	p.level = 30
+	p._apply_level_stats()
+	p.hp = 50.0
+	p.quick_potion()
+	_check("H uses a big potion for a big wound", p.inventory.count_of("greater_heal_potion") == 1)
+	p.level = 1
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	for id in ["lesser_heal_potion", "greater_heal_potion"]:
+		p.inventory.remove(id, p.inventory.count_of(id))
+	# respawn point keeps moving during a 1v1 prep
+	var mm: MatchManager = Game.match_mgr
+	var old_phase := mm.phase
+	mm.phase = "prep"
+	p._respawn_tick = 0.01
+	p._since_combat = 99.0
+	p.respawn_point = Vector2.INF
+	await _wait(3)
+	_check("respawn point updates during 1v1 prep", p.respawn_point != Vector2.INF)
+	mm.phase = "raid"
+	p.respawn_point = Vector2.INF
+	p._respawn_tick = 0.01
+	await _wait(3)
+	_check("...but not during the raid (the match sets it)", p.respawn_point == Vector2.INF)
+	mm.phase = old_phase
+	# Constellation companions' special attacks
+	p.orders = {"bastion": 0, "blood": 0, "constellation": 30}
+	p._sync_companions()
+	await _wait(3)
+	var comps: Dictionary = {}
+	for a in get_tree().get_nodes_in_group("allies"):
+		comps[a.kind] = a
+	_check("constellation companions are there", comps.has("hunter") and comps.has("bear") and comps.has("serpent"), str(comps.keys()))
+	for k in ["hunter", "bear", "serpent"]:
+		if not comps.has(k):
+			continue
+		var a: Ally = comps[k]
+		var dummy := Spawner.spawn("troll", a.global_position + Vector2(90, 0), 20)
+		dummy.home = dummy.global_position
+		await _wait(2)
+		dummy.hostile = true
+		dummy.state = "recover"
+		dummy._state_t = 999.0
+		dummy.def = dummy.def.duplicate(true)
+		dummy.def.traits = {}
+		dummy.def.attacks = []
+		var h0 := dummy.hp
+		a._start_special(dummy)
+		await _wait(70)
+		var ok: bool = not is_instance_valid(dummy) or dummy.hp < h0
+		if k == "bear" and is_instance_valid(dummy):
+			ok = ok and (dummy.has_status("stun") or dummy.hp < h0 - a.damage() * 2.0)
+		if k == "serpent":
+			ok = ok and w.overlay.get_children().any(func(c): return c is Hazard)
+		_check("%s special attack (%s) works" % [k, Ally.KINDS[k].special.name], ok, "%d -> %d" % [h0, dummy.hp if is_instance_valid(dummy) else 0])
+		_check("%s special goes on cooldown" % k, a.special_cd > 1.0)
+		if is_instance_valid(dummy):
+			dummy.queue_free()
+		await _wait(2)
+	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+	p._sync_companions()
+	for a in get_tree().get_nodes_in_group("allies"):
+		a.queue_free()
 	await _wait(2)

@@ -18,6 +18,7 @@ const SCALE := 8
 const CAVE_SIZE := 96
 const CAVE_STRIDE := 112
 const CAVE_COLS := 4
+const DUNGEON_COLS := 2      # dungeon interiors are laid out in 2 columns
 
 var seed := 0
 var W := 0            # overworld size in tiles
@@ -69,7 +70,7 @@ func generate(p_seed: int, w: int, h: int) -> void:
 	cw = w / SCALE
 	ch = h / SCALE
 	dungeon_x0 = W + 64 + CAVE_COLS * CAVE_STRIDE + 64
-	total_width = dungeon_x0 + 160 + 32
+	total_width = dungeon_x0 + DUNGEON_COLS * Dungeons.STRIDE + 32
 	rng.seed = seed
 	n_warp_x = _noise(seed + 101, 0.035, 2)
 	n_warp_y = _noise(seed + 102, 0.035, 2)
@@ -875,13 +876,13 @@ func _place_caves() -> void:
 
 # ================================================================ 12. dungeons
 func _place_dungeons() -> void:
-	## Forest dungeons: 2 small, 2 medium, 1 large. Bigger ones sit deeper in the forest.
+	## Forest dungeons: 6 small, 3 medium, 1 large. Bigger ones sit deeper in the forest.
 	dungeons.clear()
 	var cands: Array[int] = []
 	for y in ch:
 		for x in cw:
 			var i := idx(x, y)
-			if land[i] == 1 and ridge[i] == 0 and coastd[i] >= 2.0 and biome[i] == Defs.B_FOREST and level[i] >= 8.0:
+			if land[i] == 1 and ridge[i] == 0 and coastd[i] >= 2.0 and biome[i] == Defs.B_FOREST and level[i] >= 6.0:
 				cands.append(i)
 	for k in range(cands.size() - 1, 0, -1):
 		var j := rng.randi() % (k + 1)
@@ -895,12 +896,12 @@ func _place_dungeons() -> void:
 		themes[k] = themes[j]
 		themes[j] = t
 	var ti := 0
-	for size in ["large", "medium", "medium", "small", "small"]:
-		# dungeons sit in the deep forest (level 15+); only fall back lower if there's no room there
-		var min_lvl: float = {"large": 19.0, "medium": 16.0, "small": 15.0}[size]
+	for size in ["large", "medium", "medium", "medium", "small", "small", "small", "small", "small", "small"]:
+		# small ones show up early (forest level 8+), bigger ones deeper in; fall back lower if there's no room
+		var min_lvl: float = {"large": 16.0, "medium": 12.0, "small": 8.0}[size]
 		var placed := false
-		for lv in [min_lvl, 15.0, 12.0, 8.0]:
-			for spacing in [12.0, 9.0, 6.0, 4.0]:
+		for lv in [min_lvl, min_lvl - 3.0, 6.0]:
+			for spacing in [9.0, 7.0, 5.0, 3.0]:
 				for i in cands:
 					if level[i] < lv:
 						continue
@@ -926,7 +927,7 @@ func _place_dungeons() -> void:
 						ti += 1
 					dungeons.append({"id": id, "entrance": cell, "size": size, "theme": theme,
 						"level": rng.randi_range(int(sz.levels[0]), int(sz.levels[1])),
-						"origin": Vector2i(dungeon_x0, 32 + id * Dungeons.STRIDE)})
+						"origin": Vector2i(dungeon_x0 + (id % DUNGEON_COLS) * Dungeons.STRIDE, 32 + (id / DUNGEON_COLS) * Dungeons.STRIDE)})
 					placed = true
 					break
 				if placed:

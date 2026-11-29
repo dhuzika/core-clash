@@ -428,7 +428,7 @@ func gain_weapon_xp(cls: String, amount: float) -> void:
 	while int(weapon_level[cls]) < MAX_WEAPON_LEVEL and int(weapon_xp[cls]) >= Skills.xp_to_next(int(weapon_level[cls])):
 		weapon_xp[cls] = int(weapon_xp[cls]) - Skills.xp_to_next(int(weapon_level[cls]))
 		weapon_level[cls] = int(weapon_level[cls]) + 1
-		Game.message("%s level %d! (+1 %s point — press K)" % [Skills.CLASS_NAMES[cls], weapon_level[cls], Skills.CLASS_NAMES[cls].to_lower()], Color(0.8, 0.9, 1))
+		Game.message("%s level %d! (+1 %s point — press Tab)" % [Skills.CLASS_NAMES[cls], weapon_level[cls], Skills.CLASS_NAMES[cls].to_lower()], Color(0.8, 0.9, 1))
 		Game.float_text(global_position + Vector2(0, -60), "%s %d" % [Skills.CLASS_NAMES[cls], weapon_level[cls]], Skills.CLASS_COLORS[cls])
 
 
@@ -463,7 +463,7 @@ func gain_xp(n: int) -> void:
 		mana = max_mana
 		Effect.ring(global_position, Color(1, 0.9, 0.4), 40.0, 0.6)
 		Game.float_text(global_position + Vector2(0, -52), "LEVEL %d!" % level, Color(1, 0.9, 0.3))
-		Game.message("You reached level %d! (+1 knight point — press K)" % level, Color(1, 0.9, 0.4))
+		Game.message("You reached level %d! (+1 knight point — press Tab)" % level, Color(1, 0.9, 0.4))
 
 
 func attack_damage() -> float:
@@ -792,7 +792,7 @@ func _process(delta: float) -> void:
 			_blood_debt -= 1
 			_blood_debt_t = 8.0
 	_respawn_tick -= delta
-	if _respawn_tick <= 0.0 and not Game.in_match():
+	if _respawn_tick <= 0.0 and not (Game.in_match() and Game.match_mgr.phase in ["staging", "raid", "over"]):
 		_update_respawn_point()
 	if _hold_move:
 		var held := net_hold if remote else Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
@@ -1366,7 +1366,7 @@ func _starlight_trail() -> void:
 func cast_ultimate(m: Vector2) -> bool:
 	var u := current_ultimate()
 	if u.is_empty():
-		Game.message("No ultimate yet — reach 25 points in one of your sub-classes (K).", Color(0.8, 0.8, 1))
+		Game.message("No ultimate yet — reach 25 points in one of your sub-classes (Tab).", Color(0.8, 0.8, 1))
 		return false
 	if _ult_cd > 0.0:
 		Game.message("%s is on cooldown." % u.name, Color(0.8, 0.8, 1))
@@ -1757,7 +1757,41 @@ func attack_id(id: int) -> void:
 	_amove_point = null
 
 
-func stop_all() -> void:
+func quick_potion() -> void:
+	## H: drink the healing potion that best fits how much health you're missing.
+	if _net("quick_potion"):
+		return
+	var missing := max_hp - hp
+	var best := -1
+	var best_score := 1e12
+	for i in inventory.bag_indices():
+		var s = inventory.slots[i]
+		if s == null:
+			continue
+		var d := Items.get_def(s["id"])
+		var heal := -1.0
+		if d.has("heal"):
+			heal = float(d.heal)
+		elif d.get("elixir", false):
+			heal = max_hp
+		elif d.has("buff") and d.buff.has("regen"):
+			heal = float(d.buff.regen) * float(d.buff.get("time", 10))
+		if heal <= 0.0:
+			continue
+		# smallest potion that covers what's missing; otherwise the biggest one
+		var score := heal - missing if heal >= missing else 1e6 + (missing - heal)
+		if d.get("elixir", false) and (has_status("root") or has_status("stun") or _poison_t > 0.0):
+			score = -1.0   # elixir also cleanses: worth it when you're rooted / stunned / poisoned
+		if score < best_score:
+			best_score = score
+			best = i
+	if best < 0:
+		msg("No healing potions! Craft some at an alchemy table.", Color(1, 0.7, 0.5))
+		return
+	if missing < 1.0 and not has_status("root") and not has_status("stun"):
+		msg("You're already at full health.", Color(0.8, 0.9, 1))
+		return
+	use_slot(best)
 	stop()
 	target = null
 	struct_target = NO_CELL
@@ -2306,7 +2340,7 @@ func inspect(m: Vector2) -> void:
 		elif o.has("use"):
 			hint = "  Right click to open / close."
 		elif o.has("station"):
-			hint = "  Crafting station: stand near it and press Tab."
+			hint = "  Crafting station: stand near it (or carry it) and press B."
 		Game.message("You see a %s.%s" % [o.name, hint])
 	else:
 		Game.message("You see %s." % String(Defs.ground(w.get_ground(c)).get("name", "nothing")).replace("_", " "))

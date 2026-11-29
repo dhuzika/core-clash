@@ -1,7 +1,7 @@
 class_name Dungeons
 ## Forest dungeons: themes, sizes and the room-and-corridor generator.
 ## Each dungeon's interior lives in its own sealed box in the strip right of the caves.
-## You need level MIN_LEVEL to go in.
+## You need level MIN_LEVEL to go in. 10 per map: 6 small, 3 medium, 1 large.
 ##
 ## A dungeon = rooms joined by corridors:
 ##   entrance   stairs back up
@@ -17,14 +17,14 @@ class_name Dungeons
 ##   crypt / library / storage / nest / bog   themed rooms with monsters and loot
 ## Monsters are spawned room by room as you get close (DungeonManager).
 
-const MIN_LEVEL := 20
+const MIN_LEVEL := 15
 const STRIDE := 170
 const RESET_TIME := 600.0   # game seconds after clearing until it refills
 
 const SIZES := {
-	"small": {"box": 72, "rooms": 6, "levels": [20, 22], "corr": 2, "treasure": 1, "gauntlets": 1},
-	"medium": {"box": 104, "rooms": 11, "levels": [23, 25], "corr": 3, "treasure": 2, "gauntlets": 1},
-	"large": {"box": 150, "rooms": 19, "levels": [26, 28], "corr": 3, "treasure": 3, "gauntlets": 2},
+	"small": {"box": 72, "rooms": 6, "levels": [15, 18], "corr": 2, "treasure": 1, "gauntlets": 1},
+	"medium": {"box": 104, "rooms": 11, "levels": [18, 21], "corr": 3, "treasure": 2, "gauntlets": 1},
+	"large": {"box": 150, "rooms": 19, "levels": [22, 25], "corr": 3, "treasure": 3, "gauntlets": 2},
 }
 
 const THEMES := {

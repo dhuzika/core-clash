@@ -29,7 +29,7 @@ func _ready() -> void:
 	var hud := Hud.new()
 	Game.hud = hud
 	add_child(hud)
-	Game.message("Welcome! Right click to move / attack / gather. Q W E R = abilities. Left click = inspect. Tab = crafting.", Color(1, 0.9, 0.6))
+	Game.message("Welcome! Right click to move / attack / gather. Q W E R = abilities. Left click = inspect. B = crafting, Tab = skill trees, H = drink a potion.", Color(1, 0.9, 0.6))
 
 
 func _preview_mode() -> bool:

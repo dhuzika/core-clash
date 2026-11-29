@@ -1,14 +1,18 @@
 class_name Ally
 extends Creature
 ## Constellation Knight star-forms: they fight on your side.
-##   hunter  shoots star bolts from range
-##   bear    tanky, draws nearby enemies onto itself (taunt)
-##   serpent bites poison and sometimes root
+##   hunter  shoots star bolts from range      special: Starfall Volley (fan of 5 piercing star arrows)
+##   bear    tanky, draws enemies onto itself  special: Starquake Maul (leap + stunning slam)
+##   serpent bites poison and sometimes root   special: Venom Spit (roots, leaves a poison cloud)
+## Specials fire on their own when a foe is in range; Call the Hunt makes them recharge twice as fast.
 
 const KINDS := {
-	"hunter": {"name": "Star Hunter", "sheet": "skeleton_archer", "hp": 0.5, "dmg": 0.6, "speed": 130.0, "scale": 1.0, "range": 170.0},
-	"bear": {"name": "Star Bear", "sheet": "black_bear", "hp": 1.4, "dmg": 0.7, "speed": 115.0, "scale": 1.3, "range": 0.0, "taunt": true},
-	"serpent": {"name": "Star Serpent", "sheet": "salamander", "hp": 0.7, "dmg": 0.5, "speed": 140.0, "scale": 1.25, "range": 0.0},
+	"hunter": {"name": "Star Hunter", "sheet": "skeleton_archer", "hp": 0.5, "dmg": 0.6, "speed": 130.0, "scale": 1.0, "range": 170.0,
+		"special": {"name": "Starfall Volley", "cd": 8.0, "range": 260.0}},
+	"bear": {"name": "Star Bear", "sheet": "black_bear", "hp": 1.4, "dmg": 0.7, "speed": 115.0, "scale": 1.3, "range": 0.0, "taunt": true,
+		"special": {"name": "Starquake Maul", "cd": 9.0, "range": 140.0}},
+	"serpent": {"name": "Star Serpent", "sheet": "salamander", "hp": 0.7, "dmg": 0.5, "speed": 140.0, "scale": 1.25, "range": 0.0,
+		"special": {"name": "Venom Spit", "cd": 7.0, "range": 210.0}},
 	# archer
 	"fairy": {"name": "Fairy", "sheet": "fairy", "hp": 0.35, "dmg": 0.4, "speed": 150.0, "scale": 0.9, "range": 170.0, "heal": true, "tint": [1.2, 1.0, 1.3]},
 	"fairy2": {"name": "Fairy", "sheet": "fairy", "hp": 0.35, "dmg": 0.4, "speed": 150.0, "scale": 0.9, "range": 170.0, "heal": true, "tint": [1.0, 1.25, 1.2]},
@@ -27,6 +31,8 @@ var _def: Dictionary
 var _cd := 0.0
 var _foe: Creature = null
 var _think := 0.0
+var special_cd := 3.0        # first special a few seconds after appearing
+var _casting := 0.0           # wind-up of a special (stands still)
 
 
 func _ready() -> void:
@@ -99,6 +105,14 @@ func _after_physics(delta: float) -> void:
 			if d < bd:
 				bd = d
 				_foe = e
+	special_cd -= delta * (2.0 if p._hunt_t > 0.0 else 1.0)
+	if _casting > 0.0:
+		_casting -= delta
+		return
+	if _foe != null and is_instance_valid(_foe) and not _foe.dead and _def.has("special") and special_cd <= 0.0 \
+			and global_position.distance_to(_foe.global_position) <= float(_def.special.range):
+		_start_special(_foe)
+		return
 	if _foe != null and is_instance_valid(_foe) and not _foe.dead:
 		var to: float = global_position.distance_to(_foe.global_position)
 		face_toward(_foe.global_position)
@@ -168,3 +182,88 @@ func die() -> void:
 
 func _owner() -> Player:
 	return owner_player if owner_player != null and is_instance_valid(owner_player) else Game.player
+
+
+# ================================================================ special attacks
+func _start_special(foe: Creature) -> void:
+	special_cd = float(_def.special.cd)
+	stop()
+	face_toward(foe.global_position)
+	Game.float_text(global_position + Vector2(0, -44), String(_def.special.name), Color(0.75, 0.85, 1.0))
+	var col := Color(0.7, 0.8, 1.0)
+	match kind:
+		"hunter":
+			_casting = 0.45
+			var dir := (foe.global_position - global_position).normalized()
+			for k in 5:
+				Effect.lane(global_position, dir.rotated(deg_to_rad(-20.0 + 10.0 * k)), 260.0, 4.0, Color(col, 0.6))
+			get_tree().create_timer(0.45).timeout.connect(_volley.bind(dir))
+		"bear":
+			_casting = 0.75
+			var at := foe.global_position
+			Effect.telegraph(at, col, 72.0, 0.7)
+			collision_mask = 0
+			force_move((at - global_position) / 0.35, 0.35)
+			get_tree().create_timer(0.7).timeout.connect(_maul.bind(at))
+		"serpent":
+			_casting = 0.3
+			var dir := (foe.global_position - global_position).normalized()
+			Effect.lane(global_position, dir, 210.0, 6.0, Color(0.55, 0.9, 0.3, 0.6))
+			get_tree().create_timer(0.3).timeout.connect(_spit.bind(foe))
+
+
+func _volley(dir: Vector2) -> void:
+	if dead:
+		return
+	for k in 5:
+		var d := dir.rotated(deg_to_rad(-20.0 + 10.0 * k))
+		var pr := Projectile.new()
+		pr.team = team
+		pr.owner_creature = self
+		pr.style = "orb"
+		pr.color = Color(0.8, 0.9, 1.0)
+		pr.position = global_position + Vector2(0, -8) + d * 10.0
+		pr.vel = d * 480.0
+		pr.max_range = 280.0
+		pr.damage = damage() * 1.2
+		pr.hit_radius = 5.0
+		pr.pierce = true
+		Game.world.overlay.add_child(pr)
+
+
+func _maul(at: Vector2) -> void:
+	if dead:
+		return
+	collision_mask = 1
+	Effect.ring(global_position, Color(0.75, 0.85, 1.0), 72.0, 0.4)
+	Effect.burst(global_position, Color(0.85, 0.9, 1.0), 50.0)
+	for e in Skills.in_circle(global_position, 72.0, team):
+		e.take_damage(damage() * 2.5, self)
+		if is_instance_valid(e) and not e.dead:
+			e.add_status("stun", 1.2)
+			if e is Enemy and e.state != "sleep":
+				e._last_attacker = self   # roar: it turns on the bear
+
+
+func _spit(foe: Creature) -> void:
+	if dead:
+		return
+	var aim := foe.global_position if is_instance_valid(foe) else global_position + facing * 100.0
+	var dir := (aim - global_position).normalized()
+	var pr := Projectile.new()
+	pr.team = team
+	pr.owner_creature = self
+	pr.style = "orb"
+	pr.color = Color(0.55, 0.95, 0.3)
+	pr.position = global_position + Vector2(0, -8) + dir * 10.0
+	pr.vel = dir * 380.0
+	pr.max_range = 240.0
+	pr.damage = damage() * 1.3
+	pr.hit_radius = 7.0
+	pr.effect = {"root": 1.5}
+	var me := self
+	var cloud_dps := damage() * 0.6
+	var t := team
+	pr.on_impact = func(pos: Vector2):
+		Hazard.spawn(pos, 56.0, 4.0, cloud_dps, Color(0.55, 0.9, 0.3), t, me if is_instance_valid(me) else null)
+	Game.world.overlay.add_child(pr)

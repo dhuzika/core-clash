@@ -139,7 +139,7 @@ func _player_tab() -> void:
 	_btn(r4, "Unlock every weapon skill", func():
 		for id in Skills.DEFS:
 			p.skills_owned[id] = true
-		Game.message("All weapon skills unlocked (K to put them on Q/W/E).", Color(0.5, 1, 0.7)))
+		Game.message("All weapon skills unlocked (Tab to put them on Q/W/E).", Color(0.5, 1, 0.7)))
 	_btn(r4, "Max skill upgrades", func():
 		for id in Skills.DEFS:
 			p.skills_owned[id] = true

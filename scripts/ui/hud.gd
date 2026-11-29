@@ -2,7 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## Tibia-style layout: game view on the left, side panel on the right with
 ## minimap, stats, equipment and backpack. Hotbar along the bottom of the game
-## view, message log above it, crafting window on Tab.
+## view, message log above it, crafting window on B, skill trees on Tab, H drinks a potion.
 
 const PANEL_W := 320
 const BOTTOM_H := 58  # height of the ability bar along the bottom
@@ -21,6 +21,7 @@ var _bag_shown: Array = []
 const BAG_CATS := [["All", "All"], ["Weapons & Tools", "Tools"], ["Armor", "Armor"], ["Building", "Build"],
 	["Traps & Defenses", "Defense"], ["Consumables", "Use"], ["Materials", "Mats"]]
 var creative: CreativePanel
+var _marks: Control
 var _boss_box: VBoxContainer
 var _boss_name: Label
 var _boss_bar: ProgressBar
@@ -141,6 +142,11 @@ func _build_side_panel() -> void:
 	var dot := MinimapDot.new()
 	dot.position = Vector2(150, 75)
 	_minimap.add_child(dot)
+	_marks = MinimapMarks.new()
+	_marks.hud = self
+	_marks.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_minimap.add_child(_marks)
 
 	_clock = _label(14)
 	vb.add_child(_clock)
@@ -209,7 +215,7 @@ func _build_side_panel() -> void:
 	vb.add_child(scroll)
 
 	var b := Button.new()
-	b.text = "Crafting  [Tab]"
+	b.text = "Crafting  [B]"
 	b.pressed.connect(toggle_crafting)
 	vb.add_child(b)
 
@@ -366,6 +372,7 @@ func _process(delta: float) -> void:
 	var mh := 150.0 / MINIMAP_ZOOM
 	var focus := p.position / World.TS
 	_minimap_tex.region = Rect2(focus.x - mw / 2, focus.y - mh / 2, mw, mh)
+	_marks.queue_redraw()
 
 
 	var mouse := _root.get_local_mouse_position()
@@ -445,18 +452,29 @@ func _refresh_slots() -> void:
 	_craft_t = 0.0
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	## Hotkeys are read before the menus see them (Tab would otherwise just move button focus),
+	## except while typing in a text box.
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return
 	if event.is_action_pressed("skills"):
 		skills_panel.toggle()
 		get_viewport().set_input_as_handled()
-		return
+	elif event.is_action_pressed("crafting"):
+		toggle_crafting()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("quick_potion") and Game.player and not Game.player.dead:
+		Game.player.quick_potion()
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("cancel") and skills_panel.visible:
 		skills_panel.visible = false
 		return
-	if event.is_action_pressed("crafting"):
-		toggle_crafting()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("cancel") and _craft_win.visible:
+	if event.is_action_pressed("cancel") and _craft_win.visible:
 		toggle_crafting()
 	elif cursor_item != null and event is InputEventMouseButton and event.pressed:
 		_drop_cursor_item()
@@ -625,6 +643,55 @@ func craft(r: Dictionary, who: Player = null) -> bool:
 	return true
 
 
+class MinimapMarks extends Control:
+	## Dungeon entrances on the minimap (purple diamonds); if none is in view, an arrow at the edge
+	## points to the nearest one.
+	var hud: Hud
+
+	func _draw() -> void:
+		var w := Game.world
+		var p := Game.player
+		if w == null or p == null or w.is_cave(p.cell()):
+			return
+		var reg: Rect2 = hud._minimap_tex.region
+		var k := size.x / reg.size.x
+		var nearest := Vector2.INF
+		var nd := 1e12
+		var any_in_view := false
+		for dg in w.layout.dungeons:
+			var e := Vector2(dg.entrance) + Vector2(0.5, 0.5)
+			var d := e.distance_squared_to(Vector2(p.cell()))
+			if d < nd:
+				nd = d
+				nearest = e
+			if reg.has_point(e):
+				any_in_view = true
+				var at := (e - reg.position) * k
+				var col := Color(0.8, 0.45, 1.0) if p.level >= Dungeons.MIN_LEVEL else Color(0.6, 0.55, 0.65)
+				var pts := PackedVector2Array([at + Vector2(0, -5), at + Vector2(5, 0), at + Vector2(0, 5), at + Vector2(-5, 0)])
+				draw_colored_polygon(pts, col)
+				pts.append(at + Vector2(0, -5))
+				draw_polyline(pts, Color.BLACK, 1.0)
+		if not any_in_view and nearest != Vector2.INF:
+			var c := size / 2.0
+			var dir := (nearest - Vector2(p.cell())).normalized()
+			# clamp the arrow to the minimap's edge (it's wider than tall)
+			var half := size / 2.0 - Vector2(8, 8)
+			var t := minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001))
+			var tip := c + dir * t
+			var side := dir.orthogonal() * 7.0
+			var arrow := PackedVector2Array([tip, tip - dir * 14.0 + side, tip - dir * 14.0 - side])
+			draw_colored_polygon(arrow, Color(0.85, 0.5, 1.0))
+			arrow.append(tip)
+			draw_polyline(arrow, Color.BLACK, 1.5)
+			var f := ThemeDB.fallback_font
+			var label := "dungeon %dm" % int(sqrt(nd))
+			var lp := tip - dir * 28.0 - Vector2(30, -4)
+			lp = lp.clamp(Vector2(2, 12), size - Vector2(70, 4))
+			draw_string_outline(f, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, Color.BLACK)
+			draw_string(f, lp, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.92, 0.78, 1.0))
+
+
 class MinimapDot extends Control:
 	func _draw() -> void:
 		draw_rect(Rect2(-2, -2, 4, 4), Color.WHITE)
@@ -656,12 +723,12 @@ class AbilitySlot extends Control:
 					_icon = load(path)
 		if index == 3:
 			var u: Dictionary = p.current_ultimate()
-			tooltip_text = "No ultimate yet — reach 25 points in one of your sub-classes (K)." if u.is_empty() else "%s  [R]  ULTIMATE (%s)\n%s\nStamina %d   Cooldown %ss" % [u.name, Orders.ORDERS[u.order].name, u.desc, int(u.cost), str(u.cd)]
+			tooltip_text = "No ultimate yet — reach 25 points in one of your sub-classes (Tab)." if u.is_empty() else "%s  [R]  ULTIMATE (%s)\n%s\nStamina %d   Cooldown %ss" % [u.name, Orders.ORDERS[u.order].name, u.desc, int(u.cost), str(u.cd)]
 			queue_redraw()
 			return
 		var id: String = p.loadout[index]
 		if id == "":
-			tooltip_text = "Empty — press K to put a skill here."
+			tooltip_text = "Empty — press Tab to put a skill here."
 		else:
 			var d: Dictionary = Skills.DEFS[id]
 			tooltip_text = "%s  [%s]  (%s)\n%s\nStamina %d   Cooldown %ss" % [d.name, key, Skills.CLASS_NAMES[d.class], d.desc, int(d.cost), str(d.cd)]

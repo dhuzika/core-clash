@@ -25,12 +25,13 @@ godot -e --path .              # open in the editor
 | Shift + right click your building | dismantle it |
 | Left click | inspect whatever is under the mouse |
 | Q W E R | your 4 active knight skills, aimed at the mouse |
-| K | skill trees (knight passives + weapon classes) |
+| Tab (or K) | skill trees (sub-classes + weapon classes) |
 | A or X, then left click | attack the monster closest to the click (or attack-move there) |
 | S | stop |
 | Right click a backpack item | eat / drink / equip — or ready a building, trap, throwable or gear, then left click where to use it |
 | Esc | clear target / building / close window |
-| Tab | crafting |
+| B | crafting |
+| H | drink the healing potion that fits your wound best |
 | Backpack (unlimited, scrolls) | left click moves stacks |
 
 Monsters telegraph their attacks with red shapes (wolf = cone, slime = charge lane,
@@ -104,6 +105,7 @@ Pick it on the class screen (dev: `-- --class=archer`). Basic attack = a real ar
 Weapon trees (Q/W/E, need that weapon): Shortbow, Longbow, Crossbow, Sling, Hunting Knife, Quiver (off-hand:
 special arrows that are used up: fire / poison / frost / net / tracer, crafted at a workbench). Basic arrows are free.
 Orders (75 pts, passive every 5, ultimate on R at 25/50/75), code in scripts/player/archer_kit.gd:
+- (Knight) Constellation companions have special attacks: Starfall Volley, Starquake Maul, Venom Spit
 - Sylph (wind + fairies): Tailwind, fairy companions, gusts. R: Cyclone / Fairy Court / Wrath of the Sky God
 - Outrider (horse): F = mount, Space = jump (with Jump). R: Trample / Nightmare Steed (right click blinks every 0.5s, 10s)
   / Dragon Rider (fireballs + extreme speed, 10s)
@@ -124,8 +126,8 @@ Built from the crafting window (Defense tab), placed like walls. They fire on th
 
 ## Dungeons (forest)
 
-5 per map in the forest: 2 small (mini-boss), 2 medium (boss), 1 large ("The Sunken Keep", 2 mini-bosses + The Hollow King).
-Need level 20. Each interior is its own sealed room-and-corridor layout (scripts/world/dungeons.gd), different every map.
+10 per map in the forest: 6 small (mini-boss), 3 medium (boss), 1 large ("The Sunken Keep", 2 mini-bosses + The Hollow King).
+Need level 15. Purple diamonds on the minimap mark them; an arrow at its edge points to the nearest one. Each interior is its own sealed room-and-corridor layout (scripts/world/dungeons.gd), different every map.
 Themes: Kobold Warren / Forgotten Crypt / Fungal Hollow. Rooms fill with monsters as you approach (scripts/systems/dungeon_manager.gd).
 - Gated treasure rooms: locked iron door (Rusty Key from a chest), cracked wall (pickaxe), rotten barricade (axe), chasm (hook / glider)
 - Sealed vault under a deep pit: needs a Rope

@@ -126,10 +126,11 @@ func _setup_input() -> void:
 	_add_keys("mount", [KEY_F])
 	_add_keys("jump", [KEY_SPACE])
 	_add_keys("attack_move", [KEY_A, KEY_X])
-	_add_keys("crafting", [KEY_TAB])
+	_add_keys("crafting", [KEY_B])
+	_add_keys("quick_potion", [KEY_H])
 	_add_keys("creative_panel", [KEY_F1])
 	_add_keys("creative_teleport", [KEY_T])
-	_add_keys("skills", [KEY_K])
+	_add_keys("skills", [KEY_TAB, KEY_K])
 	_add_keys("cancel", [KEY_ESCAPE])
 
 

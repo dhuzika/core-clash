@@ -107,16 +107,20 @@ func pick_for(c: Vector2i, night: bool) -> Dictionary:
 	var tags := habitat(c)
 	var total := 0.0
 	var options := []
+	var roster: String = Monsters.BIOME_ROSTERS.get(bio, "")   # e.g. the snow has its own creatures
+	var own_levels := roster != "" or bio == Defs.B_FOREST or bio == Defs.B_BEACH
 	for kind in Monsters.MONSTERS:
 		var d: Dictionary = Monsters.MONSTERS[kind]
 		var weight := float(d.get("rarity", 0.0))
 		if weight <= 0.0:
 			continue
+		if String(d.get("biome", "")) != roster:   # snow creatures stay in the snow, forest ones out of it
+			continue
 		if d.get("night", false) and not night:
 			continue
 		var lo := int(d.lvl[0])
 		var hi := int(d.lvl[1])
-		if bio == Defs.B_FOREST or bio == Defs.B_BEACH:
+		if own_levels:
 			if zone < lo - 3:
 				continue
 			elif zone < lo:
@@ -145,7 +149,7 @@ func pick_for(c: Vector2i, night: bool) -> Dictionary:
 			var d: Dictionary = Monsters.MONSTERS[o[0]]
 			var lvl := roundi(zone + randf_range(-2.0, 2.0))
 			# outside the forest (until those biomes get their own monsters) use the zone level
-			if bio == Defs.B_FOREST or bio == Defs.B_BEACH:
+			if own_levels:
 				lvl = Monsters.clamp_level(d, lvl)
 			return {"kind": o[0], "level": maxi(1, lvl)}
 	return {}

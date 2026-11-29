@@ -182,6 +182,90 @@ const MONSTERS := {
 			{"type": "slam", "trigger": 50.0, "windup": 0.9, "recover": 1.0, "radius": 72.0, "dmg": 1.4},
 		],
 		"drops": [["huge_club", 1, 1, 1.0], ["cyclops_eye", 1, 1, 0.4], ["gem", 1, 3, 1.0], ["iron_ore", 6, 10, 1.0]]},
+	# ============================================================ SNOW biome (levels 25-50): only spawn in the snow
+	# "biome": a biome with its own roster only spawns those creatures (see Spawner.pick_for)
+	"snow_hare": {"name": "Snow Hare", "biome": "snow", "lvl": [25, 28], "hp": 0.3, "dmg": 0.0, "speed": 175.0, "radius": 5.0, "scale": 0.65,
+		"temper": "passive", "rarity": 8.0, "habitat": {"open": 1.5}, "group": [1, 3], "xp": 0.35,
+		"drops": [["snow_hare_fur", 1, 2, 1.0], ["raw_meat", 1, 1, 0.5]]},
+	"caribou": {"name": "Caribou", "biome": "snow", "lvl": [26, 32], "hp": 0.9, "dmg": 0.0, "speed": 150.0, "radius": 9.0, "scale": 1.2,
+		"temper": "passive", "rarity": 6.0, "habitat": {"open": 2.0}, "group": [2, 4], "xp": 0.6,
+		"drops": [["caribou_hide", 1, 2, 0.9], ["raw_meat", 2, 3, 1.0], ["antler", 1, 1, 0.45]]},
+	"musk_ox": {"name": "Musk Ox", "biome": "snow", "lvl": [28, 36], "hp": 1.8, "dmg": 1.3, "speed": 92.0, "radius": 11.0, "scale": 1.35,
+		"temper": "neutral", "aggro": 220.0, "rarity": 5.0, "habitat": {"open": 1.5}, "group": [1, 3], "xp": 1.3,
+		"attacks": [
+			{"type": "charge", "trigger": 180.0, "windup": 0.8, "recover": 0.9, "cd": 4.5, "speed": 340.0, "time": 0.6, "stun": 2.0, "dmg": 1.5},
+			{"type": "bite", "trigger": 30.0, "windup": 0.45, "recover": 0.6, "reach": 44.0, "cone": 50.0},
+		],
+		"drops": [["thick_wool", 1, 3, 1.0], ["ox_horn", 1, 1, 0.5], ["raw_meat", 2, 4, 1.0]]},
+	"polar_bear": {"name": "Polar Bear", "biome": "snow", "lvl": [34, 42], "hp": 2.8, "dmg": 1.6, "speed": 100.0, "radius": 13.0, "scale": 1.5,
+		"temper": "neutral", "aggro": 250.0, "rarity": 3.0, "xp": 2.6,
+		"attacks": [
+			{"type": "slam", "trigger": 36.0, "windup": 0.75, "recover": 1.0, "cd": 3.0, "radius": 60.0, "dmg": 1.5},
+			{"type": "bite", "trigger": 30.0, "windup": 0.4, "recover": 0.5, "reach": 48.0, "cone": 55.0},
+		],
+		"traits": {"enrage": 0.3}, "drops": [["polar_pelt", 1, 2, 1.0], ["bear_claw", 1, 2, 0.6], ["raw_meat", 3, 5, 1.0]]},
+	"mammoth": {"name": "Mammoth", "biome": "snow", "lvl": [40, 48], "hp": 6.5, "dmg": 2.0, "speed": 80.0, "radius": 17.0, "scale": 2.3,
+		"temper": "neutral", "aggro": 280.0, "rarity": 0.5, "habitat": {"open": 2.0}, "xp": 8.0,
+		"attacks": [
+			{"type": "charge", "trigger": 220.0, "windup": 1.0, "recover": 1.1, "cd": 5.0, "speed": 360.0, "time": 0.7, "stun": 2.0, "dmg": 1.8},
+			{"type": "slam", "trigger": 50.0, "windup": 0.9, "recover": 1.0, "radius": 80.0, "dmg": 1.5},
+		],
+		"drops": [["mammoth_tusk", 1, 2, 1.0], ["thick_wool", 3, 5, 1.0], ["raw_meat", 5, 8, 1.0], ["gem", 1, 1, 0.3]]},
+	"snow_wolf": {"name": "Snow Wolf", "biome": "snow", "lvl": [27, 35], "alert": 0.8, "hp": 1.2, "dmg": 1.15, "speed": 125.0, "radius": 9.0, "scale": 1.05,
+		"temper": "hostile", "aggro": 260.0, "rarity": 7.0, "habitat": {"open": 1.4}, "group": [2, 4], "xp": 1.2,
+		"attacks": [
+			{"type": "lunge", "trigger": 110.0, "windup": 0.5, "recover": 0.6, "cd": 3.5, "speed": 380.0, "time": 0.28, "dmg": 1.1},
+			{"type": "bite", "trigger": 28.0, "windup": 0.35, "recover": 0.45, "reach": 42.0, "cone": 55.0, "effect": {"slow": 1.2}},
+		],
+		"drops": [["frost_pelt", 1, 1, 0.8], ["wolf_fang", 1, 2, 0.5], ["raw_meat", 1, 2, 0.8]]},
+	"ice_slime": {"name": "Ice Slime", "sheet": "slime", "biome": "snow", "lvl": [25, 32], "hp": 1.0, "dmg": 1.0, "speed": 58.0, "radius": 10.0, "scale": 1.15,
+		"temper": "hostile", "aggro": 180.0, "rarity": 7.0, "xp": 0.9, "tints": [[0.7, 0.9, 1.0], [0.85, 0.95, 1.0]],
+		"attacks": [
+			{"type": "shoot", "trigger": 160.0, "windup": 0.7, "recover": 0.9, "cd": 4.0, "style": "orb", "speed": 230.0, "range": 200.0, "radius": 6.0, "dmg": 0.6,
+				"color": [0.7, 0.9, 1.0], "effect": {"slow": 1.5}},
+			{"type": "lunge", "trigger": 70.0, "windup": 0.6, "recover": 0.9, "speed": 300.0, "time": 0.26},
+		],
+		"traits": {"split": ["ice_slime", 2]}, "drops": [["frost_gel", 1, 3, 1.0], ["ice_crystal", 1, 1, 0.15]]},
+	"frost_imp": {"name": "Frost Imp", "biome": "snow", "lvl": [30, 38], "hp": 0.9, "dmg": 1.25, "speed": 120.0, "radius": 7.0, "scale": 0.85,
+		"temper": "hostile", "aggro": 270.0, "rarity": 4.0, "xp": 1.5,
+		"attacks": [{"type": "shoot", "trigger": 250.0, "windup": 0.5, "recover": 0.8, "style": "orb", "speed": 300.0, "range": 300.0, "radius": 6.0,
+			"color": [0.6, 0.85, 1.0], "effect": {"slow": 1.5}}],
+		"traits": {"teleport": 5.0, "keep_away": 130.0}, "drops": [["frost_essence", 1, 2, 0.8], ["ice_crystal", 1, 1, 0.3]]},
+	"frost_raider": {"name": "Frost Raider", "biome": "snow", "lvl": [30, 40], "hp": 1.3, "dmg": 1.25, "speed": 112.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 260.0, "rarity": 2.5, "xp": 1.5,
+		"party": [["frost_raider", 1, 2, 0], ["frost_raider_archer", 1, 1, 0]],
+		"attacks": [
+			{"type": "lunge", "trigger": 100.0, "windup": 0.5, "recover": 0.6, "cd": 4.0, "speed": 360.0, "time": 0.25, "dmg": 1.2},
+			{"type": "bite", "trigger": 30.0, "windup": 0.4, "recover": 0.5, "reach": 44.0, "cone": 55.0},
+		],
+		"drops": [["coins", 8, 20, 0.9], ["iron_ore", 2, 4, 0.3], ["frost_pelt", 1, 1, 0.3], ["greater_heal_potion", 1, 1, 0.1]]},
+	"frost_raider_archer": {"name": "Frost Raider Archer", "biome": "snow", "lvl": [30, 40], "hp": 1.0, "dmg": 1.2, "speed": 106.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 280.0, "rarity": 0.0, "xp": 1.5,
+		"attacks": [{"type": "shoot", "trigger": 270.0, "windup": 0.7, "recover": 1.0, "style": "arrow", "speed": 330.0, "range": 330.0, "radius": 4.0,
+			"effect": {"slow": 1.0}}],
+		"traits": {"keep_away": 140.0}, "drops": [["coins", 6, 16, 0.85], ["old_arrows", 2, 6, 0.5], ["antler", 1, 1, 0.2]]},
+	"ice_wraith": {"name": "Ice Wraith", "biome": "snow", "lvl": [32, 44], "undead": true, "night": true, "hp": 1.4, "dmg": 1.4, "speed": 105.0, "radius": 9.0, "scale": 1.1,
+		"temper": "hostile", "aggro": 290.0, "rarity": 6.0, "xp": 1.8,
+		"attacks": [
+			{"type": "aoe_target", "trigger": 240.0, "windup": 0.9, "recover": 0.6, "cd": 5.0, "radius": 46.0, "dmg": 1.0, "effect": {"slow": 2.0}, "color": [0.6, 0.85, 1.0]},
+			{"type": "bite", "trigger": 30.0, "windup": 0.4, "recover": 0.5, "reach": 44.0, "cone": 55.0},
+		],
+		"traits": {"burn_day": true, "teleport": 6.0, "light": [0.6, 0.85, 1.0]}, "drops": [["ectoplasm", 1, 2, 0.8], ["frost_essence", 1, 1, 0.6]]},
+	"yeti": {"name": "Yeti", "biome": "snow", "lvl": [38, 46], "hp": 4.2, "dmg": 1.8, "speed": 95.0, "radius": 13.0, "scale": 1.7,
+		"temper": "hostile", "aggro": 280.0, "rarity": 1.0, "xp": 6.0,
+		"attacks": [
+			{"type": "aoe_target", "trigger": 280.0, "windup": 1.0, "recover": 0.7, "cd": 5.0, "radius": 52.0, "dmg": 1.2, "effect": {"slow": 2.5}, "color": [0.9, 0.95, 1.0]},
+			{"type": "slam", "trigger": 44.0, "windup": 0.8, "recover": 0.9, "cd": 3.0, "radius": 66.0, "dmg": 1.4},
+			{"type": "bite", "trigger": 34.0, "windup": 0.45, "recover": 0.55, "reach": 52.0, "cone": 60.0},
+		],
+		"traits": {"regen": 0.02, "regen_block": 3.0}, "drops": [["yeti_fur", 1, 2, 1.0], ["ice_crystal", 1, 2, 0.6], ["raw_meat", 2, 4, 1.0]]},
+	"frost_giant": {"name": "Frost Giant", "biome": "snow", "lvl": [46, 50], "hp": 7.0, "dmg": 2.4, "speed": 78.0, "radius": 16.0, "scale": 2.2,
+		"temper": "hostile", "aggro": 330.0, "rarity": 0.25, "habitat": {"open": 1.5}, "xp": 11.0,
+		"attacks": [
+			{"type": "aoe_target", "trigger": 340.0, "windup": 1.2, "recover": 0.8, "cd": 5.0, "radius": 72.0, "dmg": 1.6, "effect": {"stun": 1.0, "slow": 2.0}, "color": [0.6, 0.85, 1.0]},
+			{"type": "slam", "trigger": 52.0, "windup": 0.9, "recover": 1.0, "radius": 76.0, "dmg": 1.5, "effect": {"slow": 1.5}},
+		],
+		"drops": [["frost_giant_heart", 1, 1, 0.5], ["frostbrand", 1, 1, 0.2], ["ice_crystal", 3, 5, 1.0], ["gem", 1, 3, 1.0], ["iron_ore", 6, 10, 1.0]]},
 	# ============================================================ DUNGEON creatures (rarity 0: only spawned by dungeons)
 	# extra attack types:  summon (kinds, count, max)  spray (count, spread, projectile)  leap (radius, time)
 	#                      explode (radius: dies)  cloud (radius, time, dps; at "self" or the target)
@@ -371,6 +455,10 @@ const CAMP_PARTIES := {
 	"bandit_camp": [["bandit", 2, 3, 0], ["bandit_archer", 1, 2, 0], ["bandit_chief", 1, 1, 0]],
 	"goblin_camp": [["goblin", 2, 3, 0], ["goblin_archer", 1, 2, 0], ["goblin_shaman", 1, 1, 0], ["goblin_brute", 0, 1, 12]],
 }
+
+
+# biomes that have their own creatures: there, only those spawn (others use the forest roster, levelled up)
+const BIOME_ROSTERS := {Defs.B_SNOW: "snow"}
 
 
 static func get_def(kind: String) -> Dictionary:

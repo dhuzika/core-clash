@@ -732,6 +732,32 @@ func _monster_checks(w: World, p: Player) -> void:
 				if sp.pick_for(dry, false).get("kind") == "frog":
 					frogs_d += 1
 			_check("frogs much more common near water", frogs_w > frogs_d * 2, "%d vs %d" % [frogs_w, frogs_d])
+		# the snow has its own creatures (levels 25-50), and they stay there
+		var L := w.layout
+		var snow_c := Vector2i(-1, -1)
+		var forest_c := Vector2i(-1, -1)
+		for i in L.biome.size():
+			var cc := Vector2i(i % L.cw, i / L.cw) * WorldLayout.SCALE + Vector2i(4, 4)
+			if snow_c.x < 0 and L.biome[i] == Defs.B_SNOW and w.get_biome(cc) == Defs.B_SNOW:
+				snow_c = cc
+			if forest_c.x < 0 and L.biome[i] == Defs.B_FOREST and w.get_biome(cc) == Defs.B_FOREST and w.level_at(cc) >= 10:
+				forest_c = cc
+		if snow_c.x >= 0 and forest_c.x >= 0:
+			var snow_kinds := {}
+			var leaked := 0
+			for i in 400:
+				var pk := sp.pick_for(snow_c, i % 2 == 0)
+				if not pk.is_empty():
+					snow_kinds[pk.kind] = true
+					if Monsters.get_def(pk.kind).get("biome", "") != "snow" or int(pk.level) < 25:
+						leaked += 1
+				var fk := sp.pick_for(forest_c, i % 2 == 0)
+				if not fk.is_empty() and Monsters.get_def(fk.kind).get("biome", "") != "":
+					leaked += 1
+			_check("snow spawns only snow creatures at level 25+, the forest none of them", leaked == 0 and snow_kinds.size() >= 6,
+				"%d leaked, snow kinds: %s" % [leaked, snow_kinds.keys()])
+		else:
+			_check("found a snow and a forest spot for the spawn test", false, "%s %s" % [snow_c, forest_c])
 	await _clear_enemies()
 
 
@@ -2670,6 +2696,31 @@ func _misc_checks(w: World, p: Player) -> void:
 	for id in pots + ["roast_turkey"]:
 		p.inventory.remove(id, p.inventory.count_of(id))
 	p.potions.clear()
+	# every snow creature spawns, fights and drops real items
+	var snow := Monsters.MONSTERS.keys().filter(func(k): return Monsters.MONSTERS[k].get("biome", "") == "snow")
+	var bad_drops := []
+	for k in snow:
+		for dr in Monsters.MONSTERS[k].get("drops", []):
+			if Items.get_def(dr[0]).is_empty():
+				bad_drops.append("%s:%s" % [k, dr[0]])
+	_check("snow biome: 12+ creatures, all drops are real items", snow.size() >= 12 and bad_drops.is_empty(), "%d creatures, bad: %s" % [snow.size(), bad_drops])
+	Game.cheats["god"] = true
+	var fighters := []
+	for i in snow.size():
+		var se := Spawner.spawn(snow[i], p.global_position + Vector2.from_angle(TAU * i / snow.size()) * 120.0, 35)
+		se.home = se.global_position
+		se.hostile = true
+		se.engage()
+		fighters.append(se)
+	await _wait(240)
+	var attacked := fighters.filter(func(e): return is_instance_valid(e) and e.def.get("temper", "") != "passive" and e.state != "idle").size()
+	_check("snow creatures fight without errors", attacked >= 6, "%d engaged" % attacked)
+	for e in fighters:
+		if is_instance_valid(e):
+			e.queue_free()
+	Game.cheats.erase("god")
+	p.hp = p.max_hp
+	await _wait(2)
 	# monsters summoned / split off other monsters give very little xp (no farming)
 	var lv0: int = p.level
 	var xp0: int = p.xp

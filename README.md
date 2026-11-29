@@ -146,6 +146,17 @@ Built from the crafting window (Defense tab), placed like walls. They fire on th
 - Watch Bell: rings when enemies come within 10 tiles; defenses within 8 tiles fire 30% faster for 10s
 - Palisade: sharpened wall that hurts whatever presses on it
 
+## Snow biome (levels 25-50)
+The first mid-level biome with its own creatures (Jungle and Desert still use levelled-up forest creatures for now).
+Snow creatures only spawn in the snow (monsters.gd `"biome": "snow"`, Monsters.BIOME_ROSTERS):
+- Passive: Snow Hare, Caribou. Neutral: Musk Ox (charges), Polar Bear, Mammoth (rare giant).
+- Hostile: Snow Wolf packs (slowing bite), Ice Slime (shoots frost, splits), Frost Imp (ranged, teleports),
+  Frost Raiders (melee + archers), Yeti (elite: snowball slows, slam, regenerates). Night: Ice Wraith.
+- Mini-boss: Frost Giant (ice blast stuns): drops the Frost Giant Heart and sometimes Frostbrand.
+- Crafts (workbench): Frost Pelt / Polar Bear / Yeti Hide armor, Snowshoes, Mammoth Shield, Ice Crystal Ring,
+  Heart of Winter; Frostbite Sword, Glacier Spear, Mammoth Maul, Antler Longbow, Frost Crossbow, Frost Wand,
+  Glacial Staff, Yeti Tome (frost weapons slow).
+
 ## Dungeons (forest)
 
 10 per map in the forest: 6 small (mini-boss), 3 medium (boss), 1 large ("The Sunken Keep", 2 mini-bosses + The Hollow King).

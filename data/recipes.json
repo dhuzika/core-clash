@@ -161,5 +161,20 @@
   {"result": "worn_tome", "count": 1, "ingredients": {"hide": 2, "wood": 2}, "station": "workbench"},
   {"result": "spell_tome", "count": 1, "ingredients": {"old_page": 3, "hide": 2, "gem": 1}, "station": "workbench"},
   {"result": "necronomicon", "count": 1, "ingredients": {"old_page": 5, "bone": 6, "ectoplasm": 2}, "station": "workbench"},
-  {"result": "tome_of_ages", "count": 1, "ingredients": {"old_page": 5, "gold_ore": 4, "owl_feather": 3}, "station": "workbench"}
+  {"result": "tome_of_ages", "count": 1, "ingredients": {"old_page": 5, "gold_ore": 4, "owl_feather": 3}, "station": "workbench"},
+  {"result": "frost_pelt_armor", "count": 1, "ingredients": {"frost_pelt": 4, "thick_wool": 2}, "station": "workbench"},
+  {"result": "polar_bear_armor", "count": 1, "ingredients": {"polar_pelt": 4, "bear_claw": 2}, "station": "workbench"},
+  {"result": "yeti_hide_armor", "count": 1, "ingredients": {"yeti_fur": 4, "thick_wool": 3}, "station": "workbench"},
+  {"result": "snowshoes", "count": 1, "ingredients": {"caribou_hide": 2, "antler": 1, "snow_hare_fur": 2}, "station": "workbench"},
+  {"result": "mammoth_shield", "count": 1, "ingredients": {"mammoth_tusk": 1, "thick_wool": 2, "iron_ore": 8}, "station": "workbench"},
+  {"result": "ice_crystal_ring", "count": 1, "ingredients": {"ice_crystal": 3, "gem": 1}, "station": "workbench"},
+  {"result": "heart_of_winter", "count": 1, "ingredients": {"frost_giant_heart": 1, "ice_crystal": 3, "gem": 2}, "station": "workbench"},
+  {"result": "frostbite_sword", "count": 1, "ingredients": {"iron_ore": 16, "ice_crystal": 2, "frost_pelt": 1}, "station": "workbench"},
+  {"result": "glacier_spear", "count": 1, "ingredients": {"iron_ore": 12, "ice_crystal": 2, "antler": 1}, "station": "workbench"},
+  {"result": "mammoth_maul", "count": 1, "ingredients": {"mammoth_tusk": 2, "iron_ore": 10, "thick_wool": 1}, "station": "workbench"},
+  {"result": "antler_longbow", "count": 1, "ingredients": {"antler": 2, "caribou_hide": 1, "thick_wool": 1}, "station": "workbench"},
+  {"result": "frost_crossbow", "count": 1, "ingredients": {"ice_crystal": 2, "iron_ore": 12, "ox_horn": 1}, "station": "workbench"},
+  {"result": "frost_wand", "count": 1, "ingredients": {"frost_essence": 2, "ice_crystal": 1, "antler": 1}, "station": "workbench"},
+  {"result": "glacial_staff", "count": 1, "ingredients": {"frost_essence": 3, "ice_crystal": 2, "mammoth_tusk": 1}, "station": "workbench"},
+  {"result": "yeti_tome", "count": 1, "ingredients": {"yeti_fur": 2, "frost_essence": 2, "old_page": 3}, "station": "workbench"}
 ]

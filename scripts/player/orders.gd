@@ -89,7 +89,7 @@ const ORDERS := {
 		"name": "Sylph Archer", "color": Color(0.55, 0.95, 0.75),
 		"desc": "Child of the wind gods and the fae. Wind arrows push and pull, fairies fight beside you.",
 		"minors": [["move_spd", 0.01, "+1% move speed"], ["skill_dmg", 0.02, "+2% skill damage"], ["atk_speed", 0.015, "+1.5% attack speed"],
-			["cdr", 0.015, "1.5% shorter cooldowns"], ["dodge", 0.005, "+0.5% dodge"]],
+			["cdr", 0.015, "1.5% shorter cooldowns"], ["dodge", 0.01, "+1% dodge"]],
 		"milestones": {
 			5: {"id": "tailwind", "name": "Tailwind", "desc": "Moving builds wind (up to 5): each +3% move speed and +4% arrow speed and range. Fades when you stand still."},
 			10: {"id": "fairy_familiar", "name": "Fairy Familiar", "desc": "A fairy follows you, shoots sparkles at your enemies and heals you when you're out of combat."},
@@ -104,7 +104,7 @@ const ORDERS := {
 			55: {"id": "fae_shield", "name": "Fae Shield", "desc": "Dropping below 30% health: your fairies shield you for 25% of your max health (60s cooldown)."},
 			60: {"id": "gale_force", "name": "Gale Force", "desc": "Enemies you knock back into walls or trees are stunned for 2s."},
 			65: {"id": "skys_favor", "name": "Sky's Favor", "desc": "Critical hits call down a gust that hits and pushes everything around the target."},
-			70: {"id": "zephyr", "name": "Zephyr", "desc": "+10% move speed and +5% dodge."},
+			70: {"id": "zephyr", "name": "Zephyr", "desc": "+10% move speed and +12% dodge."},
 			75: {"id": "wrath_sky_god", "name": "Wrath of the Sky God", "ult": true, "cd": 70.0, "desc": "ULTIMATE: rise into the air for 8s. Melee and traps can't touch you while a storm of wind arrows rains on every enemy near you."},
 		},
 	},
@@ -113,7 +113,7 @@ const ORDERS := {
 		"name": "Outrider", "color": Color(0.95, 0.7, 0.4),
 		"desc": "The horse archer. Ride across the map, shoot at full gallop, run enemies down.",
 		"minors": [["horse_hp", 0.04, "+4% horse health"], ["move_spd", 0.01, "+1% move speed"], ["atk_speed", 0.015, "+1.5% attack speed"],
-			["max_hp_flat", 3.0, "+3 max health"], ["dodge", 0.005, "+0.5% dodge"]],
+			["max_hp_flat", 3.0, "+3 max health"], ["dodge", 0.01, "+1% dodge"]],
 		"milestones": {
 			5: {"id": "call_horse", "name": "Call Horse", "desc": "Press F to mount your horse: +60% speed and you shoot at full speed while riding. It takes 25% of the damage aimed at you; if it falls you're thrown off (back in 40s)."},
 			10: {"id": "parthian_shot", "name": "Parthian Shot", "desc": "Arrows shot while moving away from the target deal +25% damage."},
@@ -127,7 +127,7 @@ const ORDERS := {
 			50: {"id": "nightmare_steed", "name": "Nightmare Steed", "ult": true, "cd": 45.0, "desc": "ULTIMATE: for 10s your horse becomes an undead armored steed that can't be hurt. Every right click blinks you toward the mouse (every 0.5s)."},
 			55: {"id": "drive_by", "name": "Drive-by", "desc": "Galloping past enemies slashes them."},
 			60: {"id": "unbreakable_bond", "name": "Unbreakable Bond", "desc": "If your horse falls: 4s of invulnerability and +50% speed."},
-			65: {"id": "trick_riding", "name": "Trick Riding", "desc": "+10% dodge while riding."},
+			65: {"id": "trick_riding", "name": "Trick Riding", "desc": "+18% dodge while riding."},
 			70: {"id": "endless_ride", "name": "Endless Ride", "desc": "Skills recharge 50% faster while riding."},
 			75: {"id": "dragon_rider", "name": "Dragon Rider", "ult": true, "cd": 75.0, "desc": "ULTIMATE: for 10s your horse becomes a DRAGON that keeps breathing fireballs at your enemies, and you become extremely fast."},
 		},
@@ -136,7 +136,7 @@ const ORDERS := {
 		"class": "archer",
 		"name": "Trickster", "color": Color(0.7, 0.45, 0.95),
 		"desc": "Traps, poison and deception. The raid saboteur.",
-		"minors": [["poison_dmg", 0.03, "+3% poison damage"], ["trap_dmg", 0.04, "+4% trap damage"], ["dodge", 0.005, "+0.5% dodge"],
+		"minors": [["poison_dmg", 0.03, "+3% poison damage"], ["trap_dmg", 0.04, "+4% trap damage"], ["dodge", 0.01, "+1% dodge"],
 			["skill_dmg", 0.02, "+2% skill damage"], ["atk_speed", 0.01, "+1% attack speed"]],
 		"milestones": {
 			5: {"id": "venom_arrows", "name": "Venom Arrows", "desc": "Basic attacks stack poison on the target (up to 5): more stacks, more damage."},
@@ -210,7 +210,7 @@ const ORDERS := {
 		"name": "Chronomancer", "color": Color(1.0, 0.85, 0.4),
 		"desc": "Time magic. Slow your enemies, speed yourself up, undo mistakes, and stop time itself.",
 		"minors": [["cdr", 0.015, "1.5% shorter cooldowns"], ["move_spd", 0.01, "+1% move speed"], ["atk_speed", 0.015, "+1.5% attack speed"],
-			["dodge", 0.005, "+0.5% dodge"], ["skill_dmg", 0.02, "+2% skill damage"]],
+			["dodge", 0.01, "+1% dodge"], ["skill_dmg", 0.02, "+2% skill damage"]],
 		"milestones": {
 			5: {"id": "haste", "name": "Haste", "desc": "Every skill you cast gives +10% move speed for 3s."},
 			10: {"id": "slow_touch", "name": "Slow Touch", "desc": "Your basic attacks slow enemies."},

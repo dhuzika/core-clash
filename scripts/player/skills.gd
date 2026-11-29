@@ -202,7 +202,7 @@ const DEFS := {
 		"range": 200.0, "mult": 1.8, "desc": "Flip behind the enemy nearest the mouse and stab."},
 	"kn_edge": {"class": "knife", "tier": 2, "kind": "passive", "name": "Skinner", "desc": "+15% damage with a hunting knife."},
 	"kn_bleed": {"class": "knife", "tier": 3, "kind": "passive", "name": "Serrated Knife", "desc": "Knife hits have a 25% chance to bleed."},
-	"kn_evade": {"class": "knife", "tier": 3, "kind": "passive", "name": "Nimble", "desc": "+5% dodge while holding a knife."},
+	"kn_evade": {"class": "knife", "tier": 3, "kind": "passive", "name": "Nimble", "desc": "+12% dodge while holding a knife."},
 	"kn_quick": {"class": "knife", "tier": 4, "kind": "passive", "name": "Flick", "desc": "Knife attacks 15% faster."},
 	# ================================================================ QUIVER (off-hand) — special arrows, used up
 	"fire_arrow": {"class": "quiver", "tier": 1, "kind": "shot", "name": "Fire Arrow", "cd": 5.0, "ammo": "fire_arrows",

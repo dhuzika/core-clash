@@ -19,7 +19,9 @@ var _bag_count := -1
 var _bag_cat := "All"
 var _bag_shown: Array = []
 const BAG_CATS := [["All", "All"], ["Weapons & Tools", "Tools"], ["Armor", "Armor"], ["Building", "Build"],
-	["Traps & Defenses", "Defense"], ["Consumables", "Use"], ["Materials", "Mats"]]
+	["Traps & Defenses", "Defense"], ["Consumables", "Use"], ["Materials", "Mats"], ["PvP", "PvP"]]
+const PVP_FILE := "user://pvp_tab.cfg"
+var pvp_items: Array = []   # item ids you Ctrl + left clicked into the PvP tab (kept between games)
 var creative: CreativePanel
 var _marks: Control
 var _boss_box: VBoxContainer
@@ -51,6 +53,7 @@ var _craft_t := 0.0
 
 func _ready() -> void:
 	layer = 10
+	_load_pvp_items()
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -183,7 +186,7 @@ func _build_side_panel() -> void:
 	eq2.add_child(rl)
 	vb.add_child(eq2)
 
-	vb.add_child(_header("Backpack   (right click: use / equip / place)"))
+	vb.add_child(_header("Backpack   (right click: use / equip / place, Ctrl + left click: PvP tab)"))
 	var cats := HFlowContainer.new()
 	cats.add_theme_constant_override("h_separation", 3)
 	cats.add_theme_constant_override("v_separation", 3)
@@ -194,21 +197,18 @@ func _build_side_panel() -> void:
 		cb.toggle_mode = true
 		cb.button_pressed = c[0] == _bag_cat
 		cb.add_theme_font_size_override("font_size", 11)
+		if c[0] == "PvP":
+			cb.tooltip_text = "PvP"
+			cb.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
 		cb.pressed.connect(func():
 			_bag_cat = c[0]
 			for other in cats.get_children():
 				other.button_pressed = other.tooltip_text == c[0]
+			if c[0] == "PvP" and pvp_items.is_empty():
+				Game.message("Your PvP tab is empty: Ctrl + left click items in your backpack to add them.", Color(1, 0.75, 0.6))
 			_refresh_slots())
 		cats.add_child(cb)
 	vb.add_child(cats)
-	craft_search = LineEdit.new()
-	craft_search.placeholder_text = "Search recipes (name or ingredient)..."
-	craft_search.clear_button_enabled = true
-	craft_search.text_changed.connect(func(_t):
-		_craft_sig = ""
-		_craft_t = 0.0)
-	craft_search.text_submitted.connect(func(_t): craft_search.release_focus())
-	vb.add_child(craft_search)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(300, 250)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -242,8 +242,12 @@ func _build_abilities() -> void:
 func _build_messages() -> void:
 	_msgs = VBoxContainer.new()
 	_msgs.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_msgs.position = Vector2(14, -BOTTOM_H - 110)
-	_msgs.custom_minimum_size = Vector2(600, 100)
+	# pinned by its BOTTOM edge, a gap above the skill bar; extra lines grow upward, never into the bar
+	_msgs.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_msgs.offset_left = 14
+	_msgs.offset_right = 614
+	_msgs.offset_bottom = -BOTTOM_H - 26
+	_msgs.offset_top = _msgs.offset_bottom - 130
 	_msgs.alignment = BoxContainer.ALIGNMENT_END
 	_msgs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_msgs)
@@ -285,6 +289,14 @@ func _build_crafting() -> void:
 			_craft_t = 0.0)
 		cats.add_child(cb)
 	vb.add_child(cats)
+	craft_search = LineEdit.new()
+	craft_search.placeholder_text = "Search recipes (name or ingredient)..."
+	craft_search.clear_button_enabled = true
+	craft_search.text_changed.connect(func(_t):
+		_craft_sig = ""
+		_craft_t = 0.0)
+	craft_search.text_submitted.connect(func(_t): craft_search.release_focus())
+	vb.add_child(craft_search)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(644, 440)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -444,7 +456,10 @@ func _refresh_slots() -> void:
 	var idx := inv.bag_indices()
 	if _bag_cat != "All":   # filtered: only the matching items, no empty slots
 		var all_idx := idx
-		idx = idx.filter(func(i): return inv.slots[i] != null and craft_category(inv.slots[i]["id"]) == _bag_cat)
+		if _bag_cat == "PvP":   # your own pick of items for the fight
+			idx = idx.filter(func(i): return inv.slots[i] != null and String(inv.slots[i]["id"]) in pvp_items)
+		else:
+			idx = idx.filter(func(i): return inv.slots[i] != null and craft_category(inv.slots[i]["id"]) == _bag_cat)
 		var empties := all_idx.filter(func(i): return inv.slots[i] == null)
 		idx.append_array(empties.slice(0, 5))   # somewhere to put things down
 	if idx != _bag_shown:  # contents / filter changed: rebuild the grid
@@ -531,6 +546,30 @@ func _accepts(slot: int, id: String) -> bool:
 	return true
 
 
+func toggle_pvp_item(id: String) -> void:
+	if id in pvp_items:
+		pvp_items.erase(id)
+		Game.message("%s removed from your PvP tab." % Items.name_of(id), Color(0.85, 0.85, 0.9))
+	else:
+		pvp_items.append(id)
+		Game.message("%s added to your PvP tab." % Items.name_of(id), Color(1, 0.75, 0.6))
+	_save_pvp_items()
+	_bag_shown = []
+	_refresh_slots()
+
+
+func _save_pvp_items() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("pvp", "items", pvp_items)
+	cf.save(PVP_FILE)
+
+
+func _load_pvp_items() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(PVP_FILE) == OK:
+		pvp_items = Array(cf.get_value("pvp", "items", []))
+
+
 func _on_slot_clicked(i: int, button: int) -> void:
 	var p := Game.player
 	var inv := p.inventory
@@ -543,6 +582,10 @@ func _on_slot_clicked(i: int, button: int) -> void:
 			else:
 				p.use_slot(i)  # eat / drink / equip
 			_refresh_slots()
+		return
+	# Ctrl + left click: add to / remove from the PvP tab
+	if Input.is_key_pressed(KEY_CTRL) and s != null and cursor_item == null:
+		toggle_pvp_item(String(s["id"]))
 		return
 	# left click: pick up / put down / swap / merge
 	if p.net_proxy:

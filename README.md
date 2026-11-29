@@ -37,7 +37,7 @@ godot -e --path .              # open in the editor
 | B | crafting |
 | G | drink the healing potion that fits your wound best |
 | C | drink one of every potion in your backpack at once |
-| Backpack (unlimited, scrolls) | left click moves stacks |
+| Backpack (unlimited, scrolls) | left click moves stacks; Ctrl + left click adds / removes an item from the PvP tab (your fight loadout) |
 
 Monsters telegraph their attacks with red shapes (wolf = cone, slime = charge lane,
 skeleton archer = arrow line). The direction locks when the warning appears: move or dash out.
@@ -139,6 +139,7 @@ Built from the crafting window (Defense tab), placed like walls. They fire on th
 (scripts/systems/defense_manager.gd); damage grows with your level. Later they'll shoot the raiding player.
 - Arrow Tower: quick arrows, 7 tiles, over your own walls
 - Ballista: heavy piercing bolts, 10 tiles, slow reload (needs rope)
+- Ride your ballista or stone thrower: right click it, then LEFT CLICK fires where you aim (right click / Esc to step off). It stops firing on its own while ridden.
 - Stone Thrower: lobbed area rocks, 3-10 tiles, over everything (needs rope)
 - Flame Brazier: burns anything next to it, gives light
 - Tar Pit: floor trap, slows 3s, never used up

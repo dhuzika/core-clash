@@ -52,7 +52,7 @@ const MONSTERS := {
 		],
 		"traits": {"enrage": 0.3}, "drops": [["bear_hide", 1, 2, 1.0], ["bear_claw", 1, 2, 0.6], ["raw_meat", 3, 5, 1.0]]},
 	"unicorn": {"name": "Unicorn", "lvl": [15, 22], "hp": 2.2, "dmg": 1.6, "speed": 155.0, "radius": 10.0, "scale": 1.35,
-		"temper": "neutral", "aggro": 260.0, "rarity": 0.4, "habitat": {"open": 2.0}, "xp": 4.0,
+		"temper": "neutral", "aggro": 260.0, "rarity": 0.6, "habitat": {"open": 2.0}, "xp": 4.0,
 		"attacks": [{"type": "charge", "trigger": 190.0, "windup": 0.55, "recover": 0.7, "cd": 3.0, "speed": 430.0, "time": 0.45, "stun": 1.0, "dmg": 1.3}],
 		"traits": {"flee_low": 0.35}, "drops": [["unicorn_hair", 2, 4, 1.0], ["unicorn_horn", 1, 1, 0.35], ["gem", 1, 1, 0.3]]},
 	# ------------------------------------------------------------ hostile
@@ -169,7 +169,7 @@ const MONSTERS := {
 		],
 		"traits": {"disguise": true}, "drops": [["living_bark", 2, 4, 1.0], ["heartwood", 1, 3, 1.0], ["ent_sap", 1, 2, 0.6], ["hardwood", 2, 4, 1.0]]},
 	"werewolf": {"name": "Werewolf", "lvl": [20, 25], "alert": 0.35, "hp": 3.0, "dmg": 1.7, "speed": 138.0, "radius": 10.0, "scale": 1.35, "night": true,
-		"temper": "hostile", "aggro": 300.0, "rarity": 1.2, "xp": 6.0,
+		"temper": "hostile", "aggro": 300.0, "rarity": 1.7, "xp": 6.0,
 		"attacks": [
 			{"type": "lunge", "trigger": 130.0, "windup": 0.35, "recover": 0.4, "cd": 2.5, "speed": 430.0, "time": 0.3, "dmg": 1.2},
 			{"type": "bite", "trigger": 30.0, "windup": 0.28, "recover": 0.3, "reach": 48.0, "cone": 60.0},

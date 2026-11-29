@@ -1238,7 +1238,7 @@ func _drop_checks(w: World, p: Player) -> void:
 	w.set_object(p.cell(), 0)
 	_check("boots give speed", p.speed_bonus() > 0.0)
 	p.inventory.slots[Player.SLOT_ARMOR] = {"id": "scale_armor", "count": 1}
-	_check("salamander armor gives dodge", absf(p.dodge_chance() - 0.10) < 0.001)
+	_check("salamander armor gives dodge", absf(p.dodge_chance() - 0.15) < 0.001)
 	var dodged := 0
 	p.max_hp = 999999.0
 	p.hp = p.max_hp
@@ -1772,6 +1772,42 @@ func _defense_checks(w: World, p: Player) -> void:
 	w.trigger_trap(tp, walker)
 	_check("tar pit slows and isn't used up", walker.has_status("slow") and w.get_object(tp) == Defs.O_TAR_PIT)
 	w.set_object(tp, 0)
+	await _clear_enemies()
+	# ride a ballista / stone thrower: you aim and fire it yourself
+	var rb := home + Vector2i(1, 0)
+	w.place(rb, Items.get_def("ballista"), p.team)
+	w.defenses[rb] = 999.0   # not loaded until we're on it (it would shoot the dummies by itself)
+	var rfoe: Enemy = await _troll_dummy(w, w.cell_pos(home + Vector2i(1, -6)))   # straight up from the ballista
+	var rby: Enemy = await _troll_dummy(w, w.cell_pos(home + Vector2i(7, 0)))   # in range, but not where we aim
+	var rfh := rfoe.hp
+	var rbh := rby.hp
+	p.right_click(w.cell_pos(rb), false)
+	await _until(func(): return p.manning == rb, 200)
+	_check("right click your ballista: you ride it", p.manning == rb)
+	rfh = rfoe.hp
+	rbh = rby.hp
+	w.defenses[rb] = 0.0
+	await _wait(40)
+	_check("a ridden ballista doesn't fire on its own", rby.hp == rbh and rfoe.hp == rfh, "foe %d->%d, bystander %d->%d, manning %s" % [rfh, rfoe.hp, rbh, rby.hp, p.manning])
+	p.left_click(rfoe.global_position)
+	await _until(func(): return rfoe.hp < rfh, 120)
+	_check("left click fires the ballista where you aim", rfoe.hp < rfh and rby.hp == rbh, "rfoe %d->%d, rby %d->%d" % [rfh, rfoe.hp, rbh, rby.hp])
+	_check("then it has to reload", DefenseManager.inst.fire_manned(rb, rfoe.global_position) > 0.0)
+	p.right_click(p.global_position + Vector2(-40, 0), false)
+	_check("right click elsewhere: you step off", p.manning == Player.NO_CELL)
+	w.set_object(rb, 0)
+	var rs := home + Vector2i(1, 0)
+	w.place(rs, Items.get_def("stone_thrower"), p.team)
+	w.defenses[rs] = 0.0
+	rfh = rfoe.hp
+	p.right_click(w.cell_pos(rs), false)
+	await _until(func(): return p.manning == rs, 200)
+	p.left_click(rfoe.global_position)
+	await _until(func(): return rfoe.hp < rfh, 120)
+	_check("a ridden stone thrower lobs where you aim", p.manning == rs and rfoe.hp < rfh)
+	w.set_object(rs, 0)
+	await _wait(2)
+	_check("the machine is gone: you're off it", p.manning == Player.NO_CELL)
 	await _clear_enemies()
 	_check("defenses can be crafted", ["palisade", "tar_pit", "arrow_tower", "watch_bell", "flame_brazier", "stone_thrower", "ballista"].all(func(id): return Items.recipes.any(func(r): return r.result == id)))
 
@@ -2532,6 +2568,37 @@ func _misc_checks(w: World, p: Player) -> void:
 	_check("summoned / split monsters give only ~10% xp", xp_normal > 0 and xp_spawned <= maxi(1, xp_normal / 5), "normal %d, spawned %d" % [xp_normal, xp_spawned])
 	var wa := Items.get_def("werewolf_armor")
 	_check("werewolf armor is the strongest crafted armor", int(wa.armor) >= 10 and int(wa.armor) > int(Items.get_def("iron_armor").armor))
+	# the message log never runs into the skill bar
+	for k in 6:
+		Game.message("test message %d" % k)
+	await _wait(3)
+	var log_r: Rect2 = Game.hud._msgs.get_global_rect()
+	var vh := Game.hud.get_viewport().get_visible_rect().size.y
+	_check("message log stays above the skill bar", log_r.end.y <= vh - Hud.BOTTOM_H - 8, "log bottom %d, bar top %d" % [log_r.end.y, vh - Hud.BOTTOM_H])
+	_check("more caves (at least 9)", w.layout.caves.size() >= 9, str(w.layout.caves.size()))
+	_check("dodge gear is worth it (Wisp Lantern 10%, Shadowstep 12%)", float(Items.get_def("wisp_lantern").dodge) >= 0.1 and float(Items.get_def("shadowstep_boots").dodge) >= 0.12)
+	# PvP backpack tab: Ctrl + left click picks items, the tab shows only those
+	var pvp_saved: Array = Game.hud.pvp_items.duplicate()
+	Game.hud.pvp_items.clear()
+	p.inventory.add("lesser_heal_potion", 3)
+	p.inventory.add("stone", 5)
+	Game.hud.toggle_pvp_item("lesser_heal_potion")
+	Game.hud._bag_cat = "PvP"
+	Game.hud._bag_shown = []
+	Game.hud._refresh_slots()
+	var shown_ids: Array = Game.hud._bag_shown.map(func(i): return p.inventory.slots[i]["id"] if p.inventory.slots[i] != null else "")
+	_check("PvP tab shows only the picked items", "lesser_heal_potion" in shown_ids and not "stone" in shown_ids, str(shown_ids))
+	Game.hud.toggle_pvp_item("lesser_heal_potion")
+	_check("Ctrl + left click again removes it", Game.hud.pvp_items.is_empty())
+	Game.hud._bag_cat = "All"
+	Game.hud._bag_shown = []
+	Game.hud._refresh_slots()
+	Game.hud.pvp_items = pvp_saved
+	Game.hud._save_pvp_items()
+	p.inventory.remove("lesser_heal_potion", 3)
+	p.inventory.remove("stone", 5)
+	_check("crafting search bar is in the crafting window", Game.hud._craft_win.is_ancestor_of(Game.hud.craft_search))
+	_check("brain tonic gives +15% weapon xp", is_equal_approx(float(Items.get_def("brain_tonic").potion.learning), 0.15))
 	# crafting search: by name or ingredient, across all categories
 	Game.hud.craft_search.text = "workbench"
 	_check("crafting search finds by name", Game.hud.recipe_matches(_recipe("workbench"), "workbench") and not Game.hud.recipe_matches(_recipe("workbench"), "sword"))

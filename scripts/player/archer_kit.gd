@@ -161,9 +161,9 @@ func speed_mult() -> float:
 func dodge_bonus() -> float:
 	var d := 0.0
 	if mounted and p.has_milestone("trick_riding"):
-		d += 0.1
+		d += 0.18
 	if p.has_milestone("zephyr"):
-		d += 0.05
+		d += 0.12
 	return d
 
 

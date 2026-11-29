@@ -67,6 +67,8 @@ var net_hold := false            # remote: raider holding right click
 var _barrage_t := 0.0
 var struct_target := Vector2i(-99999, -99999)   # an enemy building you're attacking (raids)
 const NO_CELL := Vector2i(-99999, -99999)
+var manning := NO_CELL   # the ballista / stone thrower you ride (left click fires it)
+var _reload_msg_t := 0.0
 var resolve := 0.0
 var barrier := 0.0                      # absorbs damage first (Aegis, Sanguine Armor)
 var companions: Dictionary = {}         # "hunter"/"bear"/"serpent" -> Ally
@@ -652,12 +654,12 @@ func defense() -> float:
 
 
 func dodge_chance() -> float:
-	var t := 0.15 if _coat_slime > 0 else 0.0
+	var t := 0.25 if _coat_slime > 0 else 0.0
 	for g in _gear():
 		t += float(g.get("dodge", 0.0))
 	t += order_minor("dodge")
 	if weapon_class() == "knife" and skills_owned.has("kn_evade"):
-		t += 0.05
+		t += 0.12
 	if kit != null:
 		t += kit.dodge_bonus()
 	return minf(t, 0.6)
@@ -788,6 +790,11 @@ func _process(delta: float) -> void:
 	for i in cooldowns.size():
 		cooldowns[i] = maxf(0.0, cooldowns[i] - delta * cd_k)
 	_apply_cheats()
+	_reload_msg_t -= delta
+	if manning != NO_CELL:   # knocked away, machine destroyed or dismantled: off it
+		var mw := Game.world
+		if not DefenseManager.mannable(Defs.obj(mw.get_object(manning))) or global_position.distance_to(mw.cell_pos(manning)) > INTERACT_RANGE + 40.0:
+			leave_machine()
 	for t in ["_attack_cd", "_coat_poison_t", "_rage_t", "_invuln_t", "_fortress_t", "_fortress_cd", "_frenzy_t", "_frenzy_cd",
 			"_unbreak_cd", "_bloodlet_t", "_avatar_t", "_citadel_t", "_hunt_t", "_starbound_t", "_ult_cd"]:
 		set(t, get(t) - delta)
@@ -1622,6 +1629,14 @@ func _do_action(delta: float) -> void:
 				Game.message("It's empty.")
 			for g in got:
 				give_item(g[0], g[1])
+		"man":
+			_action = {}
+			if DefenseManager.mannable(Defs.obj(w.get_object(c))) and DefenseManager.manned_by(c) == null:
+				manning = c
+				target = null
+				msg("You take the %s: LEFT CLICK to fire where you aim, right click to leave." % Defs.obj(w.get_object(c)).name, Color(1, 0.85, 0.5))
+			else:
+				msg("Someone is already on it.", Color(1, 0.7, 0.5))
 		"dismantle":
 			var o := Defs.obj(w.get_object(c))
 			if o.has("build"):
@@ -1910,6 +1925,7 @@ func quick_potion() -> void:
 
 
 func cancel_all() -> void:
+	leave_machine()
 	amove_armed = false
 	selected = -1
 	target = null
@@ -2019,6 +2035,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		amove_armed = false
 		return
 	if event.is_action_pressed("cancel"):
+		leave_machine()
 		amove_armed = false
 		selected = -1
 		target = null
@@ -2221,7 +2238,7 @@ func use_slot(i: int) -> void:
 				Game.message("Your weapon drips with poison.", Color(0.7, 0.5, 1))
 			"coat_slime":
 				_coat_slime = 8 * (2 if skills_owned.has("dagger_venom") else 1)
-				Game.message("Your armor is slippery: 15% dodge for a few hits.", Color(0.5, 1, 0.6))
+				Game.message("Your armor is slippery: 25% dodge for a few hits.", Color(0.5, 1, 0.6))
 		inventory.take_from_slot(i)
 	elif d.has("heal"):
 		heal(float(d.heal))
@@ -2411,7 +2428,28 @@ func left_click(m: Vector2) -> void:
 			else:
 				inventory.take_from_slot(selected)
 		return
+	if manning != NO_CELL:
+		fire_machine(m)
+		return
 	inspect(m)
+
+
+func fire_machine(m: Vector2) -> void:
+	if DefenseManager.inst == null:
+		return
+	var left := DefenseManager.inst.fire_manned(manning, m)
+	if left == 0.0:
+		face_toward(m)
+	elif left > 0.0 and _reload_msg_t <= 0.0:
+		_reload_msg_t = 0.5
+		msg("Reloading... %.1fs" % left, Color(0.85, 0.85, 0.9))
+
+
+func leave_machine() -> void:
+	if manning == NO_CELL:
+		return
+	manning = NO_CELL
+	msg("You step off.", Color(0.85, 0.85, 0.9))
 
 
 func inspect(m: Vector2) -> void:
@@ -2473,6 +2511,8 @@ func inspect(m: Vector2) -> void:
 func right_click(m: Vector2, shift: bool) -> void:
 	if _net("right_click", [m, shift]):
 		return
+	if manning != NO_CELL:
+		leave_machine()
 	_amove_point = null
 	_hold_move = false
 	if kit != null and kit.try_blink(m):
@@ -2501,6 +2541,8 @@ func right_click(m: Vector2, shift: bool) -> void:
 			msg("The core can only be moved during prep.", Color(1, 0.7, 0.5))
 			return
 		_start_action("dismantle", c, 0.0)
+	elif DefenseManager.mannable(o) and w.owner_of(c) == team:
+		_start_action("man", c, 0.0)
 	elif o.has("cave"):
 		_start_action("cave", c, 0.0)
 	elif o.has("dungeon") or o.has("locked") or o.has("pit") or o.has("rope_up") or o.has("shrine") or o.has("coffin"):

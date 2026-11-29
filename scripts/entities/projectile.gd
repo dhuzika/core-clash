@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 				_hit_list.append(cr)
 				queue_free()
 				return
-			cr.take_damage(damage, owner_creature)
+			cr.take_damage(damage, owner_creature if is_instance_valid(owner_creature) else null)   # the shooter may have died since
 			if owner_creature is Player and is_instance_valid(owner_creature):
 				owner_creature.on_dealt_damage(cr, damage, weapon_class)
 			if poison and not cr.dead:

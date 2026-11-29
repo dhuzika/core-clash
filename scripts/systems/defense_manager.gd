@@ -14,6 +14,44 @@ const RALLY_TIME := 10.0
 const RALLY_TILES := 8.0
 
 var _rally: Dictionary = {}   # defense cell -> seconds of faster fire left
+var _manual_aim := Vector2.INF   # set while a player fires a machine they ride
+static var inst: DefenseManager
+
+
+func _ready() -> void:
+	inst = self
+
+
+static func mannable(od: Dictionary) -> bool:
+	## Ballistas and stone throwers can be ridden: the player aims and fires them.
+	return String(od.get("defense", {}).get("type", "")) in ["bolt", "lob"]
+
+
+static func manned_by(c: Vector2i) -> Player:
+	if inst == null:
+		return null
+	for pl in inst.get_tree().get_nodes_in_group("players"):
+		if pl.manning == c and not pl.dead:
+			return pl
+	return null
+
+
+func fire_manned(c: Vector2i, aim: Vector2) -> float:
+	## A player riding this machine shoots at `aim`. Returns 0 if it fired, otherwise seconds until it is loaded.
+	var w := Game.world
+	var left := float(w.defenses.get(c, 0.0))
+	if left > 0.0:
+		return left
+	var d: Dictionary = Defs.obj(w.get_object(c)).get("defense", {})
+	if not mannable({"defense": d}):
+		return -1.0
+	_manual_aim = aim
+	var ok := fire(c, d)
+	_manual_aim = Vector2.INF
+	if ok:
+		w.defenses[c] = float(d.cd)
+		return 0.0
+	return -1.0
 
 
 func _process(delta: float) -> void:
@@ -29,10 +67,14 @@ func _process(delta: float) -> void:
 			_rally.erase(c)
 	for c in w.defenses.keys():
 		var pos := w.cell_pos(c)
-		if pos.distance_to(p.global_position) > ACTIVE_RANGE:
+		var rider := manned_by(c)
+		if rider == null and pos.distance_to(p.global_position) > ACTIVE_RANGE:
 			continue
 		var rate := 1.3 if _rally.has(c) else 1.0
 		w.defenses[c] = float(w.defenses[c]) - delta * rate
+		if rider != null:   # the rider fires it by hand
+			w.defenses[c] = maxf(0.0, float(w.defenses[c]))
+			continue
 		if w.defenses[c] > 0.0:
 			continue
 		var d: Dictionary = Defs.obj(w.get_object(c)).get("defense", {})
@@ -108,9 +150,12 @@ func fire(c: Vector2i, d: Dictionary) -> bool:
 				Effect.burst(pos + Vector2(0, -10), Color(1.0, 0.6, 0.2), 20.0)
 			return hit
 		"lob":
-			var ts := _targets(pos, float(d.range), float(d.get("min", 0.0)), false)
+			var ts := _targets(pos, float(d.range), float(d.get("min", 0.0)), false) if _manual_aim == Vector2.INF else []
 			var at: Vector2
-			if not ts.is_empty():
+			if _manual_aim != Vector2.INF:   # ridden: lands where the rider aims (within its range)
+				var off := _manual_aim - pos
+				at = pos + off.normalized() * clampf(off.length(), float(d.get("min", 0.0)), float(d.range))
+			elif not ts.is_empty():
 				var t: Creature = ts[0]
 				at = t.global_position + t.velocity * 0.6   # lead the target a little
 			else:
@@ -134,10 +179,12 @@ func fire(c: Vector2i, d: Dictionary) -> bool:
 					Game.world.damage_structure(sc2, dmg * SIEGE_MULT, src if is_instance_valid(src) else null, team))
 			return true
 		"arrow", "bolt":
-			var ts := _targets(pos, float(d.range), 0.0, true)
+			var ts := _targets(pos, float(d.range), 0.0, true) if _manual_aim == Vector2.INF else []
 			var aim: Vector2
 			var siege := Vector2i(-99999, -99999)
-			if not ts.is_empty():
+			if _manual_aim != Vector2.INF:   # ridden: shoots where the rider aims
+				aim = _manual_aim
+			elif not ts.is_empty():
 				aim = ts[0].global_position
 			elif d.type == "bolt":   # a ballista with nobody to shoot fires at enemy buildings
 				siege = _nearest_structure(pos, float(d.range), 0.0)

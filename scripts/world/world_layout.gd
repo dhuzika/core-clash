@@ -849,12 +849,12 @@ func _place_caves() -> void:
 				inner.append(i)
 	edge.shuffle()
 	inner.shuffle()
-	var want_edge := 3 + rng.randi() % 2
-	var want_inner := 4 + rng.randi() % 3
+	var want_edge := 4 + rng.randi() % 2     # was 3-4
+	var want_inner := 6 + rng.randi() % 3    # was 4-6
 	for list_want in [[edge, want_edge], [inner, want_inner]]:
 		var placed := 0
 		for i in list_want[0]:
-			if placed >= list_want[1] or caves.size() >= CAVE_COLS * 3:
+			if placed >= list_want[1] or caves.size() >= CAVE_COLS * 4:
 				break
 			var cell := Vector2i(i % cw, i / cw) * SCALE + Vector2i(4, 4)
 			var ok := true

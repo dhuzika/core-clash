@@ -97,7 +97,7 @@ func can_move() -> bool:
 
 
 func move_mult() -> float:
-	return (0.55 if has_status("slow") else 1.0) * buff_mult
+	return (0.55 if has_status("slow") else 1.0) * (0.6 if has_status("inked") else 1.0) * buff_mult
 
 
 func poison_immune() -> bool:

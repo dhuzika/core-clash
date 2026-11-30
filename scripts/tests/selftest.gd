@@ -505,6 +505,33 @@ func _alien_checks(p: Player) -> void:
 			k.levi_t = 0.0
 			p.set_sprite_scale(1.0)
 	_check("alien: all 9 ultimates fire and do something", ult_bad.is_empty(), "ok %s, bad %s" % [ult_ok, ult_bad])
+	# Primal Roar: +100% move speed
+	await _clear_enemies()
+	p.orders = {"reptilian": 25, "grey": 0, "cephalid": 0}
+	p._ult_cd = 0.0
+	var spd0: float = p.move_mult()
+	p.cast(3, p.global_position + Vector2(40, 0))
+	await _wait(2)
+	_check("Primal Roar: +100% move speed", p.move_mult() >= spd0 * 1.95, "%.2f -> %.2f" % [spd0, p.move_mult()])
+	(p.kit as AlienKit).roar_t = 0.0
+	# Ink Storm: 80% dodge, enemies hit 40% softer and are heavily slowed
+	await _clear_enemies()
+	p.orders = {"reptilian": 0, "grey": 0, "cephalid": 25}
+	p._ult_cd = 0.0
+	var ink_foe := Spawner.spawn("hive_warrior", p.global_position + Vector2(70, 0), 24)
+	await _wait(2)
+	var dmg_before: float = ink_foe._dmg(1.0)
+	var spd_before: float = ink_foe.move_mult()
+	p.cast(3, ink_foe.global_position)
+	await _wait(2)
+	var softer: float = 0.0
+	for k in 20:
+		softer += ink_foe._dmg(1.0)
+	softer /= 20.0
+	var dmg_ref := Monsters.dmg_at(ink_foe.def, ink_foe.level)
+	_check("Ink Storm: +80% dodge (camouflaged), enemies hit ~40% softer and are heavily slowed", p.dodge_chance() >= 0.8 and softer < dmg_ref * 0.65 and softer > dmg_ref * 0.55
+		and ink_foe.move_mult() < spd_before * 0.4, "dodge %.2f, dmg %.1f of %.1f, speed %.2f" % [p.dodge_chance(), softer, dmg_ref, ink_foe.move_mult()])
+	(p.kit as AlienKit).camo_t = 0.0
 	await _clear_enemies()
 	p.orders = {"reptilian": 0, "grey": 25, "cephalid": 0}
 	p._ult_cd = 0.0

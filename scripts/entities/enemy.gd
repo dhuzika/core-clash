@@ -122,6 +122,8 @@ func _dmg(mult: float = 1.0) -> float:
 		d *= 0.8
 	if has_status("weaken"):   # Hex, Curse of Weakness
 		d *= 0.85
+	if has_status("inked"):    # Ink Storm: blinded by ink
+		d *= 0.6
 	return d
 
 

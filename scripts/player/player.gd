@@ -605,6 +605,8 @@ func attack_damage() -> float:
 		d *= kit.damage_mult()
 	if has_status("weaken"):   # cursed (Hex, Curse of Weakness) in a 1v1
 		d *= 0.85
+	if has_status("inked"):    # Ink Storm in a 1v1
+		d *= 0.6
 	return d
 
 
@@ -783,7 +785,7 @@ func dodge_chance() -> float:
 		t += 0.12
 	if kit != null:
 		t += kit.dodge_bonus()
-	return minf(t, 0.6)
+	return minf(t, kit.dodge_cap() if kit != null else 0.6)
 
 
 func speed_bonus() -> float:
@@ -837,7 +839,7 @@ func move_mult() -> float:
 		return 1.0
 	if not can_move() or _fortress_t > 0.0:
 		return 0.0
-	var slow_k := (0.55 if has_status("slow") else 1.0) * (0.12 if has_status("timeslow") else 1.0)
+	var slow_k := (0.55 if has_status("slow") else 1.0) * (0.12 if has_status("timeslow") else 1.0) * (0.6 if has_status("inked") else 1.0)
 	var fast_k := 2.5 if Game.cheats.get("fast", false) and not remote else 1.0
 	var kit_k := kit.speed_mult() if kit != null else 1.0
 	return slow_k * buff_mult * (1.0 + speed_bonus()) * fast_k * kit_k

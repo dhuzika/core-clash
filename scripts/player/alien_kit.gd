@@ -155,8 +155,12 @@ func dodge_bonus() -> float:
 	if _has("camouflage") and p._still_t >= 2.0:
 		t += 0.25
 	if camo_t > 0.0:
-		t += 0.5
+		t += 0.8
 	return t
+
+
+func dodge_cap() -> float:
+	return 0.85 if camo_t > 0.0 else 0.6
 
 
 func speed_mult() -> float:
@@ -167,6 +171,8 @@ func speed_mult() -> float:
 		m *= 1.15
 	if _ink_fast_t > 0.0:
 		m *= 1.3
+	if roar_t > 0.0:   # Primal Roar: +100% move speed
+		m *= 2.0
 	return m
 
 
@@ -400,8 +406,11 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			ship_t = 8.0
 			_ship_pos = at
 			_ship_tick = 0.0
-		"ink_storm":
-			_ink_burst(160.0, 5.0)
+		"ink_storm":   # slowed + inked (hits 40% softer, much slower); no extra weaken on top
+			Effect.burst(p.global_position, Color(0.12, 0.08, 0.16), 170.0)
+			for e in Skills.in_circle(p.global_position, 170.0, p.team):
+				e.add_status("slow", 6.0)
+				e.add_status("inked", 6.0)
 			camo_t = 5.0
 		"kraken_grasp":
 			Effect.telegraph(at, Orders.ORDERS.cephalid.color, 130.0, 0.5)
@@ -428,7 +437,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 func active_buffs() -> Array:
 	var out := []
 	if roar_t > 0.0:
-		out.append(["skill:primal_roar", "Primal Roar: +40% damage, 25% less damage taken", roar_t])
+		out.append(["skill:primal_roar", "Primal Roar: +40% damage, 25% less damage taken, +100% move speed", roar_t])
 	if titan_t > 0.0:
 		out.append(["skill:titan_form", "Titan Form: +60% damage, 50% less damage taken, unstoppable, cleaving hits", titan_t])
 	if storm_t > 0.0:
@@ -436,7 +445,7 @@ func active_buffs() -> Array:
 	if ship_t > 0.0:
 		out.append(["skill:mothership", "Mothership: the abduction beam hunts your enemies", ship_t])
 	if camo_t > 0.0:
-		out.append(["skill:ink_storm", "Camouflaged: +50% dodge", camo_t])
+		out.append(["skill:ink_storm", "Camouflaged: +80% dodge", camo_t])
 	if levi_t > 0.0:
 		out.append(["skill:leviathan", "Leviathan: tentacles strike all around you, 40% less damage taken", levi_t])
 	if _barrier > 0.0:

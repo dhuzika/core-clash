@@ -2,6 +2,7 @@ class_name Orders
 ## Knight Orders (sub-classes). Each order is a 75-point path:
 ##   - every 5th point: a signature PASSIVE
 ##   - points 25, 50, 75: an ULTIMATE (R). Each new one replaces the previous.
+##     (the Necromancer also gets an early one at 10: Raise Dead — only while no other order is your Main Order)
 ##   - other points: small themed bonuses cycling through MINORS
 ## Knight points = character level. Put points in any order, but only ONE order
 ## (your Main Order) can go past SECONDARY_CAP — so ultimates only come from it.

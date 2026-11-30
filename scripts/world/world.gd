@@ -20,7 +20,8 @@ const FULL_SHAPE := [Defs.O_TENT, Defs.O_FENCE, Defs.O_RUIN_WALL, Defs.O_SANDSTO
 	Defs.O_ROTTEN_BARRICADE, Defs.O_PIT, Defs.O_PIT_ROPED, Defs.O_ARROW_TRAP, Defs.O_PILLAR, Defs.O_COFFIN, Defs.O_COFFIN_OPEN,
 	Defs.O_BOOKSHELF, Defs.O_SHRINE, Defs.O_SHRINE_USED, Defs.O_URN, Defs.O_BRAZIER,
 	Defs.O_ARROW_TOWER, Defs.O_BALLISTA, Defs.O_STONE_THROWER, Defs.O_FLAME_BRAZIER, Defs.O_WATCH_BELL, Defs.O_PALISADE,
-	Defs.O_FROST_TOWER, Defs.O_VENOM_TOWER, Defs.O_STORM_SPIRE, Defs.O_MENDING_TOTEM]
+	Defs.O_FROST_TOWER, Defs.O_VENOM_TOWER, Defs.O_STORM_SPIRE, Defs.O_MENDING_TOTEM,
+	Defs.O_SUPPLY_CRATE, Defs.O_SUPPLY_CRATE_OPEN, Defs.O_DRONE_HUB, Defs.O_ESCAPE_POD, Defs.O_DOME_WALL, Defs.O_WRECK, Defs.O_TERMINAL]
 
 var layout: WorldLayout
 var width := 0          # overworld size in tiles
@@ -629,10 +630,41 @@ const LOOT := {
 }
 
 
+# Sci-fi supply crates: [item, min, max] by zone (colony = early, xeno = later)
+const SCIFI_LOOT := {
+	1: [["scrap_metal", 3, 7], ["circuit_board", 1, 3], ["synth_fiber", 1, 3], ["stim_pack", 1, 2], ["power_cell", 0, 1], ["servo_motor", 0, 1],
+		["plasma_grenade", 0, 2], ["coins", 5, 20]],
+	2: [["power_cell", 1, 3], ["servo_motor", 1, 2], ["chitin_plate", 1, 3], ["xeno_crystal", 1, 2], ["psi_membrane", 0, 1], ["nano_medkit", 1, 1],
+		["spore_bomb", 0, 2], ["acid_gland", 0, 2], ["coins", 10, 35]],
+}
+# a lucky crate also holds a piece of gear
+const SCIFI_GEAR := {1: ["scrap_talons", "scrap_glaive", "scrap_blaster", "circuit_focus", "fiber_whip", "scrap_plate", "scavenger_rig", "mag_boots", "circuit_ring"],
+	2: ["servo_claws", "arc_glaive", "pulse_rifle", "charged_focus", "shock_lash", "synth_shell", "synth_plating", "psi_ring", "xeno_striders"]}
+
+
+func _roll_scifi_loot(lvl: int) -> Array:
+	var tier := 1 if lvl < 15 else 2
+	var table: Array = SCIFI_LOOT[tier].duplicate()
+	table.shuffle()
+	var got := []
+	for e in table.slice(0, 4):
+		var n := randi_range(int(e[1]), int(e[2]))
+		if n > 0:
+			got.append([e[0], n])
+	if randf() < 0.25:
+		var g: Array = SCIFI_GEAR[tier]
+		got.append([g[randi() % g.size()], 1])
+	return got
+
+
 func open_chest(c: Vector2i) -> Array:
 	var od := Defs.obj(get_object(c))
 	if not od.get("chest", false):
 		return []
+	if od.get("scrate", false):
+		var got_s := _roll_scifi_loot(level_at(c))
+		set_object(c, Defs.O_SUPPLY_CRATE_OPEN)
+		return got_s
 	if od.has("dchest"):
 		var got_d := Dungeons.roll_chest(String(od.dchest))
 		var dg := layout.dungeon_at(c)

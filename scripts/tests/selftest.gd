@@ -379,9 +379,77 @@ func _scifi_checks(_w: World, p: Player) -> void:
 	p.hp = p.max_hp
 	await _wait(2)
 	await _alien_checks(p)
+	await _scifi_content_checks(p)
 	Game.swap_world("medieval")
 	await _wait(3)
 	_check("swap back to the medieval world", Game.world.kind == "medieval" and p.get_parent() == Game.world.ysort)
+
+
+func _scifi_content_checks(p: Player) -> void:
+	# items belong to a world; crafting only shows the world you're in
+	_check("items know their world", Items.world_of("iron_sword") == "medieval" and Items.world_of("scrap_talons") == "scifi"
+		and Items.world_of("stone_wall") == "" and Items.world_of("siege_bomb") == "" and Items.world_of("lesser_heal_potion") == "medieval"
+		and Items.world_of("workbench") == "" and Items.world_of("stim_pack") == "scifi")
+	var old_cls: String = p.char_class
+	p.become_class("alien", "claws")
+	_check("sci-fi world: an alien sees alien weapons and shared building, not medieval gear",
+		Hud.recipe_for_class(_recipe("scrap_talons"), p) and Hud.recipe_for_class(_recipe("stone_wall"), p)
+		and not Hud.recipe_for_class(_recipe("lesser_heal_potion"), p) and Hud.recipe_for_class(_recipe("stim_pack"), p))
+	p.become_class("knight")
+	_check("sci-fi world: a medieval class (preview) can't craft medieval swords here", not Hud.recipe_for_class(_recipe("wooden_sword"), p))
+	Game.swap_world("medieval")
+	await _wait(2)
+	_check("medieval world: no sci-fi items to craft", not Hud.recipe_for_class(_recipe("scrap_blaster"), p) and not Hud.recipe_for_class(_recipe("stim_pack"), p)
+		and Hud.recipe_for_class(_recipe("wooden_sword"), p))
+	Game.swap_world("scifi")
+	await _wait(2)
+	p.become_class(old_cls)
+	# every sci-fi item: icon, real ingredients; every alien weapon type has 3+ to craft
+	var bad := []
+	var per_cls := {}
+	for r in Items.recipes:
+		if Items.world_of(String(r.result)) != "scifi":
+			continue
+		if not ResourceLoader.exists("res://assets/items/%s.png" % r.result):
+			bad.append("%s:icon" % r.result)
+		for ing in r.ingredients:
+			if Items.get_def(ing).is_empty():
+				bad.append("%s:%s" % [r.result, ing])
+		var c := String(Items.get_def(String(r.result)).get("class", ""))
+		if c in Skills.ALIEN_CLASSES:
+			per_cls[c] = per_cls.get(c, 0) + 1
+	_check("sci-fi recipes: icons and real ingredients", bad.is_empty(), str(bad))
+	_check("every alien weapon type has 3+ weapons to craft", Skills.ALIEN_CLASSES.all(func(c): return per_cls.get(c, 0) >= 3), str(per_cls))
+	# points of interest and supply crates
+	var L := Game.world.layout
+	var types := {}
+	for q in L.pois:
+		types[q.type] = true
+	_check("sci-fi world has its own points of interest", ["crash_pod", "colony_ruin", "hive"].filter(func(t): return types.has(t)).size() >= 2, str(types.keys()))
+	for t in ["crash_pod", "colony_ruin", "scav_camp", "drone_nest", "hive", "crystal_grove", "spore_garden", "xeno_wreck"]:
+		var b := Structures.build(t, RandomNumberGenerator.new())
+		if b.cells.is_empty():
+			_check("structure %s builds" % t, false)
+	var loot := Game.world._roll_scifi_loot(5) + Game.world._roll_scifi_loot(25)
+	_check("supply crates give sci-fi loot", not loot.is_empty() and loot.all(func(g): return Items.world_of(String(g[0])) != "medieval"), str(loot))
+	# fewer creatures during the 1v1 staging / raid
+	var mm: MatchManager = Game.match_mgr
+	var oldp := mm.phase
+	mm.phase = "raid"
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await _wait(2)
+	var sp := _spawner()
+	for k in 40:
+		sp._t = 0.0
+		sp._process(0.016)
+		await _wait(1)
+	var roaming := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.home == Vector2.INF).size()
+	mm.phase = oldp
+	_check("raid / staging: far fewer creatures spawn", roaming <= roundi(Spawner.NIGHT_CAP * Spawner.MATCH_SPAWN_K) + 5 and Spawner.MATCH_SPAWN_K < 0.5, str(roaming))   # +5: a group can spawn right at the cap
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await _wait(2)
 
 
 func _alien_dummy(p: Player, off: Vector2 = Vector2(50, 0)) -> Enemy:

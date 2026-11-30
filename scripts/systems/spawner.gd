@@ -8,6 +8,7 @@ extends Node
 
 const DAY_CAP := 12
 const NIGHT_CAP := 16
+const MATCH_SPAWN_K := 0.35   # staging + raid: about a third of the creatures, spawning ~3x slower
 const TREES := [Defs.O_TREE, Defs.O_PINE, Defs.O_JUNGLE_TREE, Defs.O_SNOW_PINE, Defs.O_PALM]
 
 var _t := 2.0
@@ -37,7 +38,12 @@ func _process(delta: float) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.home == Vector2.INF:
 			roaming += 1
-	if roaming >= (NIGHT_CAP if night or in_cave else DAY_CAP):
+	# fewer creatures while the 1v1 is on (staging + raid): the fight is between the players
+	var match_k := 1.0
+	if Game.match_mgr != null and is_instance_valid(Game.match_mgr) and Game.match_mgr.phase in ["staging", "raid"]:
+		match_k = MATCH_SPAWN_K
+		_t = 4.0
+	if roaming >= roundi((NIGHT_CAP if night or in_cave else DAY_CAP) * match_k):
 		return
 	# an active lure nearby draws its creatures in from the surroundings
 	for lc in w.lures:

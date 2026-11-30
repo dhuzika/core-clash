@@ -182,6 +182,14 @@ Sci-fi world, early game only so far (levels 1-30):
     Pressure, Venom Master, Chromatophores, Three Hearts, Arms Everywhere. R: Ink Storm → Kraken's Grasp → Leviathan.
   - Weapon types (Skills.ALIEN_CLASSES): Bio-Claws, Plasma Glaive, Plasma Blaster, Psi Focus, Tendril Lash, Carapace
     (off-hand, "shield": true + "class": "carapace"). 4 actives + 2 passives each; only apprentice weapons so far.
+- Sci-fi gear: 3 crafted weapons per alien weapon type (scrap → colony tech → xeno), Warden's Arm Cannon and Queen's
+  Sting from the bosses, Scavenger Rig / Synth Plating / Chitin Suit, Mag Boots, Xeno Striders, Circuit / Psi rings,
+  Warden's Heart and Royal Jelly Charm amulets, Nano Medkits, Plasma Grenades, Spore Bombs.
+- Points of interest: crashed pods and colony ruins (supply crates with sci-fi loot), scavenger camps, drone nests
+  (Drone Hub), hives (Hive Mound), crystal groves, spore gardens, xeno wrecks.
+- Items belong to a world (Items.world_of: explicit "world", else gear / potions / bombs = medieval, materials /
+  building / defenses / tools = both). The crafting window only shows the world you're in.
+- 1v1 staging + raid: about a third of the usual creatures, spawning ~3x slower (Spawner.MATCH_SPAWN_K).
 - No caves or dungeons yet. Android and
   Human later. Until then the Sci-fi tab has "Explore as Knight / Archer / Mage" to try the world.
 - Medieval creatures never spawn there (Monsters.world_of + Spawner); wood / stone / ores still drop so building works.

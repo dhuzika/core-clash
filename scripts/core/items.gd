@@ -75,6 +75,29 @@ func class_owner(id: String) -> String:
 	return ""
 
 
+# Usable in every world even though they're gear / consumables (raid tools)
+const SHARED_WORLD := ["siege_bomb", "spyglass", "copper_axe", "iron_axe"]
+
+
+func world_of(id: String) -> String:
+	## Which world an item belongs to: "medieval", "scifi", or "" (both: materials, building, defenses, tools, food).
+	var d := get_def(id)
+	if d.has("world"):
+		return String(d.world)
+	if id in SHARED_WORLD or d.has("tool") or d.has("place") or d.has("floor"):
+		return ""
+	for k in ["weapon", "armor", "boots", "ring", "amulet", "shield", "quiver", "tome", "ammo", "charm",
+			"potion", "elixir", "heal", "throw", "merc", "buff", "coating", "use"]:
+		if d.has(k):
+			return "medieval"
+	return ""
+
+
+func in_world(id: String, world_kind: String) -> bool:
+	var w := world_of(id)
+	return w == "" or w == world_kind
+
+
 func rarity_color(r: String) -> Color:
 	return RARITY.get(r, Color(0.33, 0.38, 0.52))
 

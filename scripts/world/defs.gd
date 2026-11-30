@@ -261,7 +261,12 @@ const O_SPINE_TREE := 144
 const O_XENO_CRYSTAL := 145
 const O_POD_PLANT := 146
 const O_XENO_TUFT := 147
-const OBJECT_COUNT := 147
+const O_SUPPLY_CRATE := 148
+const O_SUPPLY_CRATE_OPEN := 149
+const O_HIVE_MOUND := 150
+const O_DRONE_HUB := 151
+const O_ESCAPE_POD := 152
+const OBJECT_COUNT := 152
 
 # block:    can't walk through
 # harvest:  right-click to gather. tool "" = bare hands. becomes = object left behind (0 = nothing)
@@ -460,6 +465,14 @@ const OBJECTS := {
 	O_POD_PLANT: {"name": "pod plant", "block": true, "color": Color(0.35, 0.65, 0.4),
 		"harvest": {"tool": "", "time": 1.0, "drops": [["bio_gel", 1, 3]], "becomes": O_XENO_TUFT, "regrow": 180.0}},
 	O_XENO_TUFT: {"name": "xeno sprouts", "block": false, "deco": true},
+	# ---- sci-fi points of interest
+	O_SUPPLY_CRATE: {"name": "supply crate", "block": true, "chest": true, "scrate": true, "light": 0.3, "color": Color(0.35, 0.6, 0.75)},
+	O_SUPPLY_CRATE_OPEN: {"name": "empty supply crate", "block": true, "color": Color(0.3, 0.4, 0.45)},
+	O_HIVE_MOUND: {"name": "hive mound", "block": true, "nest": true, "light": 0.4, "color": Color(0.55, 0.5, 0.25),
+		"harvest": {"tool": "pickaxe", "time": 5.0, "drops": [["chitin_plate", 2, 4], ["acid_gland", 0, 2]], "loot": true, "xp": 120, "becomes": O_RUBBLE}},
+	O_DRONE_HUB: {"name": "drone hub", "block": true, "nest": true, "light": 0.5, "color": Color(0.5, 0.55, 0.6),
+		"harvest": {"tool": "pickaxe", "time": 4.0, "drops": [["scrap_metal", 3, 6], ["power_cell", 1, 2], ["circuit_board", 1, 2]], "loot": true, "xp": 80, "becomes": O_DEBRIS}},
+	O_ESCAPE_POD: {"name": "crashed escape pod", "block": true, "light": 0.3, "color": Color(0.75, 0.75, 0.8)},
 	# ---- dungeons
 	O_DUNGEON_ENTRANCE: {"name": "dungeon entrance", "block": true, "dungeon": "enter", "light": 0.6, "color": Color(0.35, 0.33, 0.4)},
 	O_DUNGEON_EXIT: {"name": "stairs up", "block": false, "dungeon": "exit", "light": 0.9, "color": Color(0.8, 0.75, 0.6)},

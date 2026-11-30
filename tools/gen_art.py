@@ -3553,6 +3553,34 @@ def alien_icons():
     }
 
 
+def scifi_gear_icons(items, obj_imgs):
+    ## Tinted variants of the apprentice alien weapons plus armor / boots / rings / gadgets.
+    F = hexc
+    T = lambda base, col: tint(items[base], F(col))
+    out = {}
+    for base, ids in (("apprentice_claws", (("scrap_talons", "9a8a7a"), ("servo_claws", "c0c8d0"), ("chitin_rippers", "a08a3a"))),
+                      ("apprentice_glaive", (("scrap_glaive", "9a8a7a"), ("arc_glaive", "80d8ff"), ("crystal_glaive", "c090ff"))),
+                      ("apprentice_blaster", (("scrap_blaster", "8a7a6a"), ("pulse_rifle", "6a8ab0"), ("acid_blaster", "a0e040"), ("warden_cannon", "e07030"))),
+                      ("apprentice_psi_focus", (("circuit_focus", "40c080"), ("charged_focus", "40d0ff"), ("psi_crystal", "e0a0ff"))),
+                      ("apprentice_lash", (("fiber_whip", "8a96a8"), ("shock_lash", "f0e060"), ("acid_tendril", "a0e040"), ("queens_sting", "ffd040"))),
+                      ("apprentice_carapace", (("scrap_plate", "8a8a8a"), ("synth_shell", "a0b0c8"), ("chitin_carapace", "b09040")))):
+        for iid, col in ids:
+            out[iid] = T(base, col)
+    out["scavenger_rig"] = x2(tint(i_armor("leather"), F("7a6a50")))
+    out["synth_plating"] = x2(tint(i_armor("iron"), F("a0b0c8")))
+    out["chitin_suit"] = x2(tint(i_armor("iron"), F("a08a3a")))
+    out["mag_boots"] = x2(i_boots(F("8a8e96")))
+    out["xeno_striders"] = x2(i_boots(F("7a5aa0")))
+    out["circuit_ring"] = x2(i_ring(F("40d080"), F("8a8e96")))
+    out["psi_ring"] = x2(i_ring(F("c090ff"), F("b0b8c0")))
+    out["wardens_heart"] = x2(i_chunk(F("3a2a1e"), (F("ff4020"), F("ffd040"))))
+    out["jelly_charm"] = x2(i_drop(F("ffe060")))
+    out["nano_medkit"] = tint(x2(i_potion()), F("40ffd0"))
+    out["plasma_grenade"] = tint(items["fire_bomb"], F("ff6090")) if "fire_bomb" in items else x2(i_drop(F("ff6090")))
+    out["spore_bomb"] = tint(items["poison_flask"], F("b070e0")) if "poison_flask" in items else x2(i_drop(F("b070e0")))
+    return out
+
+
 def mage_icons():
     F = hexc
     def wand(col, tip):
@@ -4021,6 +4049,72 @@ OBJECTS.extend([
 ])
 
 
+def o_supply_crate(opened):
+    img = new(64)
+    shadow(img, 32, 61, 14, 3)
+    rect(img, 19, 42, 44, 60, hexc("3a5a6a") if not opened else hexc("2a3a44"))
+    rect(img, 19, 42, 44, 43, hexc("5a8aa0") if not opened else hexc("3a4a54"))
+    for x in (19, 31, 44):
+        rect(img, x, 42, x, 60, hexc("8a9aa8"))
+    rect(img, 19, 50, 44, 51, hexc("e0a030"))           # hazard stripe
+    for x in range(20, 44, 4):
+        rect(img, x, 50, x + 1, 51, hexc("1a1a1a"))
+    if not opened:
+        put(img, 41, 45, hexc("40ff80"))
+    else:
+        rect(img, 19, 36, 44, 39, hexc("3a4a54"))        # lid pushed up
+    return img
+
+
+def o_hive_mound():
+    img = new(64)
+    shadow(img, 32, 61, 18, 4)
+    for y in range(24, 62):
+        w = int(17 * min(1.0, (y - 22) / 26.0))
+        for x in range(32 - w, 32 + w + 1):
+            put(img, x, y, mul(hexc("8a7a3a"), 0.85 + 0.25 * (((x + y) // 4) % 2)))
+    for cx, cy in ((26, 40), (38, 46), (31, 54), (36, 33)):
+        blob(img, cx, cy, 2.5, 2, hexc("2a2010"), light=0.2)
+        put(img, cx, cy, hexc("e0ff60"))
+    return img
+
+
+def o_drone_hub():
+    img = new(64)
+    shadow(img, 32, 61, 15, 3)
+    rect(img, 20, 44, 43, 60, hexc("5a5e66"))
+    rect(img, 20, 44, 43, 45, hexc("8a8e96"))
+    blob(img, 32, 40, 10, 5, hexc("6a707a"), light=0.5)
+    for x0 in (22, 41):
+        rect(img, x0, 28, x0 + 1, 40, hexc("8a8e96"))
+        put(img, x0, 27, hexc("ff4030"))
+    rect(img, 27, 50, 37, 55, hexc("1a2024"))
+    rect(img, 28, 52, 33, 52, hexc("40d0ff"))
+    return img
+
+
+def o_escape_pod():
+    img = new(64)
+    shadow(img, 32, 61, 18, 4)
+    for y in range(32, 60):
+        for x in range(14, 50):
+            dd = ((x - 32) / 18) ** 2 + ((y - 47) / 12) ** 2
+            if dd < 1:
+                put(img, x, y, mul(hexc("c8ccd4"), 1.15 if y < 42 else 0.9))
+    blob(img, 36, 44, 5, 4, hexc("2a4a5a"), light=0.5)   # window
+    put(img, 35, 42, hexc("a0d0f0"))
+    rect(img, 14, 50, 20, 52, hexc("e06a30"))            # scorch / stripe
+    for _ in range(6):
+        put(img, rnd.randint(16, 48), rnd.randint(52, 59), hexc("3a3a3a"))
+    return img
+
+
+OBJECTS.extend([
+    ("supply_crate", lambda: o_supply_crate(False)), ("supply_crate_open", lambda: o_supply_crate(True)),
+    ("hive_mound", o_hive_mound), ("drone_hub", o_drone_hub), ("escape_pod", o_escape_pod),
+])
+
+
 def main():
     for d in (ASSETS, ITEMS, CREATURES):
         os.makedirs(d, exist_ok=True)
@@ -4297,6 +4391,7 @@ def main():
     items.update(archer_icons(obj_imgs))
     items.update(mage_icons())
     items.update(alien_icons())
+    items.update(scifi_gear_icons(items, obj_imgs))
     items["core"] = fit32(obj_imgs["core"])
     items["scrap_metal"] = fit32(obj_imgs["scrap_pile"])
     items["circuit_board"] = x2(i_page(hexc("30a060")))

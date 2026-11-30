@@ -686,7 +686,9 @@ func recipe_state(r: Dictionary, who: Player = null) -> int:
 
 
 static func recipe_for_class(r: Dictionary, p: Player) -> bool:
-	## You only see (and can craft) the weapons and gear of your own class.
+	## You only see (and can craft) the weapons and gear of your own class, and only items of the world you're in.
+	if Game.world != null and not Items.in_world(String(r.result), Game.world.kind):
+		return false
 	var owner := Items.class_owner(String(r.result))
 	return owner == "" or owner == p.char_class
 

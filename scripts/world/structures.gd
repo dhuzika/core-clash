@@ -28,12 +28,18 @@ const OBJ := {
 	"J": Defs.O_SCARECROW, "v": Defs.O_WAGON, "l": Defs.O_LOGPILE, "h": Defs.O_ASHPIT, "q": Defs.O_LOG_SEAT,
 	"x": Defs.O_FALLEN_LOG, "y": Defs.O_RACK, "M": Defs.O_ANTHILL, "@": Defs.O_QUEEN_MOUND, "*": Defs.O_FLOWERS2,
 	"j": Defs.O_STUMP, "P": Defs.O_GOO, "z": Defs.O_RUBBLE,
+	# sci-fi:  1 scrap pile  2 concrete  3 terminal  4 wreck  5 dome wall  6 lamp  7 debris  8 glowcap  9 spine tree
+	#          0 xeno crystal  ! pod plant  # supply crate  $ hive mound  % drone hub  & escape pod
+	"1": Defs.O_SCRAP_PILE, "2": Defs.O_CONCRETE, "3": Defs.O_TERMINAL, "4": Defs.O_WRECK, "5": Defs.O_DOME_WALL,
+	"6": Defs.O_LAMP_POST, "7": Defs.O_DEBRIS, "8": Defs.O_GLOWCAP, "9": Defs.O_SPINE_TREE, "0": Defs.O_XENO_CRYSTAL,
+	"!": Defs.O_POD_PLANT, "#": Defs.O_SUPPLY_CRATE, "$": Defs.O_HIVE_MOUND, "%": Defs.O_DRONE_HUB, "&": Defs.O_ESCAPE_POD,
 }
 const GROUND := {
 	",": Defs.G_DIRT, "~": Defs.G_MUD, ";": Defs.G_GRASS, "w": Defs.G_WATER, "s": Defs.G_SHALLOW, "=": Defs.G_BRIDGE,
 	"f": Defs.G_WOOD_FLOOR, "g": Defs.G_STONE_FLOOR, "n": Defs.G_SANDSTONE_FLOOR, "a": Defs.G_ASH, "L": Defs.G_LAVA,
+	"^": Defs.G_RUST_DIRT, "+": Defs.G_PLATING, "?": Defs.G_XENO_GLOW,
 }
-const BREAKABLE := ["W", "S", "R", "Y", "F"]
+const BREAKABLE := ["W", "S", "R", "Y", "F", "5"]
 
 const F := Defs.B_FOREST
 
@@ -160,6 +166,41 @@ const DEFS := {
 		"variants": [["FF.FFF.FF", "F.T...T.F", "..b.C.b..", "F.T.X.T.F", "FF.FFF.FF"]]},
 	"fire_shrine": {"biomes": [Defs.B_VOLCANO], "lvl": [70, 100], "rarity": 2.0, "spacing": 90,
 		"variants": [["aRRa.aRRa", "Raaaaaaa.", "Rac.L.caR", "aaaLXLaaa", "Rac.L.caR", ".aaaaaaaR", "aRRa.aRRa"]]},
+	# ======================= SCI-FI: Ruined Colony
+	"crash_pod": {"biomes": [Defs.B_COLONY], "lvl": [1, 16], "rarity": 3.5, "spacing": 30,
+		"variants": [["..7.7..", ".7.&.7.", "..#.7..", "7.....7"], [".7...", "7&.#.", ".7.7."]],
+		"patch": ["^", 2], "decor": [["7", 2, 4, 5], ["1", 0, 2, 5]],
+		"occupants": [{"chance": 0.35, "party": [["scrap_rat", 2, 3, 0]]}]},
+	"colony_ruin": {"biomes": [Defs.B_COLONY], "lvl": [1, 16], "rarity": 3.0, "spacing": 36, "ruin": 0.35, "trail": true,
+		"variants": [["55555.55", "5++++++5", "5+3+6++5", ".++#+++.", "5++++3+5", "555.5555"],
+			["..555..", ".5+++5.", "5++3++5", "5+#+++.", ".5+++5.", "..5.5.."]],
+		"decor": [["7", 2, 5, 5], ["2", 0, 2, 5]],
+		"occupants": [{"chance": 0.35, "party": [["security_android", 1, 1, 9]]}, {"chance": 0.3, "night": true, "party": [["irradiated_husk", 1, 3, 0]]}]},
+	"scav_camp": {"biomes": [Defs.B_COLONY], "lvl": [5, 16], "rarity": 3.0, "spacing": 40, "ruin": 0.2, "trail": true,
+		"variants": [[".5.5.5.", "5.....5", "..4.6..", "5..#..5", ".5.1.5."], ["5.5.5", ".6.1.", "5.#.5", ".4...", "5.5.5"]],
+		"patch": ["^", 2], "decor": [["1", 1, 3, 5], ["7", 1, 3, 5]],
+		"home": {"party": [["scavenger", 1, 2, 0], ["scav_gunner", 1, 2, 0]], "respawn": 300.0}},
+	"drone_nest": {"biomes": [Defs.B_COLONY], "lvl": [2, 16], "rarity": 2.5, "spacing": 34,
+		"variants": [["1.7.1", ".+++.", "7+%+7", ".+++.", "1.7.1"], [".1.1.", "1+%+1", ".7.7."]],
+		"decor": [["1", 1, 3, 4], ["7", 1, 3, 4]],
+		"home": {"party": [["scuttle_drone", 2, 3, 0], ["bomb_bot", 0, 1, 6], ["medic_drone", 0, 1, 8]], "respawn": 240.0}, "core": "%"},
+	# ======================= SCI-FI: Xeno Wilds
+	"hive": {"biomes": [Defs.B_XENO], "lvl": [15, 30], "rarity": 3.0, "spacing": 40,
+		"variants": [["..?.?..", ".?!?!?.", "?.?$?.?", ".?!?!?.", "..?.?.."], [".?.?.", "?!$!?", ".?.?."]],
+		"decor": [["!", 1, 3, 5]],
+		"home": {"party": [["hive_drone", 2, 4, 0], ["acid_spitter", 0, 1, 16], ["hive_warrior", 0, 1, 22]], "respawn": 260.0}, "core": "$"},
+	"crystal_grove": {"biomes": [Defs.B_XENO], "lvl": [18, 30], "rarity": 2.5, "spacing": 36,
+		"variants": [[".0...0.", "0..?..0", "..?#?..", "0..?..0", ".0...0."], ["0.0.0", ".?#?.", "0.0.0"]],
+		"decor": [["0", 1, 3, 5]],
+		"home": {"party": [["crystal_crawler", 1, 2, 0]], "respawn": 300.0}},
+	"spore_garden": {"biomes": [Defs.B_XENO], "lvl": [15, 28], "rarity": 2.5, "spacing": 34,
+		"variants": [["8.!.8", "!.?.!", ".?!?.", "!.?.!", "8.!.8"], [".8.8.", "8!?!8", ".!.!."]],
+		"decor": [["8", 1, 3, 5], ["!", 1, 2, 5]],
+		"home": {"party": [["spore_puffer", 2, 3, 0], ["spore_behemoth", 0, 1, 24]], "respawn": 300.0}},
+	"xeno_wreck": {"biomes": [Defs.B_XENO], "lvl": [16, 30], "rarity": 2.5, "spacing": 40, "ruin": 0.3,
+		"variants": [["..5.5..", ".5.&.5.", "5..#..5", ".5.4.5.", "..5.5.."]],
+		"decor": [["7", 2, 4, 5], ["9", 0, 2, 5]],
+		"occupants": [{"chance": 0.4, "party": [["tendril_lurker", 1, 1, 0]]}, {"chance": 0.3, "night": true, "party": [["void_skitter", 2, 3, 0]]}]},
 	"troll_bridge": {"biomes": [], "lvl": [0, 999], "rarity": 0.0, "spacing": 80, "variants": [["."]],
 		"home": {"party": [["troll", 1, 1, 0]], "respawn": 420.0}},
 	"dragon_lair": {"biomes": [], "lvl": [0, 999], "rarity": 0.0, "spacing": 0,

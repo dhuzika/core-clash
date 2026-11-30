@@ -165,7 +165,15 @@ Sci-fi world, early game only so far (levels 1-30):
   concrete rubble (stone), dead terminals (circuit boards), wrecked rovers, broken dome walls, flickering lamps.
 - Xeno Wilds (levels 14-30, beyond it): purple xeno moss, glowing growth, bioluminescent pools and rivers; glowcaps and
   spine trees (wood, glow spores), xeno crystals, pod plants (bio-gel).
-- No caves or dungeons yet. Creatures: next step. Classes: Alien (Reptilian / Grey / Cephalid) coming; Android and
+- Colony creatures: Mutant Rat, Maintenance Bot (passive), Scuttle Drone, Junk Crawler (armored), Rad Hound packs,
+  Scavengers + Gunners, Bomb Bot (explodes), Medic Drone (heals), Sentry Turret (doesn't move), Security Android
+  (shield), Glitched Synth (teleports), Irradiated Husk (night), mini-boss Warden Mech (summons drones).
+- Xeno creatures: Lumen Moth and Hexapod Grazer (passive), Spore Puffer, Hive Drone swarms, Acid Spitter, Crystal
+  Crawler, Tendril Lurker (roots), Xeno Stalker, Hive Warrior, Psi Floater (stuns, teleports), Spore Behemoth
+  (neutral), Void Skitter (night), mini-boss Hive Queen (summons drones).
+- Drops: power cells, servo motors, synth fiber, android cores, stim packs (heal), chitin, acid glands, xeno hide,
+  psi membranes, spore sacs; Warden Core / Queen Jelly from the bosses. They'll feed the alien weapons and gear.
+- No caves or dungeons yet. Classes: Alien (Reptilian / Grey / Cephalid) coming; Android and
   Human later. Until then the Sci-fi tab has "Explore as Knight / Archer / Mage" to try the world.
 - Medieval creatures never spawn there (Monsters.world_of + Spawner); wood / stone / ores still drop so building works.
 

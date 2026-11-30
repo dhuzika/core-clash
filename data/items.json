@@ -437,5 +437,17 @@
   "circuit_board": {"name": "Circuit Board", "world": "scifi", "desc": "Salvaged electronics from dead terminals and wrecks."},
   "glow_spore": {"name": "Glow Spore", "world": "scifi", "desc": "Luminous spores from glowcaps in the Xeno Wilds."},
   "bio_gel": {"name": "Bio-Gel", "world": "scifi", "desc": "Living goo from xeno pod plants. Heals and binds."},
-  "xeno_crystal": {"name": "Xeno Crystal", "world": "scifi", "desc": "A humming violet crystal from the Xeno Wilds. Stores psionic energy."}
+  "xeno_crystal": {"name": "Xeno Crystal", "world": "scifi", "desc": "A humming violet crystal from the Xeno Wilds. Stores psionic energy."},
+  "power_cell": {"name": "Power Cell", "world": "scifi", "desc": "A still-charged battery from colony machines."},
+  "servo_motor": {"name": "Servo Motor", "world": "scifi", "desc": "Robot joint motor. Strong and precise."},
+  "synth_fiber": {"name": "Synth Fiber", "world": "scifi", "desc": "Tough artificial muscle and fabric."},
+  "android_core": {"name": "Android Core", "world": "scifi", "rarity": "rare", "desc": "The glowing brain of a synthetic. Rare."},
+  "warden_core": {"name": "Warden Core", "world": "scifi", "rarity": "epic", "desc": "The heart of the Warden Mech, the colony's guardian."},
+  "stim_pack": {"name": "Stim Pack", "world": "scifi", "stack": 20, "heal": 60, "desc": "Injects healing nanites: restores 60 health."},
+  "chitin_plate": {"name": "Chitin Plate", "world": "scifi", "desc": "Hard shell plate from hive creatures."},
+  "acid_gland": {"name": "Acid Gland", "world": "scifi", "desc": "Burns through almost anything. Handle with care."},
+  "xeno_hide": {"name": "Xeno Hide", "world": "scifi", "desc": "Thick, slightly glowing alien leather."},
+  "psi_membrane": {"name": "Psi Membrane", "world": "scifi", "desc": "A thin membrane that hums with psionic energy."},
+  "spore_sac": {"name": "Spore Sac", "world": "scifi", "desc": "Full of choking purple spores."},
+  "queen_jelly": {"name": "Queen Jelly", "world": "scifi", "rarity": "epic", "desc": "The royal jelly of the Hive Queen. Pulses with life."}
 }

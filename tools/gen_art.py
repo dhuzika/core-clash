@@ -2996,6 +2996,203 @@ def jungle_bestiary():
     }
 
 
+# ================================================================= sci-fi creatures
+def drone(body, eye, kind="scuttle"):
+    ## Hovering machines: a disc body with thrusters (scuttle / medic / bomb) or a little tracked bot (maint).
+    def draw(img, d, f):
+        bob = {0: 0, 1: -1, 2: 1}[f]
+        if kind == "maint":
+            shadow(img, 16, 29, 9, 2)
+            rect(img, 8, 24, 24, 28, hexc("2a2a2e"))                      # treads
+            for x in range(9, 24, 3):
+                put(img, x + (f % 2), 26, hexc("5a5a60"))
+            rect(img, 10, 14, 22, 24, body)
+            rect(img, 10, 14, 22, 15, mul(body, 1.25))
+            rect(img, 13, 17, 19, 20, hexc("1a2024"))
+            if d != "up":
+                put(img, 14, 18, eye); put(img, 18, 18, eye)
+            rect(img, 21, 10, 22, 14, hexc("8a8e96"))                     # antenna
+            put(img, 21, 9, hexc("ff4030") if f == 1 else hexc("802018"))
+            return
+        shadow(img, 16, 29, 7, 1.6)
+        for y in range(10, 22):
+            for x in range(6, 27):
+                dd = ((x - 16) / 10.5) ** 2 + ((y - 15 - bob) / 5.5) ** 2
+                if dd < 1:
+                    put(img, x, y, mul(body, 1.2 if y < 14 + bob else 0.9))
+        for sx in (-1, 1):                                              # thrusters
+            rect(img, 16 + sx * 9 - 1, 19 + bob, 16 + sx * 9 + 1, 21 + bob, hexc("4a4e56"))
+            put(img, 16 + sx * 9, 22 + bob + (f % 2), hexc("70c8ff"))
+        if kind == "medic":
+            rect(img, 15, 11 + bob, 17, 17 + bob, hexc("f0f0f0")); rect(img, 13, 13 + bob, 19, 15 + bob, hexc("f0f0f0"))
+            rect(img, 15, 12 + bob, 17, 16 + bob, hexc("40d060")); rect(img, 14, 14 + bob, 18, 14 + bob, hexc("40d060"))
+        elif kind == "bomb":
+            blob(img, 16, 13 + bob, 4, 3.5, hexc("2a2a2e"), light=0.4)
+            put(img, 16, 9 + bob, hexc("ff3020") if f != 1 else hexc("ffd040"))
+            rect(img, 16, 9 + bob, 16, 10 + bob, hexc("8a8a8a"))
+        if d != "up" and kind != "medic":
+            rect(img, 14, 15 + bob, 18, 16 + bob, hexc("10141a"))
+            put(img, 15 if d == "down" else 17, 15 + bob, eye); put(img, 17 if d == "down" else 18, 15 + bob, eye)
+    return build_sheet(draw)
+
+
+def turret(body):
+    def draw(img, d, f):
+        shadow(img, 16, 29, 10, 2.5)
+        rect(img, 9, 22, 23, 29, mul(body, 0.8))                         # base
+        rect(img, 9, 22, 23, 22, mul(body, 1.1))
+        blob(img, 16, 17, 7, 6, body, light=0.5)                        # head
+        recoil = 1 if f == 1 else 0
+        if d == "down":
+            rect(img, 14, 19, 15, 26 - recoil, hexc("2a2a2e")); rect(img, 17, 19, 18, 26 - recoil, hexc("2a2a2e"))
+        elif d == "up":
+            rect(img, 15, 8 + recoil, 17, 14, hexc("2a2a2e"))
+        else:
+            rect(img, 20, 15, 28 - recoil, 16, hexc("2a2a2e")); rect(img, 20, 18, 28 - recoil, 19, hexc("2a2a2e"))
+        if d != "up":
+            put(img, 16 if d == "down" else 19, 16, hexc("ff3020"))
+    return build_sheet(draw)
+
+
+def bug(C, wing=None, sac=None, crown=None):
+    ## Hive bugs: segmented body, six legs, optional wings / acid sac / crown (queen). Flat, rotated per direction.
+    def draw(img, f):
+        shadow(img, 16, 17, 12, 4)
+        for k in range(3):
+            s = (2 if (k + f) % 2 else -2) if f else 0
+            for sy in (-1, 1):
+                x0 = 12 + k * 4
+                for t in range(7):
+                    put(img, x0 + (s * t) // 6, 16 + sy * (3 + t), mul(C, 0.7))
+        blob(img, 9, 16, 6, 5, C, light=0.45)                          # abdomen
+        for x in (6, 9, 12):
+            rect(img, x, 12, x, 20, mul(C, 0.75))
+        if sac:
+            blob(img, 6, 16, 3.5, 3.5, sac, light=0.6)
+        blob(img, 17, 16, 3.5, 3.5, mul(C, 1.1), light=0.45)           # thorax
+        blob(img, 23, 16, 3, 3, mul(C, 1.2), light=0.45)               # head
+        put(img, 25, 14, hexc("f0f070")); put(img, 25, 18, hexc("f0f070"))
+        for sy in (-1, 1):                                             # mandibles
+            put(img, 27, 16 + sy, mul(C, 0.6)); put(img, 28, 16 + sy * 2, mul(C, 0.6))
+        if wing:
+            flap = {0: 0, 1: 2, 2: -1}[f]
+            for sy in (-1, 1):
+                blob(img, 14, 16 + sy * (6 + flap), 5, 2.5, wing, light=0.2)
+        if crown:
+            for y in (13, 15, 17, 19):
+                put(img, 21, y, crown)
+    return build_rotated(draw)
+
+
+def puffer(C, spot):
+    def draw(img, d, f):
+        shadow(img, 16, 29, 9, 2.5)
+        swell = {0: 0, 1: 1, 2: -1}[f]
+        blob(img, 16, 18, 9 + swell, 8 + swell, C, light=0.5)
+        for (x, y) in ((11, 14), (20, 13), (16, 21), (22, 19), (10, 20)):
+            blob(img, x, y, 1.6, 1.6, spot, light=0.6)
+        for x in (10, 14, 18, 22):                                    # stubby feet
+            rect(img, x, 26, x + 1, 28, mul(C, 0.7))
+        if d != "up":
+            put(img, 14, 17, BLACK); put(img, 18, 17, BLACK)
+        for _ in range(3):
+            put(img, rnd.randint(8, 24), rnd.randint(4, 9), (spot[0], spot[1], spot[2], 160))
+    return build_sheet(draw)
+
+
+def lurker(C, eye):
+    ## A low blob with a big eye and tentacles that sway.
+    def draw(img, d, f):
+        shadow(img, 16, 28, 12, 3)
+        sway = {0: 0, 1: 2, 2: -2}[f]
+        for k, ang in enumerate((-2.4, -1.9, -1.2, -0.6, 0.0, 0.6)):
+            for t in range(10):
+                a = ang + math.sin(t * 0.5 + k) * 0.25 + sway * 0.05
+                x = int(16 + math.cos(a) * (6 + t))
+                y = int(22 + math.sin(a) * (4 + t * 0.6))
+                if 0 <= x < 32 and 0 <= y < 32:
+                    put(img, x, y, mul(C, 0.85 + 0.2 * (t % 2)))
+        blob(img, 16, 20, 8, 6, C, light=0.45)
+        if d != "up":
+            blob(img, 16, 18, 3, 3, hexc("f0f0e0"), light=0.2)
+            put(img, 16, 18, eye); put(img, 17, 18, eye)
+    return build_sheet(draw)
+
+
+def jelly(C):
+    def draw(img, d, f):
+        bob = {0: 0, 1: -1, 2: 1}[f]
+        shadow(img, 16, 30, 6, 1.5)
+        for y in range(4, 16):
+            for x in range(6, 27):
+                dd = ((x - 16) / 10) ** 2 + ((y - 12 - bob) / 7) ** 2
+                if dd < 1 and y <= 13 + bob:
+                    put(img, x, y, (C[0], C[1], C[2], 200 if dd > 0.7 else 150))
+        for k, x0 in enumerate(range(9, 25, 3)):                        # trailing tendrils
+            for t in range(10):
+                x = x0 + int(math.sin(t * 0.6 + k + f) * 1.5)
+                put(img, x, 14 + bob + t, (C[0], C[1], C[2], 200 - t * 15))
+        blob(img, 16, 9 + bob, 3, 2.5, hexc("ffffff"), light=0.1)
+    return build_sheet(draw)
+
+
+def moth(C, glow):
+    def draw(img, d, f):
+        shadow(img, 16, 29, 5, 1.5)
+        flap = {0: 0, 1: -3, 2: 2}[f]
+        for sx in (-1, 1):
+            blob(img, 16 + sx * 6, 13 + flap * 0.4, 5, 4 + flap * 0.3, C, light=0.3)
+            blob(img, 16 + sx * 6, 13 + flap * 0.4, 2, 1.6, glow, light=0.4)
+        rect(img, 15, 10, 17, 20, mul(C, 0.6))
+        put(img, 14, 8, mul(C, 0.6)); put(img, 18, 8, mul(C, 0.6))
+    return build_sheet(draw)
+
+
+def scifi_bestiary():
+    ## Sci-fi world: Ruined Colony (levels 1-16) and Xeno Wilds (levels 14-30).
+    F = hexc
+    scav = {"skin": F("c89878"), "hair": F("3a2a20"), "shirt": F("6a5a40"), "pants": F("4a4a3a"), "boots": F("2a2a24")}
+    synth = {"skin": F("c8ccd4"), "hair": F("8a8e96"), "shirt": F("5a6270"), "pants": F("4a505c"), "boots": F("2a2e36")}
+    return {
+        "scrap_rat": quad(F("7a6a5a"), F("5a4a3e"), F("b09080"), blen=7, bh=4, leg=3, head=4, snout=4, tail="thin", ears="round",
+                          muzzle=F("c09080"), eye=F("80ff40")),
+        "maint_bot": drone(F("d0a040"), F("40d0ff"), "maint"),
+        "scuttle_drone": drone(F("8a8e96"), F("ff3020"), "scuttle"),
+        "medic_drone": drone(F("e0e4ea"), F("40d060"), "medic"),
+        "bomb_bot": drone(F("c06030"), F("ffd040"), "bomb"),
+        "junk_crawler": spider(F("6a6e76"), F("e08030")),
+        "rad_hound": quad(F("8a7a5a"), F("5a4a34"), F("b0a080"), blen=9, bh=5, leg=6, head=5, snout=4, tail="thin", ears="pointy",
+                          eye=F("a0ff40"), spikes=True),
+        "scavenger": humanoid2(scav, mask=True, hood=F("5a4a34"), weapon="club"),
+        "scav_gunner": humanoid2(dict(scav, shirt=F("4a5a4a")), helmet=F("6a6a5a"), visor=F("30c0ff"), weapon="staff", orb=F("ffb030")),
+        "sentry_turret": turret(F("7a7e86")),
+        "security_android": humanoid2(synth, helmet=F("e0e4ea"), visor=F("1a2a3a"), eyes=F("40c0ff"), pauldrons=F("3a6aa0"),
+                                      shield=F("3a6aa0"), weapon="club"),
+        "glitched_synth": humanoid2(dict(synth, shirt=F("3a3a44")), glow_eyes=F("40f0ff"), weapon="staff", orb=F("40f0ff")),
+        "irradiated_husk": humanoid2({"skin": F("8aa070"), "hair": F("4a5a3a"), "shirt": F("6a6a3a"), "pants": F("3a3a2a"), "boots": F("2a2a1e")},
+                                     glow_eyes=F("b0ff40"), fur=True),
+        "warden_mech": humanoid2({"skin": F("5a5e66"), "hair": F("5a5e66"), "shirt": F("6a707a"), "pants": F("4a4e56"), "boots": F("3a3e46")},
+                                 helmet=F("7a8088"), visor=F("1a1a1e"), eyes=F("ff3020"), pauldrons=F("c08030"), tabard=F("c08030"),
+                                 emblem=F("1a1a1e"), weapon="club"),
+        "lumen_moth": moth(F("3a5a6a"), F("80fff0")),
+        "grazer": quad(F("7a5aa0"), F("4a3470"), F("c0a0e0"), blen=12, bh=6, leg=7, head=5, snout=4, tail="stub", ears="round",
+                       eye=F("f0e040"), spikes=True),
+        "spore_puffer": puffer(F("8a5ab0"), F("e0a0ff")),
+        "hive_drone": bug(F("5a7a3a"), wing=(200, 240, 200, 150)),
+        "acid_spitter": bug(F("6a8a2a"), sac=F("c0ff40")),
+        "crystal_crawler": spider(F("6a4aa0"), F("e0c0ff")),
+        "tendril_lurker": lurker(F("5a3a6a"), F("ff3060")),
+        "xeno_stalker": quad(F("3a2a4a"), F("1e1428"), F("8a60c0"), blen=11, bh=4, leg=7, head=5, snout=4, tail="thin", ears="pointy",
+                             eye=F("40ffd0"), spikes=True),
+        "hive_warrior": bug(F("7a5a2a"), crown=F("c09040")),
+        "psi_floater": jelly(F("b080ff")),
+        "spore_behemoth": quad(F("5a3a7a"), F("3a2050"), F("a080c0"), blen=14, bh=8, leg=8, head=6, snout=4, tail="stub", ears="round",
+                               eye=F("ff9040"), spikes=True),
+        "void_skitter": spider(F("14101e"), F("a040ff")),
+        "hive_queen": bug(F("8a6a2a"), wing=(240, 220, 160, 150), sac=F("e0ff60"), crown=F("ffd040")),
+    }
+
+
 def dungeon_bestiary():
     F = hexc
     kob = {"skin": F("b0503a"), "hair": F("7a3022"), "shirt": F("6a4a2a"), "pants": F("4a3a22"), "boots": F("3a2a1a")}
@@ -3819,6 +4016,7 @@ def main():
     sheets.update(snow_bestiary())
     sheets.update(desert_bestiary())
     sheets.update(jungle_bestiary())
+    sheets.update(scifi_bestiary())
     sheets.update(archer_sheets())
     sheets.update(mage_sheets())
     for name, img in sheets.items():
@@ -4028,6 +4226,18 @@ def main():
     items["glow_spore"] = x2(i_drop(hexc("70f0e0")))
     items["bio_gel"] = x2(i_drop(hexc("80d070")))
     items["xeno_crystal"] = fit32(obj_imgs["xeno_crystal"])
+    items["power_cell"] = x2(i_chunk(hexc("3a3e46"), (hexc("40e0ff"), hexc("a0f8ff"))))
+    items["servo_motor"] = x2(i_chunk(hexc("8a8e96"), (hexc("c08030"), hexc("e0e4ea"))))
+    items["synth_fiber"] = x2(i_pelt(hexc("8a96a8")))
+    items["android_core"] = x2(i_chunk(hexc("2a2e36"), (hexc("40c0ff"), hexc("ffffff"))))
+    items["warden_core"] = x2(i_chunk(hexc("3a2a1e"), (hexc("ff4020"), hexc("ffd040"))))
+    items["stim_pack"] = tint(x2(i_potion()), hexc("60ff90"))
+    items["chitin_plate"] = x2(i_scale(hexc("7a6a2a")))
+    items["acid_gland"] = x2(i_drop(hexc("c0ff40")))
+    items["xeno_hide"] = x2(i_pelt(hexc("7a5aa0")))
+    items["psi_membrane"] = x2(i_scale(hexc("c090ff")))
+    items["spore_sac"] = x2(i_drop(hexc("b070e0")))
+    items["queen_jelly"] = x2(i_drop(hexc("ffe060")))
     for name in ("arrow_tower", "ballista", "stone_thrower", "flame_brazier", "tar_pit", "watch_bell", "palisade",
                  "iron_wall", "iron_door", "frost_tower", "venom_tower", "storm_spire", "mending_totem",
                  "blast_mine", "bear_trap", "fire_grate"):

@@ -323,6 +323,61 @@ func _scifi_checks(_w: World, p: Player) -> void:
 		if not pk.is_empty() and Monsters.world_of(pk.kind) != "scifi":
 			picks += 1
 	_check("no medieval creatures spawn in the sci-fi world", picks == 0, str(picks))
+	# sci-fi creatures: each biome has its own roster, every drop is a real item, they spawn only at home
+	for roster in Monsters.SCIFI_ROSTERS:
+		var kinds_s := Monsters.MONSTERS.keys().filter(func(k): return Monsters.MONSTERS[k].get("biome", "") == roster)
+		var bad_s := []
+		for k in kinds_s:
+			for dr in Monsters.MONSTERS[k].get("drops", []):
+				if Items.get_def(dr[0]).is_empty():
+					bad_s.append("%s:%s" % [k, dr[0]])
+			if not ResourceLoader.exists("res://assets/creatures/%s.png" % Monsters.MONSTERS[k].get("sheet", k)):
+				bad_s.append("%s:no art" % k)
+		_check("%s: 12+ creatures with art, all drops real items" % roster, kinds_s.size() >= 12 and bad_s.is_empty(), "%d, bad: %s" % [kinds_s.size(), bad_s])
+	var L2 := w2.layout
+	for bid in [Defs.B_COLONY, Defs.B_XENO]:
+		var spot := Vector2i(-1, -1)
+		for i in L2.biome.size():
+			var cc := Vector2i(i % L2.cw, i / L2.cw) * WorldLayout.SCALE + Vector2i(4, 4)
+			if spot.x < 0 and L2.biome[i] == bid and w2.get_biome(cc) == bid and w2.is_walkable(cc) and L2.ridge[i] == 0:
+				spot = cc
+		var roster_b: String = Monsters.BIOME_ROSTERS[bid]
+		var got := {}
+		var wrong := []
+		for k in 300:
+			var pk2: Dictionary = _spawner().pick_for(spot, k % 3 == 0)
+			if pk2.is_empty():
+				continue
+			got[pk2.kind] = true
+			if Monsters.MONSTERS[pk2.kind].get("biome", "") != roster_b:
+				wrong.append(pk2.kind)
+		_check("%s spawns only its own creatures (and a good mix)" % roster_b, spot.x >= 0 and wrong.is_empty() and got.size() >= 6, "%d kinds, wrong %s" % [got.size(), wrong])
+	# they all fight without script errors
+	Game.cheats["god"] = true
+	var foes := []
+	var all_s := Monsters.MONSTERS.keys().filter(func(k): return Monsters.world_of(k) == "scifi")
+	for i in all_s.size():
+		var at := p.global_position + Vector2.from_angle(i * TAU / all_s.size()) * 90.0
+		var e := Spawner.spawn(all_s[i], at, int(Monsters.MONSTERS[all_s[i]].lvl[0]))
+		e.home = at
+		foes.append(e)
+	await _wait(10)
+	for e in foes:
+		if is_instance_valid(e) and e.def.get("temper", "") != "passive":
+			e.hostile = true
+			e.state = "chase"
+	await _wait(240)
+	var engaged := foes.filter(func(e): return not is_instance_valid(e) or e.dead or (e.def.get("temper", "") != "passive" and e.state != "idle")).size()
+	var fighters := all_s.filter(func(k): return Monsters.MONSTERS[k].get("temper", "hostile") != "passive").size()
+	_check("sci-fi creatures fight without errors", engaged >= fighters / 2, "%d engaged of %d fighters" % [engaged, fighters])
+	for e in foes:
+		if is_instance_valid(e):
+			e.queue_free()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	Game.cheats.erase("god")
+	p.hp = p.max_hp
+	await _wait(2)
 	Game.swap_world("medieval")
 	await _wait(3)
 	_check("swap back to the medieval world", Game.world.kind == "medieval" and p.get_parent() == Game.world.ysort)

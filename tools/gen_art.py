@@ -3416,6 +3416,143 @@ def o_core():
 OBJECTS.extend([("core", o_core)])
 
 
+# ================================================================= stronger defenses
+def iron_bands(img):
+    for y in (40, 52, 62):
+        rect(img, 16, y, 47, y + 1, hexc("5a5c66"))
+        for x in range(18, 47, 7):
+            put(img, x, y, hexc("c8ccd8"))
+
+
+def o_iron_wall():
+    img = wall(stone_front, hexc("9a9aa3"))
+    iron_bands(img)
+    return img
+
+
+def o_iron_door(open_):
+    img = wall(stone_front, hexc("9a9aa3"))
+    if open_:
+        for y in range(22, 64):
+            for x in range(21, 43):
+                put(img, x, y, (0, 0, 0, 0))
+        rect(img, 21, 38, 24, 63, hexc("4a4c56"))
+    else:
+        rect(img, 21, 38, 42, 63, hexc("6a6c78"))
+        for y in (42, 50, 58):
+            rect(img, 21, y, 42, y + 1, hexc("3e4048"))
+            for x in range(23, 42, 5):
+                put(img, x, y, hexc("d0d4e0"))
+        rect(img, 38, 49, 39, 52, hexc("e0c050"))
+    return img
+
+
+def tower_base(img, stone, top):
+    shadow(img, 32, 61, 15, 3)
+    rect(img, 22, 30, 41, 61, stone)
+    rect(img, 22, 30, 23, 61, mul(stone, 1.2))
+    rect(img, 40, 30, 41, 61, mul(stone, 0.75))
+    for y in range(34, 61, 6):
+        rect(img, 22, y, 41, y, mul(stone, 0.8))
+    rect(img, 19, 26, 44, 30, top)
+    for x in range(19, 45, 5):
+        rect(img, x, 22, x + 2, 26, top)
+
+
+def o_frost_tower():
+    img = new(64)
+    tower_base(img, hexc("8a96a8"), hexc("aab8cc"))
+    for y in range(6, 22):                          # ice crystal on top
+        w = int(6 * (1 - abs(y - 14) / 9.0))
+        if w > 0:
+            rect(img, 32 - w, y, 32 + w, y, hexc("bfe8ff") if y < 14 else hexc("80c8f0"))
+    rect(img, 31, 8, 32, 19, hexc("ffffff"))
+    return img
+
+
+def o_venom_tower():
+    img = new(64)
+    tower_base(img, hexc("6a6a5a"), hexc("7a8a5a"))
+    blob(img, 32, 16, 9, 7, hexc("5aa030"), light=0.5)      # the bulb
+    for x, y in ((28, 14), (35, 18), (31, 11)):
+        blob(img, x, y, 1.6, 1.6, hexc("c0f060"), light=0.6)
+    rect(img, 30, 22, 33, 24, hexc("3a6a20"))
+    return img
+
+
+def o_storm_spire():
+    img = new(64)
+    shadow(img, 32, 61, 12, 3)
+    for y in range(14, 62):                         # tapered spire
+        w = 3 + (y - 14) // 7
+        rect(img, 32 - w, y, 32 + w, y, mul(hexc("6a6a8a"), 0.9 + 0.1 * ((y // 4) % 2)))
+    for y in (24, 38, 52):
+        rect(img, 32 - 3 - (y - 14) // 7, y, 32 + 3 + (y - 14) // 7, y, hexc("d0a040"))
+    blob(img, 32, 10, 5, 5, hexc("a0a8ff"), light=0.7)
+    for (x0, y0), (x1, y1) in (((32, 10), (24, 3)), ((32, 10), (41, 4)), ((32, 10), (40, 15))):
+        for t in range(10):
+            put(img, int(x0 + (x1 - x0) * t / 10), int(y0 + (y1 - y0) * t / 10), hexc("f0f4ff"))
+    return img
+
+
+def o_mending_totem():
+    img = new(64)
+    shadow(img, 32, 61, 11, 3)
+    rect(img, 26, 18, 37, 61, hexc("7a5230"))
+    rect(img, 26, 18, 27, 61, hexc("a07040"))
+    for y0, col in ((22, hexc("5ac070")), (36, hexc("e0d070")), (50, hexc("5ac070"))):
+        rect(img, 27, y0, 36, y0 + 8, col)
+        put(img, 29, y0 + 3, hexc("1a1a1a")); put(img, 34, y0 + 3, hexc("1a1a1a"))
+        rect(img, 30, y0 + 6, 33, y0 + 6, hexc("1a1a1a"))
+    for x0 in (20, 39):                             # wings
+        rect(img, x0, 26, x0 + 4, 29, hexc("8ae8a0"))
+    blob(img, 32, 13, 4, 4, hexc("90ffb0"), light=0.7)
+    return img
+
+
+def o_blast_mine():
+    img = new(64)
+    blob(img, 32, 54, 9, 5, hexc("4a4844"), light=0.4)
+    blob(img, 32, 52, 5, 3, hexc("6a6660"), light=0.5)
+    rect(img, 31, 47, 32, 50, hexc("3a3a3a"))
+    put(img, 32, 46, hexc("ff4020")); put(img, 31, 46, hexc("ff8040"))
+    return img
+
+
+def o_bear_trap():
+    img = new(64)
+    for y in range(48, 60):
+        for x in range(20, 45):
+            d = ((x - 32) / 12) ** 2 + ((y - 54) / 6) ** 2
+            if 0.6 < d < 1.0:
+                put(img, x, y, hexc("8a8c96"))
+    for x in range(22, 43, 3):                      # teeth
+        put(img, x, 50, hexc("e0e2ea")); put(img, x + 1, 58, hexc("e0e2ea"))
+    rect(img, 30, 53, 34, 55, hexc("6a6c76"))
+    return img
+
+
+def o_fire_grate():
+    img = new(64)
+    rect(img, 18, 48, 45, 60, hexc("3a3a40"))
+    for _ in range(50):
+        x, y = rnd.randint(19, 44), rnd.randint(49, 59)
+        put(img, x, y, rnd.choice([hexc("ff8a20"), hexc("ff5a10"), hexc("ffd040")]))
+    for x in range(18, 46, 4):
+        rect(img, x, 48, x, 60, hexc("6a6a72"))
+    for y in (48, 54, 60):
+        rect(img, 18, y, 45, y, hexc("6a6a72"))
+    return img
+
+
+OBJECTS.extend([
+    ("iron_wall", o_iron_wall), ("frost_tower", o_frost_tower), ("venom_tower", o_venom_tower),
+    ("storm_spire", o_storm_spire), ("mending_totem", o_mending_totem), ("blast_mine", o_blast_mine),
+    ("bear_trap", o_bear_trap), ("fire_grate", o_fire_grate),
+    ("iron_door", lambda: o_iron_door(False)), ("iron_door_open", lambda: o_iron_door(True)),
+])
+
+
 def main():
     for d in (ASSETS, ITEMS, CREATURES):
         os.makedirs(d, exist_ok=True)
@@ -3676,7 +3813,9 @@ def main():
     items.update(archer_icons(obj_imgs))
     items.update(mage_icons())
     items["core"] = fit32(obj_imgs["core"])
-    for name in ("arrow_tower", "ballista", "stone_thrower", "flame_brazier", "tar_pit", "watch_bell", "palisade"):
+    for name in ("arrow_tower", "ballista", "stone_thrower", "flame_brazier", "tar_pit", "watch_bell", "palisade",
+                 "iron_wall", "iron_door", "frost_tower", "venom_tower", "storm_spire", "mending_totem",
+                 "blast_mine", "bear_trap", "fire_grate"):
         items[name] = fit32(obj_imgs[name])
     for name in ("slime_trap", "spike_trap", "tripwire", "web_trap", "barricade", "bone_lure", "coin_lure", "meat_bait"):
         items[name] = fit32(obj_imgs[name])

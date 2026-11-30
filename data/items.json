@@ -248,7 +248,7 @@
   "iron_dagger": {"name": "Iron Dagger", "stack": 1, "weapon": true, "class": "dagger", "damage": 7, "attack_speed": 0.55, "reach": 20},
   "iron_mace": {"name": "Iron Mace", "stack": 1, "weapon": true, "class": "club", "damage": 11, "attack_speed": 1.2, "reach": 30, "stun_chance": 0.05, "desc": "5% chance to stun. Clubs crush armor and buildings."},
   "bone_axe": {"name": "Bone Axe", "stack": 1, "weapon": true, "class": "axe", "damage": 6, "attack_speed": 1.05, "reach": 26, "tool": "axe", "speed": 0.8},
-  "siege_bomb": {"name": "Siege Bomb", "stack": 20, "throw": {"damage": 8, "radius": 40, "siege": 350}, "desc": "Throw it at enemy buildings: 350 damage to walls, defenses and the core nearby. Barely hurts creatures."},
+  "siege_bomb": {"name": "Siege Bomb", "stack": 20, "throw": {"damage": 8, "radius": 40, "siege": 500}, "desc": "Throw it at enemy buildings: 500 damage to walls, defenses and the core nearby. Barely hurts creatures."},
   "merc_brute_contract": {"name": "Contract: Goblin Brute", "stack": 5, "merc": "merc_brute", "desc": "A tough melee mercenary. In a 1v1 he joins the ATTACKER when the raid starts (keep it in your backpack). Single player: right click to hire him for 3 minutes."},
   "merc_archer_contract": {"name": "Contract: Bandit Archer", "stack": 5, "merc": "merc_archer", "desc": "A mercenary archer. In a 1v1 she joins the ATTACKER when the raid starts (keep it in your backpack). Single player: right click to hire her for 3 minutes."},
   "merc_sapper_contract": {"name": "Contract: Goblin Sapper", "stack": 5, "merc": "merc_sapper", "desc": "A demolition goblin: ignores fights and blows up enemy buildings. In a 1v1 he joins the ATTACKER when the raid starts. Single player: right click to hire him for 3 minutes."},
@@ -423,5 +423,14 @@
   "jade_scepter": {"name": "Jade Scepter", "stack": 1, "weapon": true, "class": "scepter", "damage": 16, "attack_speed": 1.0, "reach": 30, "lifesteal": 0.04, "desc": "Each hit heals you for 4% of the damage."},
   "headhunter_dagger": {"name": "Headhunter's Dagger", "stack": 1, "weapon": true, "class": "ritual", "damage": 13, "attack_speed": 0.56, "reach": 22, "lifesteal": 0.06, "desc": "6% lifesteal."},
   "jade_runes": {"name": "Jade Rune Stones", "stack": 1, "weapon": true, "class": "runes", "damage": 14, "attack_speed": 0.85, "ranged": true, "range": 230, "proj_speed": 460, "style": "orb", "color": [0.4, 1.0, 0.6], "slow_chance": 0.15, "desc": "15% chance to slow."},
-  "jungle_codex": {"name": "Jungle Codex", "stack": 1, "tome": true, "max_hp": 25, "dmg_pct": 0.06, "cdr": 0.03, "desc": "Off-hand. Unlocks Tome skills. +25 max health, +6% damage, 3% shorter cooldowns."}
+  "jungle_codex": {"name": "Jungle Codex", "stack": 1, "tome": true, "max_hp": 25, "dmg_pct": 0.06, "cdr": 0.03, "desc": "Off-hand. Unlocks Tome skills. +25 max health, +6% damage, 3% shorter cooldowns."},
+  "iron_wall": {"name": "Iron-Bound Wall", "place": "iron_wall", "stack": 50, "desc": "A stone wall braced with iron. Very hard to break (1000 health)."},
+  "iron_door": {"name": "Iron Door", "place": "iron_door", "stack": 10, "desc": "A heavy door you can open and close (800 health)."},
+  "frost_tower": {"name": "Frost Tower", "place": "frost_tower", "stack": 10, "desc": "Shoots icy bolts that slow for 2 seconds. Damage grows with your level."},
+  "venom_tower": {"name": "Venom Spitter", "place": "venom_tower", "stack": 10, "desc": "Spits poison globs: weak hits, but they poison. Damage grows with your level."},
+  "storm_spire": {"name": "Storm Spire", "place": "storm_spire", "stack": 5, "desc": "Lightning that jumps between up to 3 enemies and briefly stuns the first. Hits through walls."},
+  "mending_totem": {"name": "Mending Totem", "place": "mending_totem", "stack": 5, "desc": "Every 3s repairs your 3 most damaged buildings nearby and heals you a little if you stand close."},
+  "blast_mine": {"name": "Blast Mine", "place": "blast_mine", "stack": 20, "desc": "Trap (one use): explodes, hurting whoever steps on it and everything around."},
+  "bear_trap": {"name": "Bear Trap", "place": "bear_trap", "stack": 20, "desc": "Trap (one use): snaps shut, hurts and roots for 2.5 seconds."},
+  "fire_grate": {"name": "Fire Grate", "place": "fire_grate", "stack": 20, "desc": "Floor trap: sets whoever walks over it on fire. Never used up."}
 }

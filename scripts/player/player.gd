@@ -519,12 +519,32 @@ func _apply_level_stats() -> void:
 	hp = max_hp if first else minf(hp, max_hp)
 
 
+static func level_cap() -> int:
+	## 0 = no cap. In a 1v1, nobody passes the battle's cap (30 in the early game) until it ends.
+	return Game.match_mgr.level_cap() if Game.match_mgr != null and is_instance_valid(Game.match_mgr) else 0
+
+
+func at_level_cap() -> bool:
+	var cap := level_cap()
+	return cap > 0 and level >= cap
+
+
+var _cap_told := false
+
 func gain_xp(n: int) -> void:
 	if dead or n <= 0:
 		return
 	xp += n
 	Game.float_text(global_position + Vector2(0, -44), "+%d xp" % n, Color(0.75, 0.6, 1.0))
-	while xp >= xp_to_next(level):
+	check_level_ups()
+
+
+func check_level_ups() -> void:
+	## Levels up while there is enough xp. At the battle's level cap the xp is kept (banked) for later.
+	if at_level_cap() and xp >= xp_to_next(level) and not _cap_told:
+		_cap_told = true
+		Game.message("Level cap %d reached for this battle. Extra xp is saved and counts once the battle ends." % level_cap(), Color(1, 0.8, 0.4))
+	while xp >= xp_to_next(level) and not at_level_cap():
 		xp -= xp_to_next(level)
 		level += 1
 		_apply_level_stats()

@@ -215,7 +215,17 @@ const O_WATCH_BELL := 122
 const O_PALISADE := 123
 const O_TRICK_CHEST := 124
 const O_CORE := 125
-const OBJECT_COUNT := 125
+const O_IRON_WALL := 126
+const O_FROST_TOWER := 127
+const O_VENOM_TOWER := 128
+const O_STORM_SPIRE := 129
+const O_MENDING_TOTEM := 130
+const O_BLAST_MINE := 131
+const O_BEAR_TRAP := 132
+const O_FIRE_GRATE := 133
+const O_IRON_DOOR := 134
+const O_IRON_DOOR_OPEN := 135
+const OBJECT_COUNT := 135
 
 # block:    can't walk through
 # harvest:  right-click to gather. tool "" = bare hands. becomes = object left behind (0 = nothing)
@@ -245,10 +255,10 @@ const OBJECTS := {
 	O_FLOWERS: {"name": "flowers", "block": false, "deco": true},
 	O_TUFT: {"name": "grass", "block": false, "deco": true},
 	O_PEBBLES: {"name": "pebbles", "block": false, "deco": true},
-	O_WOOD_WALL: {"hp": 120.0, "name": "wooden wall", "block": true, "build": "wood_wall", "color": Color(0.55, 0.36, 0.19)},
-	O_STONE_WALL: {"hp": 250.0, "name": "stone wall", "block": true, "build": "stone_wall", "color": Color(0.6, 0.6, 0.64)},
-	O_DOOR: {"hp": 200.0, "name": "door (closed)", "block": true, "build": "door", "use": O_DOOR_OPEN, "color": Color(0.45, 0.29, 0.16)},
-	O_DOOR_OPEN: {"hp": 200.0, "name": "door (open)", "block": false, "build": "door", "use": O_DOOR, "color": Color(0.45, 0.29, 0.16)},
+	O_WOOD_WALL: {"hp": 220.0, "name": "wooden wall", "block": true, "build": "wood_wall", "color": Color(0.55, 0.36, 0.19)},
+	O_STONE_WALL: {"hp": 450.0, "name": "stone wall", "block": true, "build": "stone_wall", "color": Color(0.6, 0.6, 0.64)},
+	O_DOOR: {"hp": 350.0, "name": "door (closed)", "block": true, "build": "door", "use": O_DOOR_OPEN, "color": Color(0.45, 0.29, 0.16)},
+	O_DOOR_OPEN: {"hp": 350.0, "name": "door (open)", "block": false, "build": "door", "use": O_DOOR, "color": Color(0.45, 0.29, 0.16)},
 	O_WORKBENCH: {"hp": 150.0, "name": "workbench", "block": true, "build": "workbench", "station": "workbench", "color": Color(0.6, 0.42, 0.24)},
 	O_FURNACE: {"hp": 200.0, "name": "furnace", "block": true, "build": "furnace", "station": "furnace", "light": 0.8, "color": Color(0.5, 0.5, 0.54)},
 	O_ANVIL: {"hp": 250.0, "name": "anvil", "block": true, "build": "anvil", "station": "anvil", "color": Color(0.3, 0.3, 0.34)},
@@ -353,30 +363,45 @@ const OBJECTS := {
 	O_QUEEN_MOUND: {"name": "ant queen's mound", "block": true, "nest": true, "color": Color(0.55, 0.38, 0.25),
 		"harvest": {"tool": "pickaxe", "time": 5.0, "drops": [["stone", 2, 4]], "loot": true, "xp": 80, "becomes": O_RUBBLE}},
 	# ---- traps + lures you can build (trap effects hit monsters; in raids: the other player)
-	O_SLIME_TRAP: {"hp": 60.0, "name": "slime puddle", "block": false, "build": "slime_trap", "trap": {"slip": 0.5}, "color": Color(0.4, 0.9, 0.5)},
-	O_SPIKE_TRAP: {"hp": 80.0, "name": "spike trap", "block": false, "build": "spike_trap", "trap": {"damage": 14.0, "slow": 1.0}, "color": Color(0.6, 0.45, 0.3)},
-	O_TRIPWIRE: {"hp": 40.0, "name": "tripwire", "block": false, "build": "tripwire", "trap": {"stun": 1.5, "consume": true}, "color": Color(0.6, 0.5, 0.35)},
-	O_WEB_TRAP: {"hp": 40.0, "name": "web trap", "block": false, "build": "web_trap", "trap": {"slow": 3.0, "consume": true}, "color": Color(0.9, 0.9, 0.95)},
-	O_BARRICADE: {"hp": 300.0, "name": "spiked barricade", "block": true, "build": "barricade", "thorns": 6.0, "color": Color(0.6, 0.4, 0.22)},
+	O_SLIME_TRAP: {"hp": 110.0, "name": "slime puddle", "block": false, "build": "slime_trap", "trap": {"slip": 0.5}, "color": Color(0.4, 0.9, 0.5)},
+	O_SPIKE_TRAP: {"hp": 140.0, "name": "spike trap", "block": false, "build": "spike_trap", "trap": {"damage": 22.0, "slow": 1.5}, "color": Color(0.6, 0.45, 0.3)},
+	O_TRIPWIRE: {"hp": 80.0, "name": "tripwire", "block": false, "build": "tripwire", "trap": {"stun": 2.0, "consume": true}, "color": Color(0.6, 0.5, 0.35)},
+	O_WEB_TRAP: {"hp": 80.0, "name": "web trap", "block": false, "build": "web_trap", "trap": {"slow": 4.0, "consume": true}, "color": Color(0.9, 0.9, 0.95)},
+	O_BARRICADE: {"hp": 550.0, "name": "spiked barricade", "block": true, "build": "barricade", "thorns": 10.0, "color": Color(0.6, 0.4, 0.22)},
 	O_BONE_LURE: {"hp": 40.0, "name": "bone lure", "block": false, "build": "bone_lure", "lure": ["skeleton", "skeleton_archer", "zombie", "wolf", "dire_wolf", "black_bear", "skeleton_warrior", "ghoul", "giant_rat"], "color": Color(0.9, 0.88, 0.8)},
 	O_COIN_LURE: {"hp": 40.0, "name": "coin pouch lure", "block": false, "build": "coin_lure", "lure": ["bandit", "bandit_archer", "bandit_chief", "goblin", "goblin_archer", "goblin_shaman", "goblin_brute", "kobold", "kobold_trapper", "kobold_sapper"], "color": Color(0.9, 0.75, 0.25)},
 	O_ALCHEMY_TABLE: {"hp": 150.0, "name": "alchemy table", "block": true, "build": "alchemy_table", "station": "alchemy_table", "color": Color(0.55, 0.4, 0.6)},
 	# ---- defenses you build (DefenseManager fires them). dmg grows with your level ("lvl" per level)
-	O_ARROW_TOWER: {"hp": 150.0, "name": "arrow tower", "block": true, "build": "arrow_tower", "color": Color(0.55, 0.4, 0.25),
-		"defense": {"type": "arrow", "range": 230.0, "cd": 1.1, "dmg": 8.0, "lvl": 1.0}},
-	O_BALLISTA: {"hp": 400.0, "name": "ballista", "block": true, "build": "ballista", "color": Color(0.5, 0.35, 0.2),
-		"defense": {"type": "bolt", "range": 340.0, "cd": 3.2, "dmg": 26.0, "lvl": 2.8}},
-	O_STONE_THROWER: {"hp": 400.0, "name": "stone thrower", "block": true, "build": "stone_thrower", "color": Color(0.5, 0.4, 0.3),
-		"defense": {"type": "lob", "range": 330.0, "min": 90.0, "cd": 4.5, "dmg": 20.0, "lvl": 2.2, "radius": 56.0}},
-	O_FLAME_BRAZIER: {"hp": 300.0, "name": "flame brazier", "block": true, "build": "flame_brazier", "light": 1.2, "color": Color(1.0, 0.5, 0.2),
-		"defense": {"type": "flame", "range": 58.0, "cd": 1.5, "dmg": 5.0, "lvl": 0.6, "burn": 3.0}},
-	O_TAR_PIT: {"hp": 80.0, "name": "tar pit", "block": false, "build": "tar_pit", "trap": {"slow": 3.0}, "color": Color(0.12, 0.1, 0.1)},
-	O_WATCH_BELL: {"hp": 200.0, "name": "watch bell", "block": true, "build": "watch_bell", "color": Color(0.8, 0.65, 0.3),
+	O_ARROW_TOWER: {"hp": 350.0, "name": "arrow tower", "block": true, "build": "arrow_tower", "color": Color(0.55, 0.4, 0.25),
+		"defense": {"type": "arrow", "range": 260.0, "cd": 0.9, "dmg": 12.0, "lvl": 1.5}},
+	O_BALLISTA: {"hp": 650.0, "name": "ballista", "block": true, "build": "ballista", "color": Color(0.5, 0.35, 0.2),
+		"defense": {"type": "bolt", "range": 360.0, "cd": 2.8, "dmg": 34.0, "lvl": 3.4}},
+	O_STONE_THROWER: {"hp": 650.0, "name": "stone thrower", "block": true, "build": "stone_thrower", "color": Color(0.5, 0.4, 0.3),
+		"defense": {"type": "lob", "range": 350.0, "min": 90.0, "cd": 3.8, "dmg": 26.0, "lvl": 2.8, "radius": 64.0}},
+	O_FLAME_BRAZIER: {"hp": 500.0, "name": "flame brazier", "block": true, "build": "flame_brazier", "light": 1.2, "color": Color(1.0, 0.5, 0.2),
+		"defense": {"type": "flame", "range": 72.0, "cd": 1.2, "dmg": 8.0, "lvl": 1.0, "burn": 4.0}},
+	O_TAR_PIT: {"hp": 150.0, "name": "tar pit", "block": false, "build": "tar_pit", "trap": {"slow": 4.0}, "color": Color(0.12, 0.1, 0.1)},
+	O_WATCH_BELL: {"hp": 350.0, "name": "watch bell", "block": true, "build": "watch_bell", "color": Color(0.8, 0.65, 0.3),
 		"defense": {"type": "bell", "range": 320.0, "cd": 25.0}},
-	O_CORE: {"name": "core", "block": true, "build": "core", "core": true, "hp": 3000.0, "light": 1.6, "color": Color(0.4, 0.9, 1.0)},
+	O_CORE: {"name": "core", "block": true, "build": "core", "core": true, "hp": 4000.0, "light": 1.6, "color": Color(0.4, 0.9, 1.0)},
 	O_TRICK_CHEST: {"hp": 60.0, "name": "chest", "block": true, "build": "trick_chest", "lure": ["*"], "color": Color(0.85, 0.65, 0.2),
 		"defense": {"type": "trick", "range": 40.0, "cd": 0.3, "dmg": 20.0, "lvl": 2.0}},
-	O_PALISADE: {"hp": 400.0, "name": "palisade", "block": true, "build": "palisade", "thorns": 9.0, "color": Color(0.55, 0.38, 0.2)},
+	O_PALISADE: {"hp": 700.0, "name": "palisade", "block": true, "build": "palisade", "thorns": 14.0, "color": Color(0.55, 0.38, 0.2)},
+	# ---- stronger defenses
+	O_IRON_WALL: {"hp": 1000.0, "name": "iron-bound wall", "block": true, "build": "iron_wall", "color": Color(0.45, 0.47, 0.52)},
+	O_FROST_TOWER: {"hp": 380.0, "name": "frost tower", "block": true, "build": "frost_tower", "light": 0.5, "color": Color(0.55, 0.8, 1.0),
+		"defense": {"type": "frost", "range": 250.0, "cd": 1.6, "dmg": 8.0, "lvl": 1.0, "slow": 2.0}},
+	O_VENOM_TOWER: {"hp": 380.0, "name": "venom spitter", "block": true, "build": "venom_tower", "color": Color(0.45, 0.8, 0.3),
+		"defense": {"type": "venom", "range": 240.0, "cd": 1.4, "dmg": 6.0, "lvl": 0.8}},
+	O_STORM_SPIRE: {"hp": 420.0, "name": "storm spire", "block": true, "build": "storm_spire", "light": 0.8, "color": Color(0.6, 0.6, 1.0),
+		"defense": {"type": "zap", "range": 210.0, "cd": 2.6, "dmg": 16.0, "lvl": 1.6, "chain": 3}},
+	O_MENDING_TOTEM: {"hp": 400.0, "name": "mending totem", "block": true, "build": "mending_totem", "light": 0.6, "color": Color(0.5, 1.0, 0.6),
+		"defense": {"type": "mend", "range": 200.0, "cd": 3.0, "dmg": 40.0, "lvl": 2.0}},
+	O_BLAST_MINE: {"hp": 60.0, "name": "blast mine", "block": false, "build": "blast_mine", "trap": {"damage": 34.0, "blast": 60.0, "consume": true}, "color": Color(0.35, 0.33, 0.3)},
+	O_BEAR_TRAP: {"hp": 120.0, "name": "bear trap", "block": false, "build": "bear_trap", "trap": {"damage": 10.0, "root": 2.5, "consume": true}, "color": Color(0.5, 0.5, 0.55)},
+	O_FIRE_GRATE: {"hp": 160.0, "name": "fire grate", "block": false, "build": "fire_grate", "trap": {"burn": 5.0}, "light": 0.4, "color": Color(0.9, 0.4, 0.15)},
+	O_IRON_DOOR: {"hp": 800.0, "name": "iron door (closed)", "block": true, "build": "iron_door", "use": O_IRON_DOOR_OPEN, "color": Color(0.42, 0.42, 0.46)},
+	O_IRON_DOOR_OPEN: {"hp": 800.0, "name": "iron door (open)", "block": false, "build": "iron_door", "use": O_IRON_DOOR, "color": Color(0.42, 0.42, 0.46)},
 	# ---- dungeons
 	O_DUNGEON_ENTRANCE: {"name": "dungeon entrance", "block": true, "dungeon": "enter", "light": 0.6, "color": Color(0.35, 0.33, 0.4)},
 	O_DUNGEON_EXIT: {"name": "stairs up", "block": false, "dungeon": "exit", "light": 0.9, "color": Color(0.8, 0.75, 0.6)},

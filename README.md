@@ -101,7 +101,9 @@ Core to place. STAGING 5 min: attacker is sent near the defender's base into an 
 there); defender can't leave the blue ring (14 tiles around the core). RAID 15 min (defender can only place traps now: no walls, doors,
 towers or anything else that blocks the way): destroy the core = attacker wins;
 otherwise defender wins. Attacker has 3 lives; defender always respawns but waits 10s, 20s, 30s...
-Attacker's prep: Siege Bombs (350 damage to buildings), Mercenary Contracts bought with coins (Goblin Brute, Bandit
+Level cap: in a 1v1 nobody can pass level 30 until the first (early-game) battle ends; extra xp is saved and turns into
+levels afterwards (MatchManager.BATTLE_LEVEL_CAPS — mid- and late-game battles will add their own caps).
+Attacker's prep: Siege Bombs (500 damage to buildings), Mercenary Contracts bought with coins (Goblin Brute, Bandit
 Archer, Goblin Sapper — they come with you when the raid starts), and a Spyglass that shows a scout report of the
 defender's base (every 2 min during prep). Building health bars show over damaged walls, the core, and on hover.
 Buildings have health now: the attacker breaks walls / defenses / the core (right click; clubs, bombs, area skills and
@@ -145,6 +147,13 @@ Built from the crafting window (Defense tab), placed like walls. They fire on th
 - Tar Pit: floor trap, slows 3s, never used up
 - Watch Bell: rings when enemies come within 10 tiles; defenses within 8 tiles fire 30% faster for 10s
 - Palisade: sharpened wall that hurts whatever presses on it
+- Frost Tower: icy bolts that slow 2s (limit 2 in a 1v1)
+- Venom Spitter: poison globs (limit 2)
+- Storm Spire: lightning jumping between up to 3 enemies, stuns the first briefly, hits through walls (limit 1)
+- Mending Totem: every 3s repairs your 3 most damaged buildings nearby and heals you if close (limit 1)
+- Iron-Bound Wall (1000 health) and Iron Door (800 health, opens/closes)
+- Traps: Blast Mine (explodes, hits everything around), Bear Trap (roots 2.5s), Fire Grate (sets you on fire, never used up)
+- All buildings are much sturdier: wood wall 220, stone wall 450, door 350, towers 350-650, core 4000. Arrow towers: 2 per 1v1.
 
 ## Snow biome (levels 25-50)
 The first mid-level biome with its own creatures; the Desert and the Jungle have theirs too (below).

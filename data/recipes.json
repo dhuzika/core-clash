@@ -233,5 +233,17 @@
   {"result": "jade_scepter", "count": 1, "ingredients": {"jade": 2, "iron_ore": 8}, "station": "workbench"},
   {"result": "headhunter_dagger", "count": 1, "ingredients": {"panther_fang": 1, "jade": 1, "iron_ore": 4}, "station": "workbench"},
   {"result": "jade_runes", "count": 1, "ingredients": {"jade": 3}, "station": "workbench"},
-  {"result": "jungle_codex", "count": 1, "ingredients": {"tapir_hide": 2, "old_page": 3, "jade": 1}, "station": "workbench"}
+  {"result": "jungle_codex", "count": 1, "ingredients": {"tapir_hide": 2, "old_page": 3, "jade": 1}, "station": "workbench"},
+  {"result": "iron_wall", "count": 1, "ingredients": {"stone": 4, "iron_ore": 3}, "station": "workbench"},
+  {"result": "iron_door", "count": 1, "ingredients": {"iron_ore": 6, "wood": 4}, "station": "workbench"},
+  {"result": "frost_tower", "count": 1, "ingredients": {"stone": 12, "iron_ore": 4, "gem": 1}, "station": "workbench"},
+  {"result": "frost_tower", "count": 1, "ingredients": {"stone": 12, "iron_ore": 4, "ice_crystal": 2}, "station": "workbench"},
+  {"result": "venom_tower", "count": 1, "ingredients": {"wood": 10, "stone": 6, "venom_sac": 2}, "station": "workbench"},
+  {"result": "venom_tower", "count": 1, "ingredients": {"wood": 10, "stone": 6, "frog_venom": 3}, "station": "workbench"},
+  {"result": "storm_spire", "count": 1, "ingredients": {"copper_ore": 10, "iron_ore": 6, "gem": 2}, "station": "workbench"},
+  {"result": "mending_totem", "count": 1, "ingredients": {"hardwood": 6, "gel": 6, "gem": 1}, "station": "workbench"},
+  {"result": "blast_mine", "count": 2, "ingredients": {"coal": 3, "stone": 2}, "station": "workbench"},
+  {"result": "blast_mine", "count": 2, "ingredients": {"fire_gland": 1, "stone": 2}, "station": "workbench"},
+  {"result": "bear_trap", "count": 2, "ingredients": {"iron_ore": 3}, "station": "workbench"},
+  {"result": "fire_grate", "count": 2, "ingredients": {"iron_ore": 2, "coal": 3}, "station": "workbench"}
 ]

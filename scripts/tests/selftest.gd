@@ -2865,7 +2865,9 @@ func _misc_checks(w: World, p: Player) -> void:
 			placed += 1
 	_check("1v1: no limit on stone walls", placed == 7, str(placed))
 	w.place(home + Vector2i(0, 4), tower_item)
-	_check("1v1: only 1 arrow tower", not mm.can_build_at(p, home + Vector2i(2, 4), tower_item))
+	_check("1v1: a second arrow tower is allowed", mm.can_build_at(p, home + Vector2i(2, 4), tower_item))
+	w.place(home + Vector2i(2, 4), tower_item)
+	_check("1v1: but only 2 arrow towers", not mm.can_build_at(p, home + Vector2i(-2, 4), tower_item))
 	w.damage_structure(home + Vector2i(-3, -4), 9999.0, null, "raider")
 	mm.phase = "raid"
 	_check("raid: defender can't build walls, doors or towers",
@@ -2874,10 +2876,60 @@ func _misc_checks(w: World, p: Player) -> void:
 	_check("raid: defender can still place traps", mm.can_build_at(p, home + Vector2i(4, -4), Items.get_def("spike_trap"))
 		and mm.can_build_at(p, home + Vector2i(4, -4), Items.get_def("tar_pit")))
 	mm.phase = "prep"
-	_check("walls and tower are easier to break", w.structure_max(home + Vector2i(-2, -4)) == 250.0 and w.structure_max(home + Vector2i(0, 4)) == 150.0 and Defs.obj(Defs.O_WOOD_WALL).hp == 120.0)
+	_check("walls and towers are sturdier", w.structure_max(home + Vector2i(-2, -4)) == 450.0 and w.structure_max(home + Vector2i(0, 4)) == 350.0 and Defs.obj(Defs.O_WOOD_WALL).hp == 220.0 and Defs.obj(Defs.O_CORE).hp == 4000.0)
 	for k in 7:
 		w.set_object(home + Vector2i(-3 + k, -4), 0)
 	w.set_object(home + Vector2i(0, 4), 0)
+	w.set_object(home + Vector2i(2, 4), 0)
+	# the new defenses: every one is craftable, placeable and has art
+	for nid in ["iron_wall", "iron_door", "frost_tower", "venom_tower", "storm_spire", "mending_totem", "blast_mine", "bear_trap", "fire_grate"]:
+		var oid := Defs.object_id(nid)
+		_check("new defense %s: item, recipe and building" % nid, oid > 0 and not Items.get_def(nid).is_empty() and Items.recipes.any(func(r): return r.result == nid) and ResourceLoader.exists("res://assets/items/%s.png" % nid) and Defs.obj(oid).get("build", "") == nid, str(oid))
+	_check("iron door opens and closes", Defs.obj(Defs.O_IRON_DOOR).use == Defs.O_IRON_DOOR_OPEN and not Defs.obj(Defs.O_IRON_DOOR_OPEN).block)
+	# the new towers fire, the totem repairs
+	var tw_cells := [home + Vector2i(-3, 3), home + Vector2i(0, 3), home + Vector2i(3, 3)]
+	var tw_items := ["frost_tower", "venom_tower", "storm_spire"]
+	for k in 3:
+		w.place(tw_cells[k], Items.get_def(tw_items[k]))
+	var tdum: Enemy = await _troll_dummy(w, w.cell_pos(home + Vector2i(0, 7)))
+	var thp := tdum.hp
+	await _wait(150)
+	_check("frost tower, venom spitter and storm spire hit enemies", is_instance_valid(tdum) and tdum.hp < thp, "%d -> %d" % [thp, tdum.hp if is_instance_valid(tdum) else -1])
+	if is_instance_valid(tdum):
+		tdum.queue_free()
+	for k in 3:
+		w.set_object(tw_cells[k], 0)
+	var tot := home + Vector2i(-1, 1)
+	var mw := home + Vector2i(1, 1)
+	w.place(tot, Items.get_def("mending_totem"))
+	w.place(mw, Items.get_def("stone_wall"))
+	w.struct_hp[mw] = 100.0
+	await _wait(240)
+	_check("mending totem repairs damaged walls", w.structure_hp(mw) > 100.0, str(w.structure_hp(mw)))
+	w.set_object(tot, 0)
+	w.set_object(mw, 0)
+	mm.phase = "raid"
+	_check("raid: the new traps can be placed, the new towers can't", mm.can_build_at(p, home + Vector2i(4, -4), Items.get_def("blast_mine"))
+		and mm.can_build_at(p, home + Vector2i(4, -4), Items.get_def("bear_trap")) and not mm.can_build_at(p, home + Vector2i(4, -4), Items.get_def("frost_tower")))
+	mm.phase = "prep"
+	# level cap 30 until the first battle ends; extra xp is saved
+	var lv_keep := p.level
+	var xp_keep := p.xp
+	p.level = 29
+	p.xp = 0
+	p.gain_xp(Player.xp_to_next(29) + Player.xp_to_next(30) + 50)
+	_check("1v1: level is capped at 30 during the battle", p.level == 30 and p.xp >= Player.xp_to_next(30), "lvl %d" % p.level)
+	mm.phase = "lobby"
+	_check("no level cap outside a match", Player.level_cap() == 0)
+	mm.phase = "prep"
+	mm.battle = 1
+	_check("the cap lifts after the first battle", Player.level_cap() == 0)
+	p.check_level_ups()
+	_check("saved xp turns into levels when the cap lifts", p.level >= 31, "lvl %d" % p.level)
+	mm.battle = 0
+	p.level = lv_keep
+	p.xp = xp_keep
+	p._apply_level_stats()
 	mm.phase = old_phase
 	# gathering gives xp
 	_check("gathering xp: ore veins are worth more than trees", Player.harvest_xp(Defs.obj(Defs.O_IRON_ROCK), 1) > Player.harvest_xp(Defs.obj(Defs.O_TREE), 1) and Player.harvest_xp(Defs.obj(Defs.O_TREE), 1) >= 2)

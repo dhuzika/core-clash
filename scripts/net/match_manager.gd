@@ -12,10 +12,14 @@ const BASE_RADIUS := 14      # tiles around the core
 const ZONE_RADIUS := 9       # attacker's build zone
 const ZONE_DISTANCE := 26    # how far from the core the zone is (siege built at its edge reaches the outer base)
 const ATTACKER_LIVES := 3
-# 1v1 build limits per player (attack is otherwise hopeless against a walled, towered base)
-const BUILD_LIMITS := {Defs.O_ARROW_TOWER: 1}
+# 1v1 build limits per player (attack is otherwise hopeless against a fully towered base)
+const BUILD_LIMITS := {Defs.O_ARROW_TOWER: 2, Defs.O_FROST_TOWER: 2, Defs.O_VENOM_TOWER: 2, Defs.O_STORM_SPIRE: 1, Defs.O_MENDING_TOTEM: 1}
+# Level cap per battle: nobody can pass this level until that battle ends.
+# Only the early-game battle exists for now; mid- and late-game battles will add their caps here.
+const BATTLE_LEVEL_CAPS := [30]
 
 var phase := "lobby"         # lobby, prep, staging, raid, over
+var battle := 0              # which battle of the match (0 = early game)
 var time_left := 0.0
 var role := ""               # "defender" / "attacker" (this computer)
 var cfg := {"prep": 1800.0, "stage": 300.0, "raid": 900.0}
@@ -350,6 +354,13 @@ func show_scout(rep: Dictionary) -> void:
 	Game.message("Scout report: %s" % (", ".join(rep.counts.keys().map(func(k): return "%d %s" % [rep.counts[k], k])) if not rep.counts.is_empty() else "nothing built yet"), Color(0.8, 0.9, 1))
 
 
+func level_cap() -> int:
+	## The highest level anyone can reach right now (0 = no cap). Lifted when the battle ends.
+	if phase in ["lobby", "over"] or battle >= BATTLE_LEVEL_CAPS.size():
+		return 0
+	return int(BATTLE_LEVEL_CAPS[battle])
+
+
 func can_move_core() -> bool:
 	return phase == "prep" or phase == "lobby"
 
@@ -417,7 +428,11 @@ func finish(winner_role: String, reason: String) -> void:
 
 func show_end(winner_role: String, reason: String) -> void:
 	phase = "over"
+	battle += 1
 	_label.visible = false
+	for pl in get_tree().get_nodes_in_group("players"):   # the level cap lifts: banked xp turns into levels
+		if pl.has_method("check_level_ups"):
+			pl.check_level_ups()
 	var won := winner_role == role
 	var layer := CanvasLayer.new()
 	layer.layer = 80

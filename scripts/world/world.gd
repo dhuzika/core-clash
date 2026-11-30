@@ -19,7 +19,8 @@ const FULL_SHAPE := [Defs.O_TENT, Defs.O_FENCE, Defs.O_RUIN_WALL, Defs.O_SANDSTO
 	Defs.O_DUNGEON_ENTRANCE, Defs.O_DCHEST, Defs.O_DCHEST_RICH, Defs.O_BOSS_CHEST, Defs.O_LOCKED_DOOR, Defs.O_CRACKED_WALL,
 	Defs.O_ROTTEN_BARRICADE, Defs.O_PIT, Defs.O_PIT_ROPED, Defs.O_ARROW_TRAP, Defs.O_PILLAR, Defs.O_COFFIN, Defs.O_COFFIN_OPEN,
 	Defs.O_BOOKSHELF, Defs.O_SHRINE, Defs.O_SHRINE_USED, Defs.O_URN, Defs.O_BRAZIER,
-	Defs.O_ARROW_TOWER, Defs.O_BALLISTA, Defs.O_STONE_THROWER, Defs.O_FLAME_BRAZIER, Defs.O_WATCH_BELL, Defs.O_PALISADE]
+	Defs.O_ARROW_TOWER, Defs.O_BALLISTA, Defs.O_STONE_THROWER, Defs.O_FLAME_BRAZIER, Defs.O_WATCH_BELL, Defs.O_PALISADE,
+	Defs.O_FROST_TOWER, Defs.O_VENOM_TOWER, Defs.O_STORM_SPIRE, Defs.O_MENDING_TOTEM]
 
 var layout: WorldLayout
 var width := 0          # overworld size in tiles
@@ -744,6 +745,16 @@ func trigger_trap(c: Vector2i, cr: Creature) -> void:
 		cr.add_status("slow", float(t.slow))
 	if t.has("stun"):
 		cr.add_status("stun", float(t.stun))
+	if t.has("root"):
+		cr.add_status("root", float(t.root))
+	if t.has("burn"):   # fire grate: sets you alight while you stand on it
+		cr.poison((4.0 + (p.level * 0.6 if p else 0.0)) * tk, float(t.burn))
+	if t.has("blast"):  # blast mine: hurts everything around, not just who stepped on it
+		var bd := (float(t.damage) + (p.level * 2.0 if p else 0.0)) * tk * 0.6
+		Effect.burst(cell_pos(c), Color(1.0, 0.55, 0.2), float(t.blast))
+		for e in Skills.in_circle(cell_pos(c), float(t.blast), owner_of(c)):
+			if e != cr:
+				e.take_damage(bd, p)
 	if t.has("slip"):
 		var dir := cr.velocity.normalized() if cr.velocity.length() > 5.0 else cr.facing
 		cr.force_move(dir * maxf(cr.speed, 90.0) * 1.1, float(t.slip))

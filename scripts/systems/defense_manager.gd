@@ -6,6 +6,10 @@ extends Node
 ##   lob     stone thrower: arcs over everything, area damage, can't hit close
 ##   flame   burns whatever stands next to it
 ##   bell    rings when enemies approach; defenses near it fire 30% faster for a while
+##   frost   frost tower: icy bolts that slow
+##   venom   venom spitter: poison globs
+##   zap     storm spire: lightning that jumps between up to 3 enemies, ignores walls
+##   mend    mending totem: repairs your damaged buildings nearby and heals you
 ## They only shoot HOSTILE creatures (a calm deer or a boar you haven't angered is left alone).
 ## Damage = base + "lvl" x your level. Later, in raids, they'll shoot the other player.
 
@@ -138,6 +142,24 @@ func fire(c: Vector2i, d: Dictionary) -> bool:
 			Game.message("Your trick chest bursts!", Color(0.8, 0.6, 1))
 			w.set_object(c, 0)
 			return true
+		"mend":
+			return _mend(c, d)
+		"zap":
+			var ts := _targets(pos, float(d.range), 0.0, false)
+			if ts.is_empty():
+				return false
+			var from := pos + Vector2(0, -30)
+			var dmg := damage(d)
+			for i in mini(int(d.get("chain", 3)), ts.size()):
+				var e: Creature = ts[i]
+				Effect.lane(from, (e.global_position - from).normalized(), from.distance_to(e.global_position), 5.0, Color(0.7, 0.75, 1.0))
+				Effect.burst(e.global_position, Color(0.7, 0.75, 1.0), 14.0)
+				from = e.global_position
+				e.take_damage(dmg, _owner_player() if _team != "player" else null)
+				if is_instance_valid(e) and not e.dead and i == 0:
+					e.add_status("stun", 0.3)
+				dmg *= 0.75
+			return true
 		"flame":
 			var hit := false
 			for e in _targets(pos, float(d.range), 0.0, false):
@@ -178,7 +200,7 @@ func fire(c: Vector2i, d: Dictionary) -> bool:
 				for sc2 in Game.world.structures_in(at, r * 0.6, team):
 					Game.world.damage_structure(sc2, dmg * SIEGE_MULT, src if is_instance_valid(src) else null, team))
 			return true
-		"arrow", "bolt":
+		"arrow", "bolt", "frost", "venom":
 			var ts := _targets(pos, float(d.range), 0.0, true) if _manual_aim == Vector2.INF else []
 			var aim: Vector2
 			var siege := Vector2i(-99999, -99999)
@@ -208,6 +230,15 @@ func fire(c: Vector2i, d: Dictionary) -> bool:
 			pr.over_walls = _team == "player"   # the defender's towers shoot over their own walls
 			pr.pierce = d.type == "bolt"
 			pr.color = Color(0.85, 0.75, 0.5)
+			if d.type == "frost":
+				pr.style = "orb"
+				pr.color = Color(0.6, 0.85, 1.0)
+				pr.effect = {"slow": float(d.get("slow", 2.0))}
+			elif d.type == "venom":
+				pr.style = "orb"
+				pr.color = Color(0.5, 0.9, 0.3)
+				pr.poison = true
+				pr.owner_creature = _owner_player()
 			if d.type == "bolt":
 				var team := _team
 				var src := _owner_player()
@@ -261,6 +292,36 @@ func _sight(a: Vector2, b: Vector2) -> bool:
 		if od.get("block", false) and not od.has("build"):
 			return false
 	return true
+
+
+func _mend(c: Vector2i, d: Dictionary) -> bool:
+	## Repairs the most damaged friendly building nearby, and heals its owner if they stand close.
+	var w := Game.world
+	var pos := w.cell_pos(c)
+	var amount := damage(d)
+	var did := false
+	var hurt := []
+	for sc in w.struct_hp.keys():
+		if w.owner_of(sc) == _team and w.cell_pos(sc).distance_to(pos) <= float(d.range) and w.structure_hp(sc) < w.structure_max(sc):
+			hurt.append(sc)
+	hurt.sort_custom(func(a, b): return w.structure_hp(a) / w.structure_max(a) < w.structure_hp(b) / w.structure_max(b))
+	for i in mini(3, hurt.size()):   # up to 3 buildings each pulse
+		var sc: Vector2i = hurt[i]
+		var left := minf(w.structure_max(sc), w.structure_hp(sc) + amount)
+		if left >= w.structure_max(sc):
+			w.struct_hp.erase(sc)
+		else:
+			w.struct_hp[sc] = left
+		w.structure_hit.emit(sc)
+		Effect.burst(w.cell_pos(sc), Color(0.5, 1.0, 0.6), 14.0)
+		did = true
+	var who := _owner_player()
+	if who != null and not who.dead and who.team == _team and who.global_position.distance_to(pos) <= float(d.range) and who.hp < who.max_hp:
+		who.heal(amount * 0.25)
+		did = true
+	if did:
+		Effect.ring(pos, Color(0.5, 1.0, 0.6), float(d.range), 0.4)
+	return did
 
 
 func _bell(c: Vector2i, d: Dictionary) -> bool:

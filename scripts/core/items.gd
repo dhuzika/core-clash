@@ -122,8 +122,9 @@ func describe(id: String) -> String:
 		lines.append("Food: %d seconds  (right click / hotkey to eat)" % int(d.food))
 	if d.has("heal"):
 		lines.append("Heals %d HP  (right click / hotkey)" % int(d.heal))
-	if d.get("place", "") == "arrow_tower":
-		lines.append("1v1 limit: 1 per player")
+	var lim_oid := Defs.object_id(String(d.get("place", "")))
+	if MatchManager.BUILD_LIMITS.has(lim_oid):
+		lines.append("1v1 limit: %d per player" % int(MatchManager.BUILD_LIMITS[lim_oid]))
 	if d.has("place") or d.has("floor"):
 		lines.append("Place it: right click it in your backpack, then left click the ground")
 	if d.has("throw") or d.has("gear"):

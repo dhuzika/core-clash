@@ -1,7 +1,7 @@
 class_name MageKit
 extends ClassKit
 ## Everything only the Mage has, kept out of player.gd:
-##   Necromancer: souls, raised undead (the passive ultimate), curses
+##   Necromancer: unlimited souls, the R spends them to raise your strongest kills, curses
 ##   Elemental Mage: attunement, overload, the element-based ultimates (fire / water / air)
 ##   Chronomancer: haste, echo, rewind history, time bubble, time stop
 ##   weapon-tree passives for staff / wand / scepter / ritual dagger / rune stones / tome
@@ -11,9 +11,10 @@ extends ClassKit
 static var fields: Array = []
 
 # necromancer
-var souls := 0
+var souls := 0                   # no limit, never fade (Soul Harvest); spent by the ultimate
 var undead: Array = []
-var _soul_decay := 6.0
+var best_kills: Array = []       # the 5 strongest creatures you killed: {kind, def, level, elite, max_hp, sheet, radius, score}
+const BEST_KILLS := 5
 var _bone_cd := 0.0
 var _grave_cd := 0.0
 # elemental
@@ -74,7 +75,7 @@ func class_mult(cls: String, skill: bool) -> float:
 		return 1.0
 	var m := 1.0
 	if p.has_milestone("soul_harvest"):
-		m *= 1.0 + 0.02 * souls
+		m *= 1.0 + 0.02 * mini(souls, 10)
 	if cls == "staff" and _owns("st_focus") and p._still_t >= 1.0:
 		m *= 1.25
 	if p.has_tome() and _owns("tm_scholar"):
@@ -278,9 +279,9 @@ func on_basic_hit(t: Creature, _crit: bool) -> void:
 
 
 func on_kill(e: Enemy) -> void:
-	if p.has_milestone("soul_harvest") and souls < 10:
+	if p.has_milestone("soul_harvest"):
 		souls += 1
-		_soul_decay = 6.0
+	_remember_kill(e)
 	if p.has_milestone("accelerate"):
 		for i in p.cooldowns.size():
 			p.cooldowns[i] = maxf(0.0, p.cooldowns[i] - 2.0)
@@ -289,9 +290,34 @@ func on_kill(e: Enemy) -> void:
 		for o in Skills.in_circle(e.global_position, 70.0, p.team):
 			o.add_status("weaken", 4.0)
 			o.poison(p.attack_damage() * 0.3 + 2.0, 4.0)
-	if undead_cap() > 0:
-		call_deferred("_raise", e.kind, e.def, e.level, e.global_position, e.max_hp, e.elite,
-			e.sprite.texture.resource_path.get_file().get_basename() if e.sprite and e.sprite.texture else e.kind, e.radius)
+
+
+static func kill_score(mdef: Dictionary, lvl: int, mhp: float) -> float:
+	## How strong a creature was: its health x its damage.
+	return mhp * maxf(1.0, Monsters.dmg_at(mdef, lvl))
+
+
+func _remember_kill(e: Enemy) -> void:
+	## Keep the strongest kills (one entry per kind: the strongest of that kind).
+	if not is_instance_valid(e) or e.spawned_by_monster:
+		return
+	var rec := {"kind": e.kind, "def": e.def, "level": e.level, "elite": e.elite, "max_hp": e.max_hp, "radius": e.radius,
+		"sheet": e.sprite.texture.resource_path.get_file().get_basename() if e.sprite and e.sprite.texture else e.kind,
+		"score": kill_score(e.def, e.level, e.max_hp)}
+	for i in best_kills.size():
+		if best_kills[i].kind == e.kind:
+			if float(best_kills[i].score) >= float(rec.score):
+				return
+			best_kills.remove_at(i)
+			break
+	best_kills.append(rec)
+	best_kills.sort_custom(func(a, b): return float(a.score) > float(b.score))
+	if best_kills.size() > BEST_KILLS:
+		best_kills.resize(BEST_KILLS)
+
+
+func _raise_record(rec: Dictionary, power: float, at: Vector2) -> void:
+	_raise(String(rec.kind), rec.def, int(rec.level), at, float(rec.max_hp), bool(rec.elite), String(rec.sheet), float(rec.radius), power)
 
 
 func filter_damage(amount: float, _attacker: Creature, melee: bool) -> float:
@@ -352,9 +378,8 @@ func _phoenix_rise() -> void:
 func after_damaged() -> void:
 	if p.has_milestone("stasis") and _stasis_cd <= 0.0 and p.hp < p.max_hp * 0.2:
 		_start_stasis()
-	if p.has_milestone("bone_armor") and _bone_cd <= 0.0 and souls >= 5 and p.hp < p.max_hp * 0.5:
+	if p.has_milestone("bone_armor") and _bone_cd <= 0.0 and souls >= 10 and p.hp < p.max_hp * 0.5:
 		_bone_cd = 20.0
-		souls -= 5
 		p.barrier = maxf(p.barrier, p.max_hp * 0.2)
 		Effect.ring(p.global_position, Color(0.9, 0.9, 0.8), 26.0, 0.5)
 		Game.float_text(p.global_position + Vector2(0, -52), "Bone Armor!", Orders.ORDERS.necromancer.color)
@@ -373,11 +398,11 @@ func _start_stasis() -> void:
 # ================================================================ necromancer: the undead
 func undead_cap() -> int:
 	if p.has_milestone("army_of_the_dead"):
-		return 20
-	if p.has_milestone("lord_of_bones"):
 		return 6
+	if p.has_milestone("lord_of_bones"):
+		return 2
 	if p.has_milestone("raise_dead"):
-		return 3
+		return 1
 	return 0
 
 
@@ -386,7 +411,7 @@ func undead_alive() -> int:
 	return undead.size()
 
 
-func _raise(kind: String, mdef: Dictionary, lvl: int, at: Vector2, mhp: float, elite: bool, sheet: String, rad: float) -> void:
+func _raise(kind: String, mdef: Dictionary, lvl: int, at: Vector2, mhp: float, elite: bool, sheet: String, rad: float, power: float = 1.0) -> void:
 	if p == null or not is_instance_valid(p) or p.dead or Game.world == null:
 		return
 	var ranged := false
@@ -395,7 +420,7 @@ func _raise(kind: String, mdef: Dictionary, lvl: int, at: Vector2, mhp: float, e
 			ranged = true
 	var custom := {
 		"name": "Undead " + String(mdef.get("name", kind)), "sheet": sheet, "undead": true,
-		"hp_abs": minf(mhp * 0.7, p.max_hp * 4.0), "dmg_abs": Monsters.dmg_at(mdef, lvl) * 0.8,
+		"hp_abs": minf(mhp * 0.8, p.max_hp * 5.0) * power, "dmg_abs": Monsters.dmg_at(mdef, lvl) * 0.9 * power,
 		"speed": clampf(float(mdef.get("speed", 100.0)), 95.0, 150.0), "scale": minf(float(mdef.get("scale", 1.0)) * (1.2 if elite else 1.0), 2.2),
 		"range": 190.0 if ranged else 0.0, "radius": minf(rad, 18.0), "tint": [0.55, 1.0, 0.65],
 	}
@@ -462,8 +487,38 @@ func active_buffs() -> Array:
 
 
 # ================================================================ ultimates
+func _raise_ult(id: String, at: Vector2) -> bool:
+	## Raise Dead / Lord of Bones / Army of the Dead: spend souls to raise your strongest kills.
+	if best_kills.is_empty():
+		p.msg("You haven't killed anything worth raising yet.", Orders.ORDERS.necromancer.color)
+		return false
+	if souls < 10:
+		p.msg("Not enough souls: %d / 10. Every kill gives one." % souls, Orders.ORDERS.necromancer.color)
+		return false
+	var spot := at
+	if not Game.world.is_walkable_static(Game.world.world_to_cell(spot)):
+		spot = p.global_position + Vector2(28, 0)
+	match id:
+		"raise_dead":
+			souls -= 10
+			_raise_record(best_kills[0], 1.0, spot)
+		"lord_of_bones":
+			souls -= 10
+			_raise_record(best_kills[0], 1.5, spot)
+		"army_of_the_dead":
+			var extra := (souls - 10) / 10
+			souls = 0
+			_raise_record(best_kills[0], 2.0, spot)
+			for k in mini(extra, best_kills.size() - 1):
+				var off := Vector2.from_angle(TAU * (k + 1) / 6.0) * 40.0
+				_raise_record(best_kills[k + 1], 1.5, spot + off)
+	return true
+
+
 func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 	var at := p.global_position + (m - p.global_position).limit_length(320.0)
+	if id in ["raise_dead", "lord_of_bones", "army_of_the_dead"]:
+		return _raise_ult(id, p.global_position + (m - p.global_position).limit_length(120.0))
 	match id:
 		"fireball":
 			var d := {"class": "", "mult": 6.0, "explode": 64.0, "bleed": 4.0, "speed": 640.0, "range": 420.0, "style": "orb", "hit_r": 15.0}
@@ -613,12 +668,6 @@ func _process(delta: float) -> void:
 		_hist.append([Game.time, p.global_position, p.hp])
 		while _hist.size() > 0 and Game.time - float(_hist[0][0]) > 4.6:
 			_hist.pop_front()
-	# souls fade out of combat
-	if souls > 0 and p._since_combat > 6.0:
-		_soul_decay -= delta
-		if _soul_decay <= 0.0:
-			_soul_decay = 6.0
-			souls -= 1
 	# Elemental Shield
 	if p.has_milestone("elemental_shield"):
 		_eshield_t -= delta

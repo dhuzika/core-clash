@@ -2605,29 +2605,46 @@ func _mage_checks(w: World, p: Player) -> void:
 		dw += e._dmg()
 	_check("cursed (weakened) monsters deal less damage", dw < dn * 0.92)
 	e.status.clear()
-	# ---- Necromancer: kills rise as undead, up to the cap
-	p.orders = {"necromancer": 25, "elemental": 0, "chronomancer": 0}
+	# ---- Necromancer: unlimited souls; the R spends them to raise your strongest kill
+	p.orders = {"necromancer": 5, "elemental": 0, "chronomancer": 0}
 	var mk := p.kit as MageKit
-	_check("necromancer R is passive", p.current_ultimate().get("passive", false) and not p.cast(3, p.global_position))
 	for u in get_tree().get_nodes_in_group("allies"):
 		u.queue_free()
 	await _wait(2)
 	mk.undead.clear()
-	for k in 4:
-		var v := Spawner.spawn(["wolf", "slime", "troll", "boar"][k], p.global_position + Vector2(60 + 20 * k, 40), 5)
+	mk.souls = 0
+	mk.best_kills.clear()
+	for k in 14:
+		var v := Spawner.spawn(["slime", "wolf", "troll", "boar"][k % 4], p.global_position + Vector2(60 + 6 * k, 40), 8)
 		await _wait(2)
 		v._last_attacker = p
 		v.take_damage(99999.0, p)
-		await _wait(3)
-	await _wait(5)
-	_check("necromancer: kills rise as undead (cap 3)", mk.undead_alive() == 3, str(mk.undead_alive()))
-	_check("undead look like the monster they were", mk.undead.all(func(u): return u.custom_def.get("undead", false) and u.team == p.team and u.display_name.begins_with("Undead")))
-	var troll_u = mk.undead.filter(func(u): return u.custom_def.sheet == "troll")
-	_check("any monster can rise (even a troll)", troll_u.size() == 1)
+		await _wait(2)
+	await _wait(3)
+	_check("Soul Harvest: souls stack past 10 (no limit)", mk.souls == 14, str(mk.souls))
+	p._since_combat = 99.0
+	await _wait(400)
+	_check("souls never fade", mk.souls == 14, str(mk.souls))
+	_check("no undead before 25 points: kills don't rise on their own", mk.undead_alive() == 0)
+	_check("the strongest kill is remembered (the troll)", not mk.best_kills.is_empty() and mk.best_kills[0].kind == "troll", str(mk.best_kills.map(func(r): return r.kind)))
+	_check("no ultimate at 5 points: souls can't be spent yet", p.current_ultimate().is_empty() and not p.cast(3, p.global_position) and mk.souls == 14)
+	p.orders.necromancer = 25
+	p._ult_cd = 0.0
+	_check("Raise Dead is an active R now", not p.current_ultimate().get("passive", false) and p.current_ultimate().get("id", "") == "raise_dead")
+	var cast_ok := p.cast(3, p.global_position + Vector2(40, 0))
+	await _wait(3)
+	_check("Raise Dead: spends 10 souls and raises your strongest kill", cast_ok and mk.souls == 4 and mk.undead_alive() == 1
+		and mk.undead[0].custom_def.sheet == "troll" and mk.undead[0].team == p.team, "souls %d undead %d" % [mk.souls, mk.undead_alive()])
+	var raised_hp: float = mk.undead[0].max_hp if mk.undead_alive() > 0 else 0.0
+	p._ult_cd = 0.0
+	_check("not enough souls: the R does nothing", not p.cast(3, p.global_position + Vector2(40, 0)) and mk.souls == 4)
+	mk.souls = 10
 	p.orders.necromancer = 50
-	_check("Lord of Bones: up to 6", mk.undead_cap() == 6)
-	p.orders.necromancer = 75
-	_check("Army of the Dead: up to 20", mk.undead_cap() == 20)
+	p._ult_cd = 0.0
+	p.cast(3, p.global_position + Vector2(40, 0))
+	await _wait(3)
+	var strong: Array = mk.undead.filter(func(u): return is_instance_valid(u) and u.max_hp > raised_hp * 1.3)
+	_check("Lord of Bones: 50% stronger, 2 at a time", mk.undead_alive() == 2 and strong.size() == 1 and mk.undead_cap() == 2, "alive %d strong %d" % [mk.undead_alive(), strong.size()])
 	e = await _mage_dummy(w, p, e, 90.0)
 	h0 = e.hp
 	await _wait(120)
@@ -2636,16 +2653,18 @@ func _mage_checks(w: World, p: Player) -> void:
 		if is_instance_valid(u):
 			u.queue_free()
 	mk.undead.clear()
-	# souls
-	mk.souls = 0
-	var v2 := Spawner.spawn("slime", p.global_position + Vector2(60, 0), 5)
 	await _wait(2)
-	v2.take_damage(99999.0, p)
+	mk.souls = 34
+	p.orders.necromancer = 75
+	p._ult_cd = 0.0
+	p.cast(3, p.global_position + Vector2(40, 0))
 	await _wait(3)
-	_check("Soul Harvest: kills give souls", mk.souls >= 1)
+	_check("Army of the Dead: spends all souls, strongest + one more per 10 extra souls", mk.souls == 0 and mk.undead_alive() == 3 and mk.undead_cap() == 6,
+		"souls %d alive %d" % [mk.souls, mk.undead_alive()])
 	for u in get_tree().get_nodes_in_group("allies"):
 		u.queue_free()
 	mk.undead.clear()
+	mk.souls = 0
 	await _wait(2)
 	# ---- Elemental Mage: choose an element, element ultimates
 	p.orders = {"necromancer": 0, "elemental": 26, "chronomancer": 0}

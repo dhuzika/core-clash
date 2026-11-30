@@ -204,8 +204,7 @@ Sci-fi world, early game only so far (levels 1-30):
     Generator (off-hand, "shield": true + "class": "shield_gen"); 3 crafted weapons each + Warden's Fist / Queen's
     Railgun from the bosses; Combat Chassis, Stealth Suit, Thruster Boots, Targeting Chip, Power Core Ring, Android
     Heart; Repair Kit, EMP Grenade (stuns), Overclock Chip.
-- No caves or dungeons yet. Human and
-  Human later. Until then the Sci-fi tab has "Explore as Knight / Archer / Mage" to try the world.
+- No caves or dungeons yet. The Human class comes later; the Sci-fi tab also has "Explore as Knight / Archer / Mage".
 - Medieval creatures never spawn there (Monsters.world_of + Spawner); wood / stone / ores still drop so building works.
 
 ## Snow biome (levels 25-50)

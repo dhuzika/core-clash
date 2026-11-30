@@ -247,7 +247,7 @@ func on_basic_hit(t: Creature, _crit: bool) -> void:
 		return
 	var cls := _wc()
 	var ad := p.attack_damage()
-	if p.has_milestone("life_drain"):
+	if p.has_milestone("soul_harvest"):   # Life Drain is part of Soul Harvest now
 		p.heal_quiet(ad * 0.05)
 	if cls == "ritual" and _owns("rd_drain"):
 		p.heal_quiet(ad * 0.05)
@@ -401,7 +401,7 @@ func undead_cap() -> int:
 		return 6
 	if p.has_milestone("lord_of_bones"):
 		return 2
-	if p.has_milestone("raise_dead"):
+	if p.has_milestone("raise_dead"):   # also covers Greater Raise Dead (25)
 		return 1
 	return 0
 
@@ -502,6 +502,9 @@ func _raise_ult(id: String, at: Vector2) -> bool:
 		"raise_dead":
 			souls -= 10
 			_raise_record(best_kills[0], 1.0, spot)
+		"greater_raise_dead":
+			souls -= 10
+			_raise_record(best_kills[0], 1.5, spot)
 		"lord_of_bones":
 			souls -= 10
 			_raise_record(best_kills[0], 1.5, spot)
@@ -517,7 +520,7 @@ func _raise_ult(id: String, at: Vector2) -> bool:
 
 func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 	var at := p.global_position + (m - p.global_position).limit_length(320.0)
-	if id in ["raise_dead", "lord_of_bones", "army_of_the_dead"]:
+	if id in ["raise_dead", "greater_raise_dead", "lord_of_bones", "army_of_the_dead"]:
 		return _raise_ult(id, p.global_position + (m - p.global_position).limit_length(120.0))
 	match id:
 		"fireball":

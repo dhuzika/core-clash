@@ -129,7 +129,7 @@ Pick it on the class screen, then a starting weapon (classic: wand + tome).
 Weapon trees (Q/W/E, need that weapon): Staff (big area spells), Wand (fast bolts, Blink), Scepter (melee battlemage),
 Ritual Dagger (blood magic: pay health for power), Rune Stones (thrown runes, hidden rune traps), Tome (off-hand:
 shields, healing, binds). Code in scripts/player/mage_kit.gd (shared hooks in class_kit.gd).
-- Necromancer: R is PASSIVE — monsters you kill (any monster) rise as your undead: up to 3 at 25 pts, 6 at 50, 20 at 75.
+- Necromancer: every kill gives a soul (no limit). R spends 10 souls to raise your strongest kill: Raise Dead from 10 pts, Greater Raise Dead (1.5x stronger) at 25, Lord of Bones (1.5x, 2 at a time) at 50, Army of the Dead (all souls, up to 6) at 75.
   Souls, curses, corpse explosions, Unholy Bond.
 - Elemental Mage: passives every 5; at 25 pts choose FIRE / WATER / AIR forever (Tab). R by element:
   Fire: Fireball / Meteor / Phoenix Form · Water: Tidal Wave / Maelstrom / Deluge · Air: Wind Blades / Thunderstorm / Eye of the Hurricane

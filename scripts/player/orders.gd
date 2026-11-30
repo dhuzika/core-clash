@@ -164,12 +164,13 @@ const ORDERS := {
 		"minors": [["summon_dmg", 0.04, "+4% undead damage"], ["summon_hp", 0.04, "+4% undead health"], ["skill_dmg", 0.02, "+2% skill damage"],
 			["lifesteal", 0.004, "+0.4% lifesteal"], ["max_hp_flat", 3.0, "+3 max health"]],
 		"milestones": {
-			5: {"id": "soul_harvest", "name": "Soul Harvest", "desc": "Every kill gives you a soul — no limit, and they never fade. Each soul: +2% skill damage (up to +20%). Souls can only be spent by your ultimate (from 25 points)."},
-			10: {"id": "life_drain", "name": "Life Drain", "desc": "Your basic attacks heal you for 5% of the damage."},
+			5: {"id": "soul_harvest", "name": "Soul Harvest", "desc": "Every kill gives you a soul — no limit, and they never fade. Each soul: +2% skill damage (up to +20%). Souls can only be spent by your ultimate (from 10 points). Your basic attacks also heal you for 5% of the damage."},
+			10: {"id": "raise_dead", "name": "Raise Dead", "ult": true, "kit_ult": true, "cd": 20.0, "cost": 10,
+				"desc": "ULTIMATE: spend 10 souls to raise the strongest creature you have ever killed (by its health and damage) as your undead. One at a time: a new one replaces the old."},
 			15: {"id": "bone_armor", "name": "Bone Armor", "desc": "Hit while under 50% health with 10+ souls: a bone barrier worth 20% of your max health (20s cooldown). It doesn't spend souls."},
 			20: {"id": "curse_weakness", "name": "Curse of Weakness", "desc": "Enemies you hit deal 15% less damage for 4s."},
-			25: {"id": "raise_dead", "name": "Raise Dead", "ult": true, "kit_ult": true, "cd": 20.0, "cost": 10,
-				"desc": "ULTIMATE: spend 10 souls to raise the strongest creature you have ever killed (by its health and damage) as your undead. One at a time: a new one replaces the old."},
+			25: {"id": "greater_raise_dead", "name": "Greater Raise Dead", "ult": true, "kit_ult": true, "cd": 20.0, "cost": 10,
+				"desc": "ULTIMATE: spend 10 souls to raise your strongest kill, 1.5x stronger than it was (health and damage). One at a time: a new one replaces the old."},
 			30: {"id": "corpse_explosion", "name": "Corpse Explosion", "desc": "When one of your undead falls, it explodes, hurting enemies around it."},
 			35: {"id": "grave_chill", "name": "Grave Chill", "desc": "Your undead's attacks slow enemies."},
 			40: {"id": "unholy_bond", "name": "Unholy Bond", "desc": "Your nearest undead takes 30% of the damage aimed at you."},
@@ -373,9 +374,16 @@ static func has_milestone(alloc: Dictionary, id: String) -> bool:
 
 static func ultimate(alloc: Dictionary) -> Dictionary:
 	## The current R: the highest ultimate reached in any order (only the main order can reach one).
+	## Early ultimates (below SECONDARY_CAP, e.g. the Necromancer's Raise Dead at 10) don't count
+	## once another order is your Main Order.
 	var best := {}
+	var main := main_order(alloc)
 	for o in ORDERS:
-		for n in [75, 50, 25]:
+		for n in [75, 50, 25, 10]:
+			if not ORDERS[o].milestones.get(n, {}).get("ult", false):
+				continue
+			if n < SECONDARY_CAP and main != "" and main != o:
+				continue
 			if int(alloc.get(o, 0)) >= n:
 				var m: Dictionary = ORDERS[o].milestones[n].duplicate()
 				m["order"] = o

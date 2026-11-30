@@ -4238,7 +4238,7 @@ def main():
             "cyclone": ("sylph", "around"), "fairy_court": ("sylph", "stance"), "wrath_sky_god": ("sylph", "passive"),
             "trample": ("outrider", "dash"), "nightmare_steed": ("outrider", "blink"), "dragon_rider": ("outrider", "passive"),
             "puppet_show": ("trickster", "multi"), "mirage_snare": ("trickster", "throw"), "phantom_titan": ("trickster", "passive"),
-            "raise_dead": ("necromancer", "multi"), "lord_of_bones": ("necromancer", "around"), "army_of_the_dead": ("necromancer", "passive"),
+            "raise_dead": ("necromancer", "multi"), "greater_raise_dead": ("necromancer", "multi"), "lord_of_bones": ("necromancer", "around"), "army_of_the_dead": ("necromancer", "passive"),
             "element_1": ("fire", "passive"), "element_2": ("water", "passive"), "element_3": ("air", "passive"),
             "fireball": ("fire", "throw"), "meteor": ("fire", "launch"), "phoenix_form": ("fire", "passive"),
             "tidal_wave": ("water", "line"), "maelstrom": ("water", "around"), "deluge": ("water", "passive"),

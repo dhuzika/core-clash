@@ -495,7 +495,7 @@ func _alien_checks(p: Player) -> void:
 			var cast_ok := p.cast(3, dum2.global_position)
 			await _wait(130)
 			var k: AlienKit = p.kit
-			var effect := (is_instance_valid(dum2) and dum2.hp < h1) or k.roar_t > 0.0 or k._controlled.size() > 0 or k.camo_t > 0.0 \
+			var effect := (is_instance_valid(dum2) and dum2.hp < h1) or k.roar_t > 0.0 or k.camo_t > 0.0 \
 				or k.titan_t > 0.0 or k.levi_t > 0.0 or (is_instance_valid(dum2) and dum2.has_status("stun"))
 			if cast_ok and p.current_ultimate().id == uid and effect:
 				ult_ok.append(uid)
@@ -505,6 +505,14 @@ func _alien_checks(p: Player) -> void:
 			k.levi_t = 0.0
 			p.set_sprite_scale(1.0)
 	_check("alien: all 9 ultimates fire and do something", ult_bad.is_empty(), "ok %s, bad %s" % [ult_ok, ult_bad])
+	await _clear_enemies()
+	p.orders = {"reptilian": 0, "grey": 25, "cephalid": 0}
+	p._ult_cd = 0.0
+	var pz := await _alien_dummy(p, Vector2(120, 0))
+	p.cast(3, pz.global_position)
+	await _wait(30)
+	_check("Paralysis Shot: stuns for ~5s, 15s cooldown", is_instance_valid(pz) and float(pz.status.get("stun", 0.0)) > 4.0 and p._ult_cd > 12.5 and p._ult_cd <= 15.0,
+		"stun %.1f cd %.1f" % [float(pz.status.get("stun", 0.0)) if is_instance_valid(pz) else -1.0, p._ult_cd])
 	# all passives at once: fight for a while without script errors
 	await _clear_enemies()
 	_clear_area(p.cell(), 7)

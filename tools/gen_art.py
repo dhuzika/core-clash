@@ -4245,7 +4245,7 @@ def main():
             "wind_blades": ("air", "multi"), "thunderstorm": ("air", "around"), "hurricane": ("air", "passive"),
             "rewind": ("chronomancer", "blink"), "time_bubble": ("chronomancer", "around"), "time_stop": ("chronomancer", "passive"),
             "primal_roar": ("reptilian", "around"), "savage_pounce": ("reptilian", "dash"), "titan_form": ("reptilian", "passive"),
-            "mind_control": ("grey", "blink"), "psychic_storm": ("grey", "around"), "mothership": ("grey", "passive"),
+            "paralysis_shot": ("grey", "throw"), "psychic_storm": ("grey", "around"), "mothership": ("grey", "passive"),
             "ink_storm": ("cephalid", "around"), "kraken_grasp": ("cephalid", "launch"), "leviathan": ("cephalid", "passive")}
     for uid, (o, glyph) in ults.items():
         img = skill_icon(OC[o], glyph)

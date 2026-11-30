@@ -177,7 +177,7 @@ Sci-fi world, early game only so far (levels 1-30):
   - Reptilian (brute): Hardened Scales, Cold-Blooded Regeneration, Predator, Tail Sweep, Shed Skin, Venom Fangs, Ambush,
     Thick Hide, Blood Frenzy, Crushing Jaws, Apex Predator, Regrowth. R: Primal Roar → Savage Pounce → Titan Form.
   - Grey (psionic): Psi Barrier, Mind Reading, Telekinetic Strikes, Levitation, Psychic Feedback, Clear Mind, Phase Shift,
-    Dominate, Echo, Mind Shatter, Ancient Mind, Astral Projection. R: Mind Control → Psychic Storm → Mothership.
+    Dominate, Echo, Mind Shatter, Ancient Mind, Astral Projection. R: Paralysis Shot → Psychic Storm → Mothership.
   - Cephalid (tentacles): Eight Arms, Ink Jet, Neurotoxin Suckers, Camouflage, Crushing Grip, Regrow, Squeeze, Deep
     Pressure, Venom Master, Chromatophores, Three Hearts, Arms Everywhere. R: Ink Storm → Kraken's Grasp → Leviathan.
   - Weapon types (Skills.ALIEN_CLASSES): Bio-Claws, Plasma Glaive, Plasma Blaster, Psi Focus, Tendril Lash, Carapace

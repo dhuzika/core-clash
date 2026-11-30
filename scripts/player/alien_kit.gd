@@ -2,7 +2,7 @@ class_name AlienKit
 extends ClassKit
 ## Everything only the Alien has, kept out of player.gd:
 ##   Reptilian: scales, regeneration, tail sweep, ambush, frenzy; Primal Roar / Savage Pounce / Titan Form
-##   Grey:      psi barrier, mind reading, phase shift, feedback, mind shatter; Mind Control / Psychic Storm / Mothership
+##   Grey:      psi barrier, mind reading, phase shift, feedback, mind shatter; Paralysis Shot / Psychic Storm / Mothership
 ##   Cephalid:  eight arms, ink jet, toxins, camouflage, grip; Ink Storm / Kraken's Grasp / Leviathan
 ##   weapon-tree passives for Bio-Claws / Plasma Glaive / Plasma Blaster / Psi Focus / Tendril Lash / Carapace
 
@@ -25,7 +25,6 @@ var _storm_first := true
 var ship_t := 0.0
 var _ship_pos := Vector2.ZERO
 var _ship_tick := 0.0
-var _controlled: Array = []    # mind-controlled copies (Ally)
 # cephalid
 var _ink_cd := 0.0
 var _ink_fast_t := 0.0
@@ -389,8 +388,9 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			p.set_sprite_scale(1.6)
 			for s in ["stun", "root"]:
 				p.status.erase(s)
-		"mind_control":
-			return _mind_control(m)
+		"paralysis_shot":
+			var d := {"class": "", "mult": 1.5, "stun": 5.0, "speed": 720.0, "range": 380.0, "style": "orb", "hit_r": 9.0, "color": [0.7, 0.85, 1.0]}
+			Skills.fire_shot(p, d, dir, Orders.ORDERS.grey.color, p.global_position, 0, [])
 		"psychic_storm":
 			storm_t = 6.0
 			_storm_at = at
@@ -422,43 +422,6 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			p.set_sprite_scale(1.5)
 		_:
 			return false
-	return true
-
-
-func _mind_control(m: Vector2) -> bool:
-	var best: Enemy = null
-	var bd := 220.0
-	for e in p.get_tree().get_nodes_in_group("enemies"):
-		if e.dead or e.disguised or e.team == p.team or e.def.get("traits", {}).has("boss"):
-			continue
-		var d: float = e.global_position.distance_to(m)
-		if d < bd:
-			bd = d
-			best = e
-	if best == null:
-		p.msg("No mind to take over near the mouse.", Orders.ORDERS.grey.color)
-		return false
-	var ranged := false
-	for a in best.def.get("attacks", []):
-		if String(a.get("type", "")) in ["shoot", "spray", "aoe_target"]:
-			ranged = true
-	var custom := {
-		"name": "Controlled " + String(best.display_name), "sheet": String(best.def.get("sheet", best.kind)),
-		"hp_abs": best.hp, "dmg_abs": Monsters.dmg_at(best.def, best.level),
-		"speed": clampf(float(best.def.get("speed", 100.0)), 95.0, 150.0), "scale": minf(float(best.def.get("scale", 1.0)), 2.2),
-		"range": 190.0 if ranged else 0.0, "radius": minf(best.radius, 18.0), "tint": [0.75, 0.75, 1.0],
-	}
-	var a := Ally.new()
-	a.kind = "undead"
-	a.custom_def = custom
-	a.owner_player = p
-	a.life = 15.0
-	a.position = best.global_position + Vector2(18, 0)
-	Game.world.ysort.add_child(a)
-	_controlled.append(a)
-	best.add_status("stun", 6.0)
-	Effect.ring(best.global_position, Orders.ORDERS.grey.color, 30.0, 0.6)
-	Game.float_text(best.global_position + Vector2(0, -48), "mind taken!", Orders.ORDERS.grey.color)
 	return true
 
 
@@ -531,7 +494,6 @@ func _process(delta: float) -> void:
 			_storm_first = false
 	if ship_t > 0.0:
 		_ship_beam(delta)
-	_controlled = _controlled.filter(func(a): return is_instance_valid(a) and not a.dead)
 
 
 func _ship_beam(delta: float) -> void:

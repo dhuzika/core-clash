@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3bqndsboctt3"
-path="res://.godot/imported/mind_control.png-9135e324ff276e006098ee51e54d11bb.ctex"
+uid="uid://cy7jd2svnnb22"
+path="res://.godot/imported/paralysis_shot.png-d0a9a9860af83e167bf055c0842c09b5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/skills/mind_control.png"
-dest_files=["res://.godot/imported/mind_control.png-9135e324ff276e006098ee51e54d11bb.ctex"]
+source_file="res://assets/skills/paralysis_shot.png"
+dest_files=["res://.godot/imported/paralysis_shot.png-d0a9a9860af83e167bf055c0842c09b5.ctex"]
 
 [params]
 

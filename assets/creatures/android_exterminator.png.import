@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://caqrlerluhgmn"
-path="res://.godot/imported/deploy_turret.png-84f3ed30434b4616f99f7d8ff5cdbfbb.ctex"
+uid="uid://nnqe8rnw4sqs"
+path="res://.godot/imported/android_exterminator.png-bbf8034371a6126179025ff98aa4d639.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/skills/deploy_turret.png"
-dest_files=["res://.godot/imported/deploy_turret.png-84f3ed30434b4616f99f7d8ff5cdbfbb.ctex"]
+source_file="res://assets/creatures/android_exterminator.png"
+dest_files=["res://.godot/imported/android_exterminator.png-bbf8034371a6126179025ff98aa4d639.ctex"]
 
 [params]
 

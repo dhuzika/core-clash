@@ -405,7 +405,7 @@ func _android_checks(p: Player) -> void:
 			cls_ok = false
 	_check("android: 6 weapon types, each with a starting skill, apprentice weapon, icons and 3+ to craft", cls_ok, str(crafts))
 	var subs := Orders.for_class("android")
-	var subs_ok := subs.size() == 3 and subs.has("juggernaut") and subs.has("infiltrator") and subs.has("technomancer")
+	var subs_ok := subs.size() == 3 and subs.has("juggernaut") and subs.has("infiltrator") and subs.has("exterminator")
 	for o in subs:
 		if Orders.ORDERS[o].milestones.size() != 15:
 			subs_ok = false
@@ -413,7 +413,7 @@ func _android_checks(p: Player) -> void:
 			var ms: Dictionary = Orders.ORDERS[o].milestones[n]
 			if not ms.get("kit_ult", false) or not ResourceLoader.exists("res://assets/skills/%s.png" % ms.id):
 				subs_ok = false
-	_check("android: 3 subclasses (Juggernaut, Infiltrator, Technomancer), 15 milestones each, kit ultimates", subs_ok)
+	_check("android: 3 subclasses (Juggernaut, Infiltrator, Exterminator), 15 milestones each, kit ultimates", subs_ok)
 	_check("android gear belongs to the android", Items.class_owner("apprentice_rail_rifle") == "android" and Items.class_owner("apprentice_shield_gen") == "android"
 		and Items.class_owner("apprentice_carapace") == "alien" and Items.world_of("rail_carbine") == "scifi")
 	p.level = 30
@@ -455,7 +455,7 @@ func _android_checks(p: Player) -> void:
 	Game.cheats.erase("god")
 	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_mono_blade", "count": 1}
 	p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "apprentice_shield_gen", "count": 1}
-	p.orders = {"juggernaut": 0, "infiltrator": 0, "technomancer": 0}
+	p.orders = {"juggernaut": 0, "infiltrator": 0, "exterminator": 0}
 	p._apply_level_stats()
 	p.hp = p.max_hp
 	p.take_damage(40.0, null)
@@ -475,11 +475,11 @@ func _android_checks(p: Player) -> void:
 	# every ultimate fires
 	var ult_ok := []
 	var ult_bad := []
-	for o in ["juggernaut", "infiltrator", "technomancer"]:
+	for o in ["juggernaut", "infiltrator", "exterminator"]:
 		for tier in [25, 50, 75]:
 			await _clear_enemies()
 			_clear_area(p.cell(), 7)
-			p.orders = {"juggernaut": 0, "infiltrator": 0, "technomancer": 0}
+			p.orders = {"juggernaut": 0, "infiltrator": 0, "exterminator": 0}
 			p.orders[o] = tier
 			p._apply_level_stats()
 			p.hp = p.max_hp
@@ -491,7 +491,7 @@ func _android_checks(p: Player) -> void:
 			var cast_ok := p.cast(3, dum2.global_position)
 			await _wait(60)
 			await get_tree().create_timer(1.8).timeout
-			var effect := (is_instance_valid(dum2) and dum2.hp < h1) or k.siege_t > 0.0 or k.mech_t > 0.0 or k.cloak_t > 0.0 or not k.turrets.is_empty() \
+			var effect := (is_instance_valid(dum2) and dum2.hp < h1) or k.siege_t > 0.0 or k.mech_t > 0.0 or k.cloak_t > 0.0 or k.hunt_t > 0.0 or k.overkill_t > 0.0 or k.annihilate_t > 0.0 \
 				or (is_instance_valid(dum2) and (dum2.has_status("stun") or dum2.has_status("inked")))
 			if cast_ok and p.current_ultimate().id == uid and effect:
 				ult_ok.append(uid)
@@ -500,26 +500,32 @@ func _android_checks(p: Player) -> void:
 			k.siege_t = 0.0
 			k.mech_t = 0.0
 			k.cloak_t = 0.0
+			k.hunt_t = 0.0
+			k.overkill_t = 0.0
+			k.annihilate_t = 0.0
 			p.set_sprite_scale(1.0)
 	_check("android: all 9 ultimates fire and do something", ult_bad.is_empty(), "ok %s, bad %s" % [ult_ok, ult_bad])
-	# Technomancer drones: launch, follow and fight
+	# Exterminator: relentless (no slows), endoskeleton, reboot instead of dying
 	await _clear_enemies()
-	for a in get_tree().get_nodes_in_group("allies"):
-		a.queue_free()
-	await _wait(2)
-	p.orders = {"juggernaut": 0, "infiltrator": 0, "technomancer": 55}
-	var tk: AndroidKit = p.kit
-	tk.drones.clear()
-	tk._drone_cd = 0.0
-	await _wait(150)
-	_check("Technomancer: 3 companion drones at 55 points", tk.summons().size() >= 3, str(tk.summons().size()))
-	var dd := await _alien_dummy(p, Vector2(110, 0))
-	var hd := dd.hp
-	await _wait(150)
-	_check("the drones shoot your enemies", not is_instance_valid(dd) or dd.hp < hd)
+	Game.cheats.erase("god")
+	p.orders = {"juggernaut": 0, "infiltrator": 0, "exterminator": 75}
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	var xk: AndroidKit = p.kit
+	p.add_status("slow", 3.0)
+	_check("Exterminator: slows don't work on you", not p.has_status("slow"))
+	p.hp = p.max_hp * 0.2
+	await _wait(3)
+	_check("Endoskeleton: below 25% health you get stronger", xk.endo and xk.damage_mult() >= 1.29)
+	p.hp = 5.0
+	p.take_damage(9999.0, null)
+	_check("Reboot: shuts down instead of dying, then restarts at 40%", not p.dead and xk.reboot_t > 0.0)
+	await get_tree().create_timer(2.3).timeout
+	_check("...back online at 40% health", not p.dead and p.hp >= p.max_hp * 0.39, "hp %.0f / %.0f" % [p.hp, p.max_hp])
+	Game.cheats["god"] = true
 	# all passives at once in a real fight
 	await _clear_enemies()
-	p.orders = {"juggernaut": 75, "infiltrator": 75, "technomancer": 75}
+	p.orders = {"juggernaut": 75, "infiltrator": 75, "exterminator": 75}
 	for id in Skills.DEFS:
 		if Skills.DEFS[id].class in Skills.ANDROID_CLASSES:
 			p.skills_owned[id] = true

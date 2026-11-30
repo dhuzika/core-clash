@@ -3529,8 +3529,8 @@ def android_sheets():
                                         eyes=F("ff9030"), pauldrons=F("c08030"), tabard=F("c08030"), emblem=F("1a1a1e")),
         "android_infiltrator": humanoid2(dict(chrome, skin=F("3a3a48"), shirt=F("2a2a38"), pants=F("1e1e2a"), boots=F("14141e")),
                                          hood=F("2a2a3a"), mask=True, glow_eyes=F("a080ff")),
-        "android_technomancer": humanoid2(dict(chrome, shirt=F("3a6a4a"), pants=F("2e4a38")), helmet=F("c8ccd4"), visor=F("1a2a1e"),
-                                          eyes=F("60ff90"), weapon="staff", orb=F("60ff90")),
+        "android_exterminator": humanoid2({"skin": F("7a7e86"), "hair": F("5a5e66"), "shirt": F("3a3e46"), "pants": F("2a2e36"), "boots": F("1a1e26")},
+                                          skel=True, glow_eyes=F("ff2020"), pauldrons=F("4a4e56")),
     }
 
 
@@ -4422,7 +4422,7 @@ def main():
           "sylph": hexc("8cf2bf"), "outrider": hexc("f2b366"), "trickster": hexc("b373f2"),
           "necromancer": hexc("8ce68c"), "fire": hexc("ff8033"), "water": hexc("59a6ff"), "air": hexc("bfffe6"), "chronomancer": hexc("ffd966"),
           "reptilian": hexc("73d959"), "grey": hexc("b3d9f2"), "cephalid": hexc("d959bf"),
-          "juggernaut": hexc("f29940"), "infiltrator": hexc("8c73f2"), "technomancer": hexc("73f28c")}
+          "juggernaut": hexc("f29940"), "infiltrator": hexc("8c73f2"), "exterminator": hexc("f23333")}
     ults = {"rampart": ("bastion", "stance"), "retribution": ("bastion", "around"), "citadel": ("bastion", "stance"),
             "bloodletting": ("blood", "multi"), "exsanguinate": ("blood", "around"), "crimson_avatar": ("blood", "passive"),
             "call_the_hunt": ("constellation", "throw"), "starbound_blade": ("constellation", "arc"), "supernova": ("constellation", "passive"),
@@ -4440,7 +4440,7 @@ def main():
             "ink_storm": ("cephalid", "around"), "kraken_grasp": ("cephalid", "launch"), "leviathan": ("cephalid", "passive"),
             "missile_barrage": ("juggernaut", "launch"), "siege_mode": ("juggernaut", "stance"), "titan_mech": ("juggernaut", "passive"),
             "cloak": ("infiltrator", "blink"), "system_hack": ("infiltrator", "around"), "assassination_protocol": ("infiltrator", "passive"),
-            "deploy_turret": ("technomancer", "stance"), "swarm_protocol": ("technomancer", "multi"), "orbital_strike": ("technomancer", "passive")}
+            "hunt_down": ("exterminator", "throw"), "overkill": ("exterminator", "multi"), "total_annihilation": ("exterminator", "passive")}
     for uid, (o, glyph) in ults.items():
         img = skill_icon(OC[o], glyph)
         for i in range(32):  # golden frame marks an ultimate

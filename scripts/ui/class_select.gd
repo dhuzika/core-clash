@@ -64,7 +64,7 @@ const CLASS_CARDS := {
 		["archer", "Archer", "Three orders:\nSylph — wind and fairies\nOutrider — the horse archer\nTrickster — traps and poison\n+ 6 weapon skill trees", true]],
 	"scifi": [
 		["alien", "Alien", "Three subclasses:\nReptilian — brutal physical power\nGrey — psionic mind powers\nCephalid — tentacles, ink and toxins\n+ 6 weapon skill trees", true],
-		["android", "Android", "Three subclasses:\nJuggernaut — the walking fortress\nInfiltrator — cloak, hack, crits\nTechnomancer — drones and turrets\n+ 6 weapon skill trees", true],
+		["android", "Android", "Three subclasses:\nJuggernaut — the walking fortress\nInfiltrator — cloak, hack, crits\nExterminator — the relentless hunter\n+ 6 weapon skill trees", true],
 		["human", "Human", "Coming later", false]],
 }
 

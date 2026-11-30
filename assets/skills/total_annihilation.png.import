@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da1j2d7ar21l6"
-path="res://.godot/imported/android_technomancer.png-2f05330fcbec6f733886d6c8d8a1df97.ctex"
+uid="uid://bwvs27t76wfuf"
+path="res://.godot/imported/total_annihilation.png-d55aaf3a4926c85df32a82bf79bde7d6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/creatures/android_technomancer.png"
-dest_files=["res://.godot/imported/android_technomancer.png-2f05330fcbec6f733886d6c8d8a1df97.ctex"]
+source_file="res://assets/skills/total_annihilation.png"
+dest_files=["res://.godot/imported/total_annihilation.png-d55aaf3a4926c85df32a82bf79bde7d6.ctex"]
 
 [params]
 

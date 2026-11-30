@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djmssgujysadc"
-path="res://.godot/imported/orbital_strike.png-333d62f2e069eb5d99a7da0fd35630bb.ctex"
+uid="uid://qiphg81k0j4t"
+path="res://.godot/imported/overkill.png-cf4bca361c20f9a3035edc451fa53a5c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/skills/orbital_strike.png"
-dest_files=["res://.godot/imported/orbital_strike.png-333d62f2e069eb5d99a7da0fd35630bb.ctex"]
+source_file="res://assets/skills/overkill.png"
+dest_files=["res://.godot/imported/overkill.png-cf4bca361c20f9a3035edc451fa53a5c.ctex"]
 
 [params]
 

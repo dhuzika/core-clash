@@ -3,7 +3,7 @@ extends ClassKit
 ## Everything only the Android has, kept out of player.gd:
 ##   Juggernaut:   plating, kinetic charge, energy shield (p.barrier), self-repair; Missile Barrage / Siege Mode / Titan Mech
 ##   Infiltrator:  crits, optical camo, disruptor, backstab, kill switch; Cloak / System Hack / Assassination Protocol
-##   Technomancer: companion drones and turrets (Ally), nanites, EMP; Deploy Turret / Swarm Protocol / Orbital Strike
+##   Exterminator: target lock, relentless, endoskeleton, reboot; Hunt Down / Overkill / Total Annihilation
 ##   weapon-tree passives for Mono-Blade / Power Fist / Rail Rifle / Pulse SMG / Rocket Launcher / Shield Generator
 
 # juggernaut
@@ -17,17 +17,16 @@ var mech_t := 0.0
 var _crit_next := 0            # guaranteed critical hits left
 var cloak_t := 0.0
 var _afterimage_cd := 0.0
-# technomancer
-var drones: Array = []         # companion drones (Ally)
-var turrets: Array = []
-var _drone_cd := 0.0
-var _emp_t := 10.0
-var _backup_cd := 0.0
-
-const DRONE_DEF := {"name": "Combat Drone", "sheet": "scuttle_drone", "hp": 0.3, "dmg": 0.45, "speed": 190.0, "scale": 0.8,
-	"range": 210.0, "fly": true, "tint": [0.7, 1.0, 0.8]}
-const TURRET_DEF := {"name": "Auto-Turret", "sheet": "sentry_turret", "hp": 0.6, "dmg": 0.7, "speed": 0.0, "scale": 1.0,
-	"range": 250.0, "idle": true, "tint": [0.7, 1.0, 0.8]}
+# exterminator
+var _locked: WeakRef = null     # Target Lock: the last enemy you hit
+var _hunted: WeakRef = null     # Hunt Down
+var hunt_t := 0.0
+var overkill_t := 0.0
+var annihilate_t := 0.0
+var endo := false              # Endoskeleton exposed
+var _adapt: Array = []         # Game.time each Adaptive Armor stack ends
+var _reboot_cd := 0.0
+var reboot_t := 0.0
 
 
 func _ready() -> void:
@@ -54,10 +53,8 @@ func _col(o: String) -> Color:
 	return Orders.ORDERS[o].color
 
 
-func summons() -> Array:
-	drones = drones.filter(func(a): return is_instance_valid(a) and not a.dead)
-	turrets = turrets.filter(func(a): return is_instance_valid(a) and not a.dead)
-	return drones + turrets
+func _is(ref: WeakRef, e: Creature) -> bool:
+	return ref != null and ref.get_ref() == e
 
 
 # ================================================================ stat hooks
@@ -67,8 +64,12 @@ func damage_mult() -> float:
 		m *= 1.8
 	if mech_t > 0.0:
 		m *= 1.5
-	if _has("linked_minds"):
-		m *= 1.0 + 0.03 * summons().size()
+	if endo:
+		m *= 1.3
+	if annihilate_t > 0.0:
+		m *= 1.6
+	if _has("heavy_arsenal") and _wc() in ["rifle", "smg", "launcher"]:
+		m *= 1.15
 	return m
 
 
@@ -86,6 +87,12 @@ func target_mult(e: Creature) -> float:
 		m *= 1.25
 	if _has("backstab_protocol") and p.is_behind(e):
 		m *= 1.4
+	if _has("target_lock") and _is(_locked, e):
+		m *= 1.15
+	if hunt_t > 0.0 and _is(_hunted, e):
+		m *= 1.5
+	if _has("thermal_vision") and e.hp < e.max_hp * 0.3:
+		m *= 1.2
 	return m
 
 
@@ -102,6 +109,8 @@ func crit_bonus() -> float:
 	var c := 0.0
 	if _has("targeting_ai"):
 		c += 0.1
+	if _has("thermal_vision"):
+		c += 0.1
 	if _wc() == "blade" and _owns("bd_edge"):
 		c += 0.1
 	if _crit_next > 0 or (_has("optical_camo") and p._since_combat >= 3.0):
@@ -117,6 +126,8 @@ func atk_speed_mult() -> float:
 		m *= 1.15
 	if _has("reactor") and p.barrier > 0.0:
 		m *= 1.15
+	if overkill_t > 0.0:
+		m *= 1.8
 	return m
 
 
@@ -125,7 +136,7 @@ func reach_bonus() -> float:
 
 
 func basic_pierce() -> bool:
-	return _wc() == "rifle" and _owns("rf_pierce")
+	return (_wc() == "rifle" and _owns("rf_pierce")) or overkill_t > 0.0
 
 
 func max_hp_bonus() -> float:
@@ -140,6 +151,9 @@ func defense_bonus() -> float:
 		t += 5.0
 	if p.holds_class("shield_gen") and _owns("sg_cap"):
 		t += 5.0
+	if _has("adaptive_armor"):
+		_adapt = _adapt.filter(func(x): return x > Game.time)
+		t += _adapt.size()
 	return t
 
 
@@ -166,19 +180,29 @@ func speed_mult() -> float:
 		m *= 1.5
 	if _wc() == "smg" and _owns("smg_mobile"):
 		m *= 1.1
+	if hunt_t > 0.0:
+		m *= 1.5
 	if siege_t > 0.0:
 		m = 0.0
 	return m
 
 
 func status_mult(n: String) -> float:
-	if (n == "stun" or n == "root") and _has("mag_anchor"):
-		return 0.5
-	return 1.0
+	if annihilate_t > 0.0 and n in ["stun", "root", "slow"]:
+		return 0.0
+	if n == "slow" and _has("relentless"):
+		return 0.0
+	var k := 1.0
+	if n == "stun" or n == "root":
+		if _has("mag_anchor"):
+			k *= 0.5
+		if _has("relentless"):
+			k *= 0.5
+	return k
 
 
 func cd_mult() -> float:
-	var m := 0.85 if _has("efficient_code") else 1.0
+	var m := 1.0
 	if _wc() == "launcher" and _owns("rl_reload"):
 		m *= 0.85
 	return m
@@ -206,6 +230,8 @@ func on_basic_hit(t: Creature, crit: bool) -> void:
 	if not is_instance_valid(t):
 		return
 	var cls := _wc()
+	if _has("target_lock"):
+		_locked = weakref(t)
 	if _crit_next > 0:
 		_crit_next -= 1
 	if _has("optical_camo") and p._since_combat >= 3.0:
@@ -227,7 +253,7 @@ func on_basic_hit(t: Creature, crit: bool) -> void:
 		t.add_status("stun", 0.8)
 	if _has("nanoblades") and crit:
 		t.poison(p.attack_damage() * 0.3 + 1.5, 4.0)
-	if _has("crushing_weight"):
+	if _has("crushing_weight") or overkill_t > 0.0:
 		t.add_status("slow", 1.0)
 	if cls == "fist" and _owns("pf_heavy"):
 		t.force_move((t.global_position - p.global_position).normalized() * 180.0, 0.14)
@@ -241,24 +267,29 @@ func _after_hit_effects(t: Creature) -> void:
 		for e in Skills.in_circle(at, 50.0, p.team):
 			if e != t:
 				Skills.hit(p, e, 0.5, {"class": ""}, false)
-	if mech_t > 0.0:    # the mech fires a rocket too
+	if mech_t > 0.0 or annihilate_t > 0.0:    # the mech's rocket / the war frame's explosive rounds
 		Effect.burst(at, Color(1.0, 0.55, 0.25), 40.0)
 		for e in Skills.in_circle(at, 40.0, p.team):
-			Skills.hit(p, e, 0.8, {"class": ""}, false)
+			Skills.hit(p, e, 0.8 if mech_t > 0.0 else 0.6, {"class": ""}, false)
 
 
-func on_kill(_e: Enemy) -> void:
+func on_kill(e: Enemy) -> void:
 	if _has("ghost_protocol"):
 		for i in p.cooldowns.size():
 			p.cooldowns[i] = maxf(0.0, p.cooldowns[i] - 2.0)
-	if _has("recycling"):
-		p.heal_quiet(p.max_hp * 0.04)
-		for a in summons():
-			a.heal(a.max_hp * 0.1)
+	if _has("cold_calculation"):
+		p.heal_quiet(p.max_hp * 0.05)
+		p._attack_cd = 0.0
+	if _has("exterminate") and is_instance_valid(e):
+		Effect.ring(e.global_position, _col("exterminator"), 90.0, 0.3)
+		for o in Skills.in_circle(e.global_position, 90.0, p.team):
+			o.add_status("slow", 3.0)
+			o.add_status("weaken", 3.0)
 
 
-func summon_mult() -> float:
-	return 1.3 if _has("overclock_drones") else 1.0
+func on_skill_hit(e: Creature, _d: Dictionary) -> void:
+	if _has("target_lock") and is_instance_valid(e):
+		_locked = weakref(e)
 
 
 # ================================================================ taking damage
@@ -281,6 +312,20 @@ func filter_damage(amount: float, attacker: Creature, melee: bool) -> float:
 		_afterimage_cd = 12.0
 		Game.float_text(p.global_position + Vector2(0, -44), "Afterimage!", _col("infiltrator"))
 		return 0.0
+	if reboot_t > 0.0:
+		return 0.0
+	if endo:
+		amount *= 0.75
+	if annihilate_t > 0.0:
+		amount *= 0.6
+	if _has("no_pain"):
+		amount *= 0.85
+	if _has("intimidation") and is_instance_valid(attacker) and attacker.global_position.distance_to(p.global_position) <= 160.0:
+		amount *= 0.85
+	if _has("adaptive_armor"):
+		_adapt.append(Game.time + 8.0)
+		if _adapt.size() > 10:
+			_adapt.pop_front()
 	if _has("retaliation_protocol") and is_instance_valid(attacker) and attacker != p:
 		attacker.take_damage(amount * 0.2, p)
 	if _has("kinetic_plating"):
@@ -294,10 +339,12 @@ func prevent_death() -> bool:
 		p.barrier = maxf(p.barrier, p.max_hp * 0.15)
 		Game.float_text(p.global_position + Vector2(0, -52), "FAILSAFE", _col("juggernaut"))
 		return true
-	if _has("backup_body") and _backup_cd <= 0.0:
-		_backup_cd = 120.0
-		Game.float_text(p.global_position + Vector2(0, -52), "Backup Body!", _col("technomancer"))
-		call_deferred("_heal_pct", 0.3)
+	if _has("reboot") and _reboot_cd <= 0.0:
+		_reboot_cd = 120.0
+		reboot_t = 2.0
+		p.stop()
+		p.target = null
+		Game.float_text(p.global_position + Vector2(0, -52), "REBOOTING...", _col("exterminator"))
 		return true
 	return false
 
@@ -305,40 +352,6 @@ func prevent_death() -> bool:
 func _heal_pct(k: float) -> void:
 	if is_instance_valid(p) and not p.dead:
 		p.heal(p.max_hp * k)
-
-
-# ================================================================ summons
-func _spawn_summon(def: Dictionary, at: Vector2, life: float) -> Ally:
-	var d := def.duplicate()
-	if d.get("fly", false):   # flying companions circle you, each at its own angle
-		d["orbit"] = TAU * float(drones.size()) / 3.0
-	if _has("hardlight"):
-		d.hp = float(d.hp) * 1.4
-	var a := Ally.new()
-	a.kind = "drone"
-	a.custom_def = d
-	a.owner_player = p
-	a.permanent = life <= 0.0
-	a.life = life
-	a.position = at
-	if _has("volatile_drones"):
-		a.on_expire = _summon_explode
-	Game.world.ysort.add_child(a)
-	return a
-
-
-func _summon_explode(at: Vector2) -> void:
-	if p == null or not is_instance_valid(p) or not _has("volatile_drones"):
-		return
-	Effect.burst(at, Color(1.0, 0.6, 0.3), 50.0)
-	for e in Skills.in_circle(at, 50.0, p.team):
-		e.take_damage(p.attack_damage() * 1.5, p)
-
-
-func drone_count() -> int:
-	if not _has("companion_drone"):
-		return 0
-	return 1 + (1 if _has("drone_bay") else 0) + (1 if _has("drone_fleet") else 0)
 
 
 # ================================================================ ultimates
@@ -375,28 +388,29 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 				return false
 			for k in mini(5, targets.size()):
 				get_tree().create_timer(0.15 * k).timeout.connect(_assassinate.bind(weakref(targets[k])))
-		"deploy_turret":
-			if not Game.world.is_walkable_static(Game.world.world_to_cell(at)):
-				at = p.global_position + dir * 30.0
-			turrets.append(_spawn_summon(TURRET_DEF, at, 20.0))
-			summons()
-			while turrets.size() > 2:
-				var old: Ally = turrets.pop_front()
-				old.on_expire = Callable()
-				old.queue_free()
-		"swarm_protocol":
-			for k in 6:
-				get_tree().create_timer(0.12 * k).timeout.connect(_kamikaze.bind(at))
-		"orbital_strike":
-			Effect.telegraph(at, Color(1.0, 0.9, 0.5), 120.0, 1.5)
-			var me := p
-			get_tree().create_timer(1.5).timeout.connect(func():
-				if not is_instance_valid(me):
-					return
-				Effect.burst(at, Color(1.0, 0.95, 0.7), 120.0)
-				for e in Skills.in_circle(at, 120.0, me.team):
-					Skills.hit(me, e, 12.0, {"class": ""})
-				Hazard.spawn(at, 90.0, 5.0, me.attack_damage() * 0.8, Color(1.0, 0.5, 0.2), me.team, me))
+		"hunt_down":
+			var best: Creature = null
+			var bd := 260.0
+			for e in Skills.in_circle(m, 260.0, p.team):
+				var d: float = e.global_position.distance_to(m)
+				if d < bd:
+					bd = d
+					best = e
+			if best == null:
+				p.msg("No target near the mouse.", _col("exterminator"))
+				return false
+			_hunted = weakref(best)
+			_locked = weakref(best)
+			hunt_t = 10.0
+			Effect.ring(best.global_position, _col("exterminator"), 30.0, 0.6)
+			Game.float_text(best.global_position + Vector2(0, -48), "TARGET ACQUIRED", _col("exterminator"))
+		"overkill":
+			overkill_t = 6.0
+		"total_annihilation":
+			annihilate_t = 12.0
+			p.set_sprite_scale(1.4)
+			for st in ["stun", "root", "slow"]:
+				p.status.erase(st)
 		_:
 			return false
 	return true
@@ -422,19 +436,6 @@ func _assassinate(ref: WeakRef) -> void:
 	Effect.burst(e.global_position if is_instance_valid(e) else behind, _col("infiltrator"), 22.0)
 
 
-func _kamikaze(at: Vector2) -> void:
-	if not is_instance_valid(p):
-		return
-	var near := Skills.in_circle(at, 220.0, p.team)
-	var spot := at + Vector2.from_angle(randf() * TAU) * randf() * 60.0
-	if not near.is_empty():
-		spot = near[randi() % near.size()].global_position
-	Effect.lane(p.global_position, (spot - p.global_position).normalized(), p.global_position.distance_to(spot), 3.0, _col("technomancer"))
-	Effect.burst(spot, Color(1.0, 0.6, 0.3), 48.0)
-	for e in Skills.in_circle(spot, 48.0, p.team):
-		Skills.hit(p, e, 2.0, {"class": ""})
-
-
 func active_buffs() -> Array:
 	var out := []
 	if siege_t > 0.0:
@@ -445,6 +446,16 @@ func active_buffs() -> Array:
 		out.append(["skill:cloak", "Cloaked: +90%% dodge, +50%% speed, %d sure crits" % _crit_next, cloak_t])
 	if _has("kinetic_plating") and kinetic >= 100.0:
 		out.append(["skill:passive_fist", "Kinetic Plating charged: next hit x2", 0.0])
+	if hunt_t > 0.0:
+		out.append(["skill:hunt_down", "Hunt Down: +50% speed, your target takes +50% damage", hunt_t])
+	if overkill_t > 0.0:
+		out.append(["skill:overkill", "Overkill: +80% attack speed, piercing, slowing shots", overkill_t])
+	if annihilate_t > 0.0:
+		out.append(["skill:total_annihilation", "Total Annihilation: unstoppable, +60% damage, explosive hits", annihilate_t])
+	if endo:
+		out.append(["skill:passive_blade", "Endoskeleton exposed: +30% damage, 25% less damage taken", 0.0])
+	if reboot_t > 0.0:
+		out.append(["skill:passive_shield_gen", "Rebooting...", reboot_t])
 	return out
 
 
@@ -452,7 +463,7 @@ func active_buffs() -> Array:
 func _process(delta: float) -> void:
 	if p == null or p.dead:
 		return
-	for v in ["_failsafe_cd", "_afterimage_cd", "_backup_cd", "cloak_t", "_drone_cd"]:
+	for v in ["_failsafe_cd", "_afterimage_cd", "_reboot_cd", "cloak_t", "overkill_t"]:
 		set(v, maxf(0.0, float(get(v)) - delta))
 	if siege_t > 0.0:
 		siege_t -= delta
@@ -475,29 +486,33 @@ func _process(delta: float) -> void:
 	# repair
 	if _has("self_repair") and p.hp < p.max_hp * 0.4:
 		p.heal_quiet(p.max_hp * 0.02 * delta)
-	if _has("nanite_repair"):
-		if p.hp < p.max_hp:
-			p.heal_quiet(p.max_hp * 0.01 * delta)
-		for a in summons():
-			if a.hp < a.max_hp:
-				a.hp = minf(a.max_hp, a.hp + a.max_hp * 0.01 * delta)
-	# EMP pulse
-	if _has("emp_pulse"):
-		_emp_t -= delta
-		if _emp_t <= 0.0:
-			_emp_t = 10.0
-			var hit := Skills.in_circle(p.global_position, 110.0, p.team)
-			if not hit.is_empty():
-				Effect.ring(p.global_position, Color(0.5, 0.85, 1.0), 110.0, 0.4)
-			for e in hit:
-				e.add_status("slow", 1.5)
-	# companion drones: keep the right number flying
-	summons()
-	var want := drone_count()
-	while drones.size() > want:
-		var old: Ally = drones.pop_back()
-		old.on_expire = Callable()
-		old.queue_free()
-	if drones.size() < want and _drone_cd <= 0.0 and Game.world != null:
-		drones.append(_spawn_summon(DRONE_DEF, p.global_position + Vector2(randf_range(-20, 20), -20), 0.0))
-		_drone_cd = 15.0 if drones.size() >= want else 0.5
+	if _has("self_rebuild") and p.hp < p.max_hp * 0.5:
+		p.heal_quiet(p.max_hp * 0.015 * delta)
+	# exterminator
+	if reboot_t > 0.0:
+		reboot_t -= delta
+		p.stop()
+		if reboot_t <= 0.0:
+			p.hp = maxf(p.hp, p.max_hp * 0.4)
+			Effect.ring(p.global_position, _col("exterminator"), 40.0, 0.5)
+			Game.float_text(p.global_position + Vector2(0, -52), "ONLINE", _col("exterminator"))
+	if _has("endoskeleton"):
+		if not endo and p.hp < p.max_hp * 0.25:
+			endo = true
+			Effect.burst(p.global_position, Color(0.9, 0.3, 0.2), 30.0)
+			Game.float_text(p.global_position + Vector2(0, -52), "ENDOSKELETON", _col("exterminator"))
+		elif endo and p.hp > p.max_hp * 0.5:
+			endo = false
+	else:
+		endo = false
+	if hunt_t > 0.0:
+		hunt_t -= delta
+		var h = _hunted.get_ref() if _hunted != null else null
+		if h == null or h.dead:
+			hunt_t = 0.0
+		else:
+			h.add_status("slow", 0.3)
+	if annihilate_t > 0.0:
+		annihilate_t -= delta
+		if annihilate_t <= 0.0:
+			p.set_sprite_scale(1.0)

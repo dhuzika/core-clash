@@ -42,3 +42,6 @@ func on_kill(_e: Enemy) -> void: pass
 func prevent_death() -> bool: return false
 func after_damaged() -> void: pass
 func frozen() -> bool: return false   # stasis: can't act, can't be hurt
+# alien-era hooks
+func status_mult(_n: String) -> float: return 1.0   # stun / root / slow length (0 = immune)
+func melee_reach_bonus() -> float: return 0.0

@@ -182,12 +182,14 @@ const APPRENTICE := {"sword": "apprentice_sword", "spear": "apprentice_spear", "
 	"dagger": "apprentice_dagger", "shield": "apprentice_shield", "shortbow": "apprentice_shortbow", "longbow": "apprentice_longbow",
 	"crossbow": "apprentice_crossbow", "sling": "apprentice_sling", "knife": "apprentice_knife", "quiver": "apprentice_quiver",
 	"staff": "apprentice_staff", "wand": "apprentice_wand", "scepter": "apprentice_scepter", "ritual": "apprentice_ritual_dagger",
-	"runes": "apprentice_runes", "tome": "apprentice_tome"}
-const DEFAULT_START := {"knight": "sword", "archer": "shortbow", "mage": "wand"}
+	"runes": "apprentice_runes", "tome": "apprentice_tome",
+	"claws": "apprentice_claws", "glaive": "apprentice_glaive", "blaster": "apprentice_blaster", "psi": "apprentice_psi_focus",
+	"lash": "apprentice_lash", "carapace": "apprentice_carapace"}
+const DEFAULT_START := {"knight": "sword", "archer": "shortbow", "mage": "wand", "alien": "claws"}
 # which world each class lives in (picking a class from another world swaps the map)
 const CLASS_WORLD := {"knight": "medieval", "archer": "medieval", "mage": "medieval", "alien": "scifi", "android": "scifi", "human": "scifi"}
-const DEFAULT_OFFHAND := {"archer": "apprentice_quiver", "mage": "apprentice_tome"}
-const OFFHAND_CLASSES := ["shield", "quiver", "tome"]
+const DEFAULT_OFFHAND := {"archer": "apprentice_quiver", "mage": "apprentice_tome", "alien": "apprentice_carapace"}
+const OFFHAND_CLASSES := ["shield", "quiver", "tome", "carapace"]
 
 
 func become_class(cls: String, start := "") -> void:
@@ -223,6 +225,11 @@ func become_class(cls: String, start := "") -> void:
 		sprite.texture = load("res://assets/creatures/mage.png")
 		kit = MageKit.new()
 		add_child(kit)
+	elif cls == "alien":
+		defaults = ["lacerate", "harden", "plasma_sweep"]
+		sprite.texture = load("res://assets/creatures/alien.png")
+		kit = AlienKit.new()
+		add_child(kit)
 	else:
 		sprite.texture = load("res://assets/creatures/player.png")
 	# starting gear: the class's usual weapon (+ quiver / tome), with your chosen apprentice weapon equipped
@@ -254,7 +261,7 @@ func become_class(cls: String, start := "") -> void:
 
 
 func class_title() -> String:
-	return {"archer": "Archer", "mage": "Mage"}.get(char_class, "Knight")
+	return {"archer": "Archer", "mage": "Mage", "alien": "Alien"}.get(char_class, "Knight")
 
 
 func weapon_def() -> Dictionary:
@@ -297,9 +304,16 @@ func choose_element(el: String) -> void:
 	update_look()
 
 
+func offhand_class() -> String:
+	var s = inventory.slots[SLOT_OFFHAND]
+	return String(Items.get_def(s["id"]).get("class", "")) if s != null else ""
+
+
 func holds_class(cls: String) -> bool:
 	if cls == "shield":
-		return has_shield()
+		return has_shield() and offhand_class() != "carapace"
+	if cls == "carapace":
+		return has_shield() and offhand_class() == "carapace"
 	if cls == "tome":
 		return has_tome()
 	if cls == "quiver":
@@ -813,6 +827,8 @@ func reach() -> float:
 	var r := float(weapon_def().get("reach", ATTACK_RANGE))
 	if weapon_class() == "spear" and skills_owned.has("spear_reach"):
 		r += 14.0
+	if kit != null:
+		r += kit.melee_reach_bonus()
 	return r
 
 
@@ -837,6 +853,10 @@ func add_status(n: String, t: float) -> void:
 			return
 		if has_milestone("unbreakable"):
 			t *= 0.5
+	if kit != null:
+		t *= kit.status_mult(n)
+		if t <= 0.0:
+			return
 	super(n, t)
 
 
@@ -1556,6 +1576,9 @@ func cast_ultimate(m: Vector2) -> bool:
 	if dir == Vector2.ZERO:
 		dir = facing
 	face_toward(global_position + dir)
+	if u.get("kit_ult", false):   # the Alien's ultimates live in AlienKit
+		if kit == null or not kit.ultimate(String(u.id), m, dir):
+			return false
 	match String(u.id):
 		"cyclone", "fairy_court", "wrath_sky_god", "trample", "nightmare_steed", "dragon_rider", "puppet_show", "mirage_snare", "phantom_titan", \
 				"fireball", "meteor", "phoenix_form", "tidal_wave", "maelstrom", "deluge", "wind_blades", "thunderstorm", "hurricane", \

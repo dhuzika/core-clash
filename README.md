@@ -173,7 +173,16 @@ Sci-fi world, early game only so far (levels 1-30):
   (neutral), Void Skitter (night), mini-boss Hive Queen (summons drones).
 - Drops: power cells, servo motors, synth fiber, android cores, stim packs (heal), chitin, acid glands, xeno hide,
   psi membranes, spore sacs; Warden Core / Queen Jelly from the bosses. They'll feed the alien weapons and gear.
-- No caves or dungeons yet. Classes: Alien (Reptilian / Grey / Cephalid) coming; Android and
+- **Alien class** (scripts/player/alien_kit.gd, Orders "reptilian" / "grey" / "cephalid", ultimates have "kit_ult"):
+  - Reptilian (brute): Hardened Scales, Cold-Blooded Regeneration, Predator, Tail Sweep, Shed Skin, Venom Fangs, Ambush,
+    Thick Hide, Blood Frenzy, Crushing Jaws, Apex Predator, Regrowth. R: Primal Roar → Savage Pounce → Titan Form.
+  - Grey (psionic): Psi Barrier, Mind Reading, Telekinetic Strikes, Levitation, Psychic Feedback, Clear Mind, Phase Shift,
+    Dominate, Echo, Mind Shatter, Ancient Mind, Astral Projection. R: Mind Control → Psychic Storm → Mothership.
+  - Cephalid (tentacles): Eight Arms, Ink Jet, Neurotoxin Suckers, Camouflage, Crushing Grip, Regrow, Squeeze, Deep
+    Pressure, Venom Master, Chromatophores, Three Hearts, Arms Everywhere. R: Ink Storm → Kraken's Grasp → Leviathan.
+  - Weapon types (Skills.ALIEN_CLASSES): Bio-Claws, Plasma Glaive, Plasma Blaster, Psi Focus, Tendril Lash, Carapace
+    (off-hand, "shield": true + "class": "carapace"). 4 actives + 2 passives each; only apprentice weapons so far.
+- No caves or dungeons yet. Android and
   Human later. Until then the Sci-fi tab has "Explore as Knight / Archer / Mage" to try the world.
 - Medieval creatures never spawn there (Monsters.world_of + Spawner); wood / stone / ores still drop so building works.
 

@@ -18,21 +18,28 @@ class_name Skills
 const CLASSES := ["sword", "spear", "club", "axe", "dagger", "shield"]            # knight
 const ARCHER_CLASSES := ["shortbow", "longbow", "crossbow", "sling", "knife", "quiver"]
 const MAGE_CLASSES := ["staff", "wand", "scepter", "ritual", "runes", "tome"]
-const ALL_CLASSES := CLASSES + ARCHER_CLASSES + MAGE_CLASSES
+const ALIEN_CLASSES := ["claws", "glaive", "blaster", "psi", "lash", "carapace"]
+const MEDIEVAL_CLASSES := CLASSES + ARCHER_CLASSES + MAGE_CLASSES
+const ALL_CLASSES := MEDIEVAL_CLASSES + ALIEN_CLASSES
 const CLASS_NAMES := {"sword": "Sword", "spear": "Spear", "club": "Club", "axe": "Axe", "dagger": "Dagger & Claws", "shield": "Shield",
 	"shortbow": "Shortbow", "longbow": "Longbow", "crossbow": "Crossbow", "sling": "Sling", "knife": "Hunting Knife", "quiver": "Quiver",
-	"staff": "Staff", "wand": "Wand", "scepter": "Scepter", "ritual": "Ritual Dagger", "runes": "Rune Stones", "tome": "Tome"}
+	"staff": "Staff", "wand": "Wand", "scepter": "Scepter", "ritual": "Ritual Dagger", "runes": "Rune Stones", "tome": "Tome",
+	"claws": "Bio-Claws", "glaive": "Plasma Glaive", "blaster": "Plasma Blaster", "psi": "Psi Focus", "lash": "Tendril Lash", "carapace": "Carapace"}
 const CLASS_COLORS := {"sword": Color(0.75, 0.8, 0.95), "spear": Color(0.95, 0.85, 0.5), "club": Color(0.75, 0.55, 0.35),
 	"axe": Color(0.9, 0.45, 0.35), "dagger": Color(0.6, 0.9, 0.6), "shield": Color(0.55, 0.7, 1.0),
 	"shortbow": Color(0.6, 0.9, 0.5), "longbow": Color(0.95, 0.8, 0.45), "crossbow": Color(0.75, 0.75, 0.85),
 	"sling": Color(0.75, 0.65, 0.5), "knife": Color(0.9, 0.55, 0.5), "quiver": Color(1.0, 0.55, 0.3),
 	"staff": Color(0.55, 0.65, 1.0), "wand": Color(0.85, 0.6, 1.0), "scepter": Color(1.0, 0.85, 0.45),
-	"ritual": Color(0.85, 0.25, 0.4), "runes": Color(0.45, 0.9, 0.95), "tome": Color(0.6, 1.0, 0.65)}
+	"ritual": Color(0.85, 0.25, 0.4), "runes": Color(0.45, 0.9, 0.95), "tome": Color(0.6, 1.0, 0.65),
+	"claws": Color(0.55, 0.9, 0.35), "glaive": Color(0.4, 0.85, 1.0), "blaster": Color(1.0, 0.45, 0.6),
+	"psi": Color(0.75, 0.6, 1.0), "lash": Color(0.95, 0.4, 0.8), "carapace": Color(0.6, 0.75, 0.45)}
 
 
 static func classes_for(char_class: String) -> Array:
 	if char_class == "mage":
 		return MAGE_CLASSES
+	if char_class == "alien":
+		return ALIEN_CLASSES
 	return ARCHER_CLASSES if char_class == "archer" else CLASSES
 # weapon level needed for each tier
 const TIER_LEVEL := {1: 1, 2: 2, 3: 4, 4: 7}
@@ -297,6 +304,72 @@ const DEFS := {
 	"rn_chill": {"class": "runes", "tier": 3, "kind": "passive", "name": "Frost Etching", "desc": "Rune explosions also slow."},
 	"rn_mines": {"class": "runes", "tier": 4, "kind": "passive", "name": "Minefield", "desc": "Up to 5 rune traps, and they hit 30% harder."},
 	# ================================================================ TOME (off-hand) — protection and control
+	# ================================================================ ALIEN: BIO-CLAWS — fast, savage, bleeding
+	"lacerate": {"class": "claws", "tier": 1, "kind": "multi_arc", "name": "Lacerate", "cd": 4.5,
+		"radius": 40.0, "angle": 60.0, "mult": 0.6, "hits": 3, "gap": 0.1, "bleed": 3.0, "desc": "Three savage slashes that make enemies bleed."},
+	"pounce": {"class": "claws", "tier": 2, "kind": "dash", "name": "Pounce", "cd": 8.0, "move": true,
+		"distance": 150.0, "radius": 40.0, "mult": 1.5, "stun": 0.5, "desc": "Leap at the mouse and maul what you land on (short stun)."},
+	"gut_rip": {"class": "claws", "tier": 3, "kind": "arc", "name": "Gut Rip", "cd": 9.0,
+		"radius": 44.0, "angle": 50.0, "mult": 2.2, "execute": 1.6, "bleed": 5.0, "desc": "A deep tearing strike: much stronger against wounded enemies."},
+	"feral_frenzy": {"class": "claws", "tier": 4, "kind": "multi_arc", "name": "Feral Frenzy", "cd": 14.0,
+		"radius": 50.0, "angle": 120.0, "mult": 0.55, "hits": 7, "gap": 0.09, "bleed": 3.0, "drain": 0.15, "desc": "Seven wild slashes in front of you; heals you for 15% of the damage."},
+	"cl_savage": {"class": "claws", "tier": 2, "kind": "passive", "name": "Savagery", "desc": "+12% attack speed with Bio-Claws."},
+	"cl_bloodscent": {"class": "claws", "tier": 3, "kind": "passive", "name": "Blood Scent", "desc": "+20% damage with Bio-Claws against bleeding or poisoned enemies."},
+	# ================================================================ ALIEN: PLASMA GLAIVE — reach, sweeping, burning
+	"plasma_sweep": {"class": "glaive", "tier": 1, "kind": "arc", "name": "Plasma Sweep", "cd": 5.0,
+		"radius": 72.0, "angle": 110.0, "mult": 1.2, "bleed": 2.0, "desc": "A wide burning sweep with the long blade."},
+	"glaive_throw": {"class": "glaive", "tier": 2, "kind": "throw", "name": "Glaive Throw", "cd": 8.0,
+		"speed": 400.0, "range": 240.0, "mult": 1.3, "style": "rock", "boomerang": true, "desc": "Throw the glaive: it cuts on the way out and back."},
+	"impale": {"class": "glaive", "tier": 3, "kind": "line", "name": "Impale", "cd": 9.0,
+		"length": 140.0, "width": 18.0, "mult": 1.9, "root": 1.0, "desc": "A long thrust that pins everything in a line for a moment."},
+	"plasma_cyclone": {"class": "glaive", "tier": 4, "kind": "around", "name": "Plasma Cyclone", "cd": 13.0,
+		"radius": 90.0, "mult": 2.4, "knock": 220.0, "bleed": 3.0, "desc": "Spin the glaive in a burning circle that throws enemies back."},
+	"gl_reach": {"class": "glaive", "tier": 2, "kind": "passive", "name": "Long Arm", "desc": "+14 reach with a Plasma Glaive."},
+	"gl_burn": {"class": "glaive", "tier": 3, "kind": "passive", "name": "Searing Edge", "desc": "Plasma Glaive basic attacks burn (damage over time)."},
+	# ================================================================ ALIEN: PLASMA BLASTER — ranged energy weapon
+	"charged_shot": {"class": "blaster", "tier": 1, "kind": "shot", "name": "Charged Shot", "cd": 4.5,
+		"delay": 0.25, "mult": 1.8, "speed": 620.0, "range": 300.0, "style": "orb", "desc": "Charge a moment, then fire a heavy plasma bolt."},
+	"scatter_blast": {"class": "blaster", "tier": 2, "kind": "shot", "name": "Scatter Blast", "cd": 7.0,
+		"count": 5, "spread": 45.0, "mult": 0.6, "speed": 520.0, "range": 210.0, "style": "orb", "desc": "A close-range fan of five plasma pellets."},
+	"overcharge_beam": {"class": "blaster", "tier": 3, "kind": "line", "name": "Overcharge Beam", "cd": 10.0,
+		"length": 300.0, "width": 16.0, "mult": 2.0, "desc": "A searing beam that hits everything in a long line."},
+	"plasma_grenade": {"class": "blaster", "tier": 4, "kind": "rain", "name": "Plasma Grenade", "cd": 12.0,
+		"count": 1, "radius": 80.0, "mult": 3.0, "stun": 0.8, "range": 280.0, "desc": "Lob a grenade: a big plasma explosion that stuns."},
+	"bl_rapid": {"class": "blaster", "tier": 2, "kind": "passive", "name": "Rapid Cycling", "desc": "+12% attack speed with a Plasma Blaster."},
+	"bl_pierce": {"class": "blaster", "tier": 3, "kind": "passive", "name": "Piercing Plasma", "desc": "Plasma Blaster shots pass through enemies."},
+	# ================================================================ ALIEN: PSI FOCUS — psionic power (the Grey's tool)
+	"mind_spike": {"class": "psi", "tier": 1, "kind": "shot", "name": "Mind Spike", "cd": 4.0,
+		"mult": 1.5, "stun": 0.3, "speed": 560.0, "range": 290.0, "style": "orb", "desc": "A spike of psychic force that briefly stuns."},
+	"psi_wave": {"class": "psi", "tier": 2, "kind": "around", "name": "Psi Wave", "cd": 8.0,
+		"radius": 84.0, "mult": 1.0, "knock": 260.0, "desc": "A wave of force around you that throws enemies away."},
+	"psychic_crush": {"class": "psi", "tier": 3, "kind": "rain", "name": "Psychic Crush", "cd": 9.0,
+		"count": 1, "radius": 56.0, "mult": 2.0, "slow": 2.0, "range": 300.0, "desc": "Crush everything in an area with your mind; they're slowed."},
+	"phase_step": {"class": "psi", "tier": 4, "kind": "teleport", "name": "Phase Step", "cd": 10.0, "move": true,
+		"distance": 170.0, "desc": "Teleport a short distance toward the mouse."},
+	"ps_focus": {"class": "psi", "tier": 2, "kind": "passive", "name": "Focused Mind", "desc": "+15% skill damage with a Psi Focus."},
+	"ps_shield": {"class": "psi", "tier": 3, "kind": "passive", "name": "Mind Over Matter", "desc": "+10% max health and 8% less damage taken with a Psi Focus."},
+	# ================================================================ ALIEN: TENDRIL LASH — whips, grabs, toxins (the Cephalid's tool)
+	"tendril_whip": {"class": "lash", "tier": 1, "kind": "line", "name": "Tendril Whip", "cd": 4.5,
+		"length": 120.0, "width": 20.0, "mult": 1.3, "slow": 1.5, "desc": "Lash out with a long tendril that slows everything it hits."},
+	"ink_spit": {"class": "lash", "tier": 2, "kind": "throw", "name": "Ink Spit", "cd": 7.0,
+		"speed": 420.0, "range": 250.0, "mult": 0.9, "style": "web", "root": 1.5, "weaken": 4.0, "desc": "Spit sticky ink: roots the enemy and weakens its hits."},
+	"constrict": {"class": "lash", "tier": 3, "kind": "arc", "name": "Constrict", "cd": 9.0,
+		"radius": 60.0, "angle": 80.0, "mult": 1.6, "root": 1.8, "poison": 4.0, "desc": "Wrap and squeeze: roots and poisons."},
+	"thousand_lashes": {"class": "lash", "tier": 4, "kind": "multi_arc", "name": "Thousand Lashes", "cd": 13.0,
+		"radius": 80.0, "angle": 160.0, "mult": 0.5, "hits": 6, "gap": 0.1, "poison": 3.0, "desc": "Six lightning-fast lashes in a wide arc, poisoning."},
+	"la_venom": {"class": "lash", "tier": 2, "kind": "passive", "name": "Venom Sacs", "desc": "Tendril Lash basic attacks poison."},
+	"la_reach": {"class": "lash", "tier": 3, "kind": "passive", "name": "Long Tendrils", "desc": "+20 reach with a Tendril Lash."},
+	# ================================================================ ALIEN: CARAPACE (off-hand) — living armor
+	"harden": {"class": "carapace", "tier": 1, "kind": "stance", "name": "Harden", "cd": 7.0, "time": 2.5,
+		"desc": "Harden your carapace for 2.5s: take 60% less damage."},
+	"spike_burst": {"class": "carapace", "tier": 2, "kind": "around", "name": "Spike Burst", "cd": 9.0,
+		"radius": 60.0, "mult": 1.0, "bleed": 4.0, "desc": "Spikes burst from your shell, cutting everything around you."},
+	"shell_charge": {"class": "carapace", "tier": 3, "kind": "dash", "name": "Shell Charge", "cd": 10.0, "move": true,
+		"distance": 140.0, "radius": 40.0, "mult": 1.3, "stun": 1.0, "desc": "Charge shell-first: stuns what you crash into."},
+	"chitin_fortress": {"class": "carapace", "tier": 4, "kind": "stance", "name": "Chitin Fortress", "cd": 18.0, "time": 5.0,
+		"desc": "For 5s take 50% less damage and reflect 30% of melee hits."},
+	"ca_thick": {"class": "carapace", "tier": 2, "kind": "passive", "name": "Thick Shell", "desc": "+5 defense with a Carapace."},
+	"ca_spines": {"class": "carapace", "tier": 3, "kind": "passive", "name": "Spined Shell", "desc": "With a Carapace, melee attackers take 15% of their hit back."},
 	"mana_shield": {"class": "tome", "tier": 1, "kind": "barrier", "name": "Mana Shield", "cd": 12.0,
 		"shield": 0.2, "desc": "A shield of mana absorbs damage worth 20% of your max health."},
 	"mend": {"class": "tome", "tier": 2, "kind": "barrier", "name": "Mend", "cd": 14.0,
@@ -358,7 +431,8 @@ static func rank_text(id: String) -> String:
 
 const STARTERS := {"sword": "cleave", "spear": "thrust", "club": "smash", "axe": "chop", "dagger": "flurry", "shield": "block",
 	"shortbow": "quickdraw", "longbow": "power_shot", "crossbow": "heavy_bolt", "sling": "skipping_stone", "knife": "slash", "quiver": "fire_arrow",
-	"staff": "arcane_burst", "wand": "magic_missiles", "scepter": "arcane_slash", "ritual": "siphon", "runes": "explosive_rune", "tome": "mana_shield"}
+	"staff": "arcane_burst", "wand": "magic_missiles", "scepter": "arcane_slash", "ritual": "siphon", "runes": "explosive_rune", "tome": "mana_shield",
+	"claws": "lacerate", "glaive": "plasma_sweep", "blaster": "charged_shot", "psi": "mind_spike", "lash": "tendril_whip", "carapace": "harden"}
 
 
 static func xp_to_next(lvl: int) -> int:

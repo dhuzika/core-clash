@@ -63,7 +63,7 @@ const CLASS_CARDS := {
 		["mage", "Mage", "Three orders:\nNecromancer — the dead rise for you\nElemental — fire, water or air\nChronomancer — time magic\n+ 6 weapon skill trees", true],
 		["archer", "Archer", "Three orders:\nSylph — wind and fairies\nOutrider — the horse archer\nTrickster — traps and poison\n+ 6 weapon skill trees", true]],
 	"scifi": [
-		["alien", "Alien", "Three subclasses:\nReptilian — brutal physical power\nGrey — psionic mind powers\nCephalid — tentacles, ink and toxins\n(coming next)", false],
+		["alien", "Alien", "Three subclasses:\nReptilian — brutal physical power\nGrey — psionic mind powers\nCephalid — tentacles, ink and toxins\n+ 6 weapon skill trees", true],
 		["android", "Android", "Coming later", false],
 		["human", "Human", "Coming later", false]],
 }
@@ -97,7 +97,8 @@ func _show_world(wk: String) -> void:
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		var at := AtlasTexture.new()
-		at.atlas = load("res://assets/creatures/%s.png" % {"archer": "archer", "mage": "mage"}.get(c[0], "player"))
+		var art := "res://assets/creatures/%s.png" % {"archer": "archer", "mage": "mage", "alien": "alien"}.get(c[0], "player")
+		at.atlas = load(art) if ResourceLoader.exists(art) else load("res://assets/creatures/player.png")
 		at.region = Rect2(0, 0, 32, 32)
 		img.texture = at
 		img.modulate = Color.WHITE if c[3] else Color(0.3, 0.3, 0.3)
@@ -165,7 +166,7 @@ func _show_weapons(cls: String) -> void:
 	vb.add_theme_constant_override("separation", 12)
 	panel.add_child(vb)
 	var title := Label.new()
-	title.text = "%s — choose your starting weapon" % {"archer": "Archer", "mage": "Mage"}.get(cls, "Knight")
+	title.text = "%s — choose your starting weapon" % {"archer": "Archer", "mage": "Mage", "alien": "Alien"}.get(cls, "Knight")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 26)
 	vb.add_child(title)
@@ -214,7 +215,9 @@ func _pick(cls: String, start := "") -> void:
 	Game.swap_world(wk)
 	Game.player.become_class(cls, start)
 	chosen.emit(cls)
-	if cls == "mage":
+	if cls == "alien":
+		Game.message("You are an Alien. Press Tab for your subclasses (Reptilian, Grey, Cephalid) and weapon skill trees. Your skills depend on the alien weapon you hold.", Color(1, 0.9, 0.6))
+	elif cls == "mage":
 		Game.message("You are a Mage. Press Tab for your skill trees. Right click to cast bolts; your skills depend on the staff, wand, scepter, ritual dagger, rune stones or tome you hold.", Color(1, 0.9, 0.6))
 	elif cls == "archer":
 		Game.message("You are an Archer. Press Tab for your skill trees. Right click to shoot; your skills depend on the weapon you hold.", Color(1, 0.9, 0.6))

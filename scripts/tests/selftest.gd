@@ -378,9 +378,176 @@ func _scifi_checks(_w: World, p: Player) -> void:
 	Game.cheats.erase("god")
 	p.hp = p.max_hp
 	await _wait(2)
+	await _alien_checks(p)
 	Game.swap_world("medieval")
 	await _wait(3)
 	_check("swap back to the medieval world", Game.world.kind == "medieval" and p.get_parent() == Game.world.ysort)
+
+
+func _alien_dummy(p: Player, off: Vector2 = Vector2(50, 0)) -> Enemy:
+	var e := Spawner.spawn("sentry_turret", p.global_position + off, 16)   # doesn't move
+	e.home = e.global_position
+	await _wait(2)
+	if is_instance_valid(e):
+		e.max_hp = 99999.0
+		e.hp = 99999.0
+		e.hostile = true
+		e.state = "recover"
+		e._state_t = 999.0
+		e.def = e.def.duplicate(true)
+		e.def.attacks = []
+		e.def.traits = {}
+	return e
+
+
+func _alien_checks(p: Player) -> void:
+	var old_cls: String = p.char_class
+	var lv0: int = p.level
+	p.become_class("alien", "claws")
+	_check("alien: becomes an Alien with its kit and starting gear", p.char_class == "alien" and p.kit is AlienKit
+		and p.inventory.slots[Player.SLOT_WEAPON]["id"] == "apprentice_claws" and p.holds_class("carapace") and not p.holds_class("shield"))
+	var cls_ok := Skills.classes_for("alien").size() == 6
+	for c in Skills.ALIEN_CLASSES:
+		var st: String = Skills.STARTERS[c]
+		var ap: String = Player.APPRENTICE[c]
+		if not Skills.DEFS.has(st) or Items.get_def(ap).is_empty() or not ResourceLoader.exists("res://assets/items/%s.png" % ap) or not ResourceLoader.exists("res://assets/skills/%s.png" % st):
+			cls_ok = false
+	_check("alien: 6 weapon types, each with a starting skill, apprentice item and icons", cls_ok)
+	var subs := Orders.for_class("alien")
+	var subs_ok := subs.size() == 3 and subs.has("reptilian") and subs.has("grey") and subs.has("cephalid")
+	for o in subs:
+		if Orders.ORDERS[o].milestones.size() != 15:
+			subs_ok = false
+		for n in [25, 50, 75]:
+			var ms: Dictionary = Orders.ORDERS[o].milestones[n]
+			if not ms.get("kit_ult", false) or not ResourceLoader.exists("res://assets/skills/%s.png" % ms.id):
+				subs_ok = false
+	_check("alien: 3 subclasses (Reptilian, Grey, Cephalid), 15 milestones each, kit ultimates at 25/50/75", subs_ok)
+	_check("alien gear belongs to the alien", Items.class_owner("apprentice_glaive") == "alien" and Items.class_owner("apprentice_carapace") == "alien" and Items.class_owner("iron_sword") == "knight")
+	p.level = 30
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	Game.cheats["god"] = true
+	# every alien weapon skill fires and does its thing
+	var fired := []
+	var failed := []
+	for id in Skills.DEFS:
+		var sd: Dictionary = Skills.DEFS[id]
+		if not sd.class in Skills.ALIEN_CLASSES or sd.kind == "passive":
+			continue
+		await _clear_enemies()
+		_clear_area(p.cell(), 6)
+		if sd.class == "carapace":
+			p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_claws", "count": 1}
+			p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "apprentice_carapace", "count": 1}
+		else:
+			p.inventory.slots[Player.SLOT_WEAPON] = {"id": Player.APPRENTICE[sd.class], "count": 1}
+			p.inventory.slots[Player.SLOT_OFFHAND] = null if Items.get_def(Player.APPRENTICE[sd.class]).get("two_handed", false) else {"id": "apprentice_carapace", "count": 1}
+		p.skills_owned[id] = true
+		p.loadout = [id, "", "", ""]
+		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+		var dum := await _alien_dummy(p, Vector2(46, 0))
+		var h0 := dum.hp
+		var ok := p.cast(0, dum.global_position)
+		await _wait(50)
+		if sd.kind == "rain":   # area drops land after a real-time delay
+			await get_tree().create_timer(0.8).timeout
+		var hurt := is_instance_valid(dum) and dum.hp < h0
+		var stance_ok: bool = sd.kind == "stance" and (p.stances.has(id) or ok)
+		var move_ok: bool = sd.kind == "teleport" and ok
+		if ok and (hurt or stance_ok or move_ok):
+			fired.append(id)
+		else:
+			failed.append("%s(%s,%s)" % [id, ok, hurt])
+		p.stances.clear()
+	_check("alien: every weapon skill fires (24)", failed.is_empty() and fired.size() == 24, "ok %d, failed %s" % [fired.size(), failed])
+	# harden cuts damage
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_claws", "count": 1}
+	p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "apprentice_carapace", "count": 1}
+	Game.cheats.erase("god")
+	p.orders = {"reptilian": 0, "grey": 0, "cephalid": 0}
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	p.take_damage(40.0, null)
+	var plain := p.max_hp - p.hp
+	p.hp = p.max_hp
+	p.start_stance("harden", 3.0)
+	p.take_damage(40.0, null)
+	var hardened := p.max_hp - p.hp
+	p.stances.clear()
+	_check("Harden: takes much less damage", hardened < plain * 0.6 and plain > 0.0, "%.1f vs %.1f" % [hardened, plain])
+	Game.cheats["god"] = true
+	# every ultimate fires
+	var ult_ok := []
+	var ult_bad := []
+	for o in ["reptilian", "grey", "cephalid"]:
+		for tier in [25, 50, 75]:
+			await _clear_enemies()
+			_clear_area(p.cell(), 7)
+			p.orders = {"reptilian": 0, "grey": 0, "cephalid": 0}
+			p.orders[o] = tier
+			p._apply_level_stats()
+			p.hp = p.max_hp
+			p._ult_cd = 0.0
+			var dum2 := await _alien_dummy(p, Vector2(60, 0))
+			var h1 := dum2.hp
+			var uid: String = Orders.ORDERS[o].milestones[tier].id
+			var cast_ok := p.cast(3, dum2.global_position)
+			await _wait(130)
+			var k: AlienKit = p.kit
+			var effect := (is_instance_valid(dum2) and dum2.hp < h1) or k.roar_t > 0.0 or k._controlled.size() > 0 or k.camo_t > 0.0 \
+				or k.titan_t > 0.0 or k.levi_t > 0.0 or (is_instance_valid(dum2) and dum2.has_status("stun"))
+			if cast_ok and p.current_ultimate().id == uid and effect:
+				ult_ok.append(uid)
+			else:
+				ult_bad.append("%s(%s)" % [uid, cast_ok])
+			k.titan_t = 0.0
+			k.levi_t = 0.0
+			p.set_sprite_scale(1.0)
+	_check("alien: all 9 ultimates fire and do something", ult_bad.is_empty(), "ok %s, bad %s" % [ult_ok, ult_bad])
+	# all passives at once: fight for a while without script errors
+	await _clear_enemies()
+	_clear_area(p.cell(), 7)
+	p.orders = {"reptilian": 75, "grey": 75, "cephalid": 75}
+	for id in Skills.DEFS:
+		if Skills.DEFS[id].class in Skills.ALIEN_CLASSES:
+			p.skills_owned[id] = true
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	Game.cheats.erase("god")
+	var foes := []
+	for kind in ["hive_drone", "acid_spitter", "xeno_stalker"]:
+		var e := Spawner.spawn(kind, p.global_position + Vector2(randf_range(-70, 70), randf_range(-70, 70)), 18)
+		e.hostile = true
+		foes.append(e)
+	for wc in ["claws", "lash", "blaster"]:
+		p.inventory.slots[Player.SLOT_WEAPON] = {"id": Player.APPRENTICE[wc], "count": 1}
+		for f in 60:
+			var tgt = foes.filter(func(e): return is_instance_valid(e) and not e.dead)
+			if tgt.is_empty():
+				break
+			p.target = tgt[0]
+			await _wait(1)
+	_check("alien: every passive at once survives a real fight", not p.dead and p.kit is AlienKit, "hp %d" % p.hp)
+	var ak: AlienKit = p.kit
+	_check("Grey: psi barrier and mind reading are on", ak._barrier > 0.0 or ak._barrier_t > 0.0)
+	ak.titan_t = 3.0
+	p.add_status("stun", 2.0)
+	_check("Titan Form: immune to stuns", not p.has_status("stun"))
+	ak.titan_t = 0.0
+	for e in foes:
+		if is_instance_valid(e):
+			e.queue_free()
+	await _clear_enemies()
+	Game.cheats.erase("god")
+	p.target = null
+	p.become_class(old_cls)
+	p.level = lv0
+	p.orders = {}
+	for o in Orders.for_class(old_cls):
+		p.orders[o] = 0
+	p._apply_level_stats()
+	p.hp = p.max_hp
 
 
 func _spawner() -> Spawner:
@@ -1306,7 +1473,7 @@ func _knight_checks(w: World, p: Player) -> void:
 	var actives := 0
 	for id in Skills.DEFS:
 		var d: Dictionary = Skills.DEFS[id]
-		if d.kind == "passive":
+		if d.kind == "passive" or d.class in Skills.ALIEN_CLASSES:   # alien skills: _alien_checks
 			continue
 		actives += 1
 		await _clear_enemies()
@@ -1731,7 +1898,7 @@ func _dungeon_checks(w: World, p: Player) -> void:
 		var ed := Items.get_def(e[0])
 		if ed.get("dungeon", false):
 			dclasses[ed.get("class", "tome" if ed.has("tome") else "")] = true
-	var missing_cls := Skills.ALL_CLASSES.filter(func(c): return c != "shield" and c != "quiver" and not dclasses.has(c))
+	var missing_cls := Skills.MEDIEVAL_CLASSES.filter(func(c): return c != "shield" and c != "quiver" and not dclasses.has(c))
 	_check("every weapon class has a dungeon-only weapon", missing_cls.is_empty(), str(missing_cls))
 	var boss_c := Dungeons.roll_chest("boss")
 	_check("boss chests hold uncommon gear", boss_c.any(func(g): return Items.get_def(g[0]).get("rarity", "") == "uncommon"))
@@ -2749,7 +2916,7 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p._coat_slime = 0
 	for id in Skills.DEFS:
 		var d: Dictionary = Skills.DEFS[id]
-		if d.kind in ["passive", "stance", "vault", "barrier", "teleport"]:   # these don't hurt anyone
+		if d.kind in ["passive", "stance", "vault", "barrier", "teleport"] or d.class in Skills.ALIEN_CLASSES:   # these don't hurt anyone / alien: own checks
 			continue
 		tried += 1
 		r.inventory.slots[Player.SLOT_WEAPON] = {"id": weapon_for[d.class], "count": 1}
@@ -2861,7 +3028,7 @@ func _misc_checks(w: World, p: Player) -> void:
 			for oh in ["shield", "quiver", "tome"]:
 				if gd.has(oh):
 					covered[oh] = true
-		var missing_w := Skills.ALL_CLASSES.filter(func(c): return not covered.has(c))
+		var missing_w := Skills.MEDIEVAL_CLASSES.filter(func(c): return not covered.has(c))
 		_check("%s biome: a weapon of every type (18) drops or can be crafted" % roster, missing_w.is_empty(), str(missing_w))
 	Game.cheats["god"] = true
 	var fighters := []
@@ -2881,6 +3048,10 @@ func _misc_checks(w: World, p: Player) -> void:
 	p.hp = p.max_hp
 	await _wait(2)
 	# monsters summoned / split off other monsters give very little xp (no farming)
+	var was_dead := p.dead
+	if p.dead:
+		p._respawn()
+		await _wait(2)
 	var lv0: int = p.level
 	var xp0: int = p.xp
 	p.level = 60   # far from the next level: no level-up while measuring
@@ -2894,7 +3065,7 @@ func _misc_checks(w: World, p: Player) -> void:
 	var xp_spawned: int = xp_of.call(true)
 	p.level = lv0
 	p.xp = xp0
-	_check("summoned / split monsters give only ~10% xp", xp_normal > 0 and xp_spawned <= maxi(1, xp_normal / 5), "normal %d, spawned %d" % [xp_normal, xp_spawned])
+	_check("summoned / split monsters give only ~10% xp", xp_normal > 0 and xp_spawned <= maxi(1, xp_normal / 5), "normal %d, spawned %d (was dead %s)" % [xp_normal, xp_spawned, was_dead])
 	var wa := Items.get_def("werewolf_armor")
 	_check("werewolf armor is the strongest crafted armor", int(wa.armor) >= 10 and int(wa.armor) > int(Items.get_def("iron_armor").armor))
 	# the message log never runs into the skill bar

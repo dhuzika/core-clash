@@ -449,5 +449,11 @@
   "xeno_hide": {"name": "Xeno Hide", "world": "scifi", "desc": "Thick, slightly glowing alien leather."},
   "psi_membrane": {"name": "Psi Membrane", "world": "scifi", "desc": "A thin membrane that hums with psionic energy."},
   "spore_sac": {"name": "Spore Sac", "world": "scifi", "desc": "Full of choking purple spores."},
-  "queen_jelly": {"name": "Queen Jelly", "world": "scifi", "rarity": "epic", "desc": "The royal jelly of the Hive Queen. Pulses with life."}
+  "queen_jelly": {"name": "Queen Jelly", "world": "scifi", "rarity": "epic", "desc": "The royal jelly of the Hive Queen. Pulses with life."},
+  "apprentice_claws": {"name": "Apprentice Bio-Claws", "stack": 1, "weapon": true, "class": "claws", "world": "scifi", "damage": 5, "attack_speed": 0.55, "reach": 22, "bleed_chance": 0.1, "desc": "Grown, not forged. 10% chance to make enemies bleed. A starting weapon: craft better ones as you level."},
+  "apprentice_glaive": {"name": "Apprentice Plasma Glaive", "stack": 1, "weapon": true, "class": "glaive", "world": "scifi", "damage": 6, "attack_speed": 1.1, "reach": 46, "two_handed": true, "desc": "A long blade with a humming plasma edge. A starting weapon: craft better ones as you level."},
+  "apprentice_blaster": {"name": "Apprentice Plasma Blaster", "stack": 1, "weapon": true, "ranged": true, "class": "blaster", "world": "scifi", "damage": 5, "attack_speed": 0.8, "range": 220, "proj_speed": 560, "style": "orb", "color": [1.0, 0.45, 0.6], "desc": "Fires bolts of plasma. A starting weapon: craft better ones as you level."},
+  "apprentice_psi_focus": {"name": "Apprentice Psi Focus", "stack": 1, "weapon": true, "ranged": true, "class": "psi", "world": "scifi", "damage": 4, "attack_speed": 0.9, "range": 220, "proj_speed": 480, "style": "orb", "color": [0.75, 0.6, 1.0], "desc": "A crystal that turns thought into force. A starting weapon: craft better ones as you level."},
+  "apprentice_lash": {"name": "Apprentice Tendril Lash", "stack": 1, "weapon": true, "class": "lash", "world": "scifi", "damage": 5, "attack_speed": 0.9, "reach": 44, "slow_chance": 0.1, "desc": "A living whip. 10% chance to slow. A starting weapon: craft better ones as you level."},
+  "apprentice_carapace": {"name": "Apprentice Carapace", "stack": 1, "shield": true, "class": "carapace", "world": "scifi", "armor": 1, "desc": "Off-hand living armor. Unlocks Carapace skills. A starting weapon: craft better ones as you level."}
 }

@@ -62,14 +62,14 @@ func class_owner(id: String) -> String:
 		return ""
 	var d := get_def(id)
 	if d.has("shield"):
-		return "knight"
+		return "alien" if String(d.get("class", "")) == "carapace" else "knight"
 	if d.has("quiver") or d.get("ammo", false):
 		return "archer"
 	if d.has("tome"):
 		return "mage"
 	if d.get("weapon", false) and d.has("class"):
 		var c := String(d["class"])
-		for ch in ["knight", "archer", "mage"]:
+		for ch in ["knight", "archer", "mage", "alien"]:
 			if c in Skills.classes_for(ch):
 				return ch
 	return ""

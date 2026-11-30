@@ -1509,6 +1509,20 @@ def extras(img, d, f, pal, o):
             blob(img, 9, 18, 4, 5, Sc, light=0.5); put(img, 9, 18, hexc("d0c080"))
         else:
             blob(img, 20, 17, 3, 5, Sc, light=0.5)
+    if o.get("big_eyes") and d != "up":
+        E = o["big_eyes"]
+        if d == "down":
+            for (x0, sx) in ((12, -1), (18, 1)):
+                rect(img, x0, 7, x0 + 2, 9, E); put(img, x0 + (2 if sx < 0 else 0), 6, E)
+                put(img, x0 + 1, 7, hexc("e0f0ff"))
+        else:
+            rect(img, 18, 7, 21, 9, E); put(img, 20, 6, E); put(img, 19, 7, hexc("e0f0ff"))
+    if o.get("tentacles") and d != "up":
+        Tc = o["tentacles"]
+        xs = (12, 14, 17, 19) if d == "down" else (17, 19, 21)
+        for k, x0 in enumerate(xs):
+            for t in range(6):
+                put(img, x0 + int(math.sin(t * 0.9 + k + f) * 1.2), 11 + t, Tc if t < 4 else mul(Tc, 1.25))
     w = o.get("weapon")
     if w:
         if d == "down":
@@ -3492,6 +3506,53 @@ def mage_sheets():
     }
 
 
+def alien_sheets():
+    F = hexc
+    return {
+        "alien": humanoid2({"skin": F("8aa890"), "hair": F("8aa890"), "shirt": F("3a4a5a"), "pants": F("2e3a48"), "boots": F("1e2630")},
+                           big_eyes=F("101418")),
+        "alien_reptilian": humanoid2({"skin": F("5a8a3a"), "hair": F("3a6a24"), "shirt": F("4a7a30"), "pants": F("3a5a24"), "boots": F("2a3a18")},
+                                     snout=F("6a9a44"), tail=F("4a7a30"), glow_eyes=F("ffd030"), fur=True),
+        "alien_grey": humanoid2({"skin": F("b0b8c0"), "hair": F("b0b8c0"), "shirt": F("6a7a8a"), "pants": F("5a6a7a"), "boots": F("3a4450")},
+                                big_eyes=F("080a10"), weapon="staff", orb=F("c0a0ff")),
+        "alien_cephalid": humanoid2({"skin": F("b05a9a"), "hair": F("8a3a7a"), "shirt": F("5a2a5a"), "pants": F("4a2048"), "boots": F("2a1028")},
+                                    tentacles=F("c06aa8"), glow_eyes=F("f0e040")),
+    }
+
+
+def alien_icons():
+    F = hexc
+    def blaster(col):
+        img = new(16)
+        rect(img, 3, 6, 13, 9, mul(col, 0.8)); rect(img, 3, 6, 13, 6, col)
+        rect(img, 5, 10, 7, 14, F("3a3a42"))
+        rect(img, 13, 7, 14, 8, F("ff8aa8"))
+        put(img, 9, 7, F("ffffff"))
+        return img
+    def lash(col):
+        img = new(16)
+        rect(img, 2, 12, 4, 14, F("4a2a4a"))
+        for t in range(14):
+            put(img, 4 + t // 2 + int(math.sin(t * 0.7) * 2), int(12 - t * 0.8), col)
+        return img
+    def focus(col):
+        img = new(16)
+        rect(img, 7, 9, 8, 14, F("6a6a7a"))
+        for y in range(2, 10):
+            w = 3 - abs(y - 6) // 2
+            rect(img, 8 - w, y, 7 + w, y, col)
+        put(img, 7, 4, F("ffffff"))
+        return img
+    return {
+        "apprentice_claws": tint_icon(x2(i_claw(F("6aa040"))), 1.1),
+        "apprentice_glaive": x2(tint(i_spear(), F("50c8ff"))),
+        "apprentice_blaster": x2(blaster(F("8a8e9a"))),
+        "apprentice_psi_focus": x2(focus(F("b090ff"))),
+        "apprentice_lash": x2(lash(F("d060b0"))),
+        "apprentice_carapace": x2(i_shield(F("6a8a4a"), F("a0b870"), True)),
+    }
+
+
 def mage_icons():
     F = hexc
     def wand(col, tip):
@@ -4019,6 +4080,7 @@ def main():
     sheets.update(scifi_bestiary())
     sheets.update(archer_sheets())
     sheets.update(mage_sheets())
+    sheets.update(alien_sheets())
     for name, img in sheets.items():
         img.save(os.path.join(CREATURES, name + ".png"))
 
@@ -4154,11 +4216,22 @@ def main():
         "explosive_rune": ("runes", "around"), "frost_rune": ("runes", "around"), "rune_trap": ("runes", "stance"), "rune_ward": ("runes", "stance"), "rune_storm": ("runes", "multi"),
         "mana_shield": ("tome", "stance"), "mend": ("tome", "passive"), "bind": ("tome", "throw"), "arcane_surge": ("tome", "stance"), "mass_bind": ("tome", "around"),
     })
+    SK.update({"claws": hexc("8ce659"), "glaive": hexc("66d9ff"), "blaster": hexc("ff7399"),
+               "psi": hexc("bf99ff"), "lash": hexc("f266cc"), "carapace": hexc("99bf73")})
+    skills.update({
+        "lacerate": ("claws", "multi"), "pounce": ("claws", "dash"), "gut_rip": ("claws", "arc"), "feral_frenzy": ("claws", "around"),
+        "plasma_sweep": ("glaive", "arc"), "glaive_throw": ("glaive", "throw"), "impale": ("glaive", "line"), "plasma_cyclone": ("glaive", "around"),
+        "charged_shot": ("blaster", "throw"), "scatter_blast": ("blaster", "multi"), "overcharge_beam": ("blaster", "line"), "plasma_grenade": ("blaster", "launch"),
+        "mind_spike": ("psi", "throw"), "psi_wave": ("psi", "around"), "psychic_crush": ("psi", "launch"), "phase_step": ("psi", "blink"),
+        "tendril_whip": ("lash", "line"), "ink_spit": ("lash", "throw"), "constrict": ("lash", "arc"), "thousand_lashes": ("lash", "multi"),
+        "harden": ("carapace", "stance"), "spike_burst": ("carapace", "around"), "shell_charge": ("carapace", "dash"), "chitin_fortress": ("carapace", "stance"),
+    })
     for cls in SK:
         skills["passive_" + cls] = (cls, "passive")
     OC = {"bastion": hexc("8cb8ff"), "blood": hexc("ff4d59"), "constellation": hexc("b3bfff"),
           "sylph": hexc("8cf2bf"), "outrider": hexc("f2b366"), "trickster": hexc("b373f2"),
-          "necromancer": hexc("8ce68c"), "fire": hexc("ff8033"), "water": hexc("59a6ff"), "air": hexc("bfffe6"), "chronomancer": hexc("ffd966")}
+          "necromancer": hexc("8ce68c"), "fire": hexc("ff8033"), "water": hexc("59a6ff"), "air": hexc("bfffe6"), "chronomancer": hexc("ffd966"),
+          "reptilian": hexc("73d959"), "grey": hexc("b3d9f2"), "cephalid": hexc("d959bf")}
     ults = {"rampart": ("bastion", "stance"), "retribution": ("bastion", "around"), "citadel": ("bastion", "stance"),
             "bloodletting": ("blood", "multi"), "exsanguinate": ("blood", "around"), "crimson_avatar": ("blood", "passive"),
             "call_the_hunt": ("constellation", "throw"), "starbound_blade": ("constellation", "arc"), "supernova": ("constellation", "passive"),
@@ -4170,7 +4243,10 @@ def main():
             "fireball": ("fire", "throw"), "meteor": ("fire", "launch"), "phoenix_form": ("fire", "passive"),
             "tidal_wave": ("water", "line"), "maelstrom": ("water", "around"), "deluge": ("water", "passive"),
             "wind_blades": ("air", "multi"), "thunderstorm": ("air", "around"), "hurricane": ("air", "passive"),
-            "rewind": ("chronomancer", "blink"), "time_bubble": ("chronomancer", "around"), "time_stop": ("chronomancer", "passive")}
+            "rewind": ("chronomancer", "blink"), "time_bubble": ("chronomancer", "around"), "time_stop": ("chronomancer", "passive"),
+            "primal_roar": ("reptilian", "around"), "savage_pounce": ("reptilian", "dash"), "titan_form": ("reptilian", "passive"),
+            "mind_control": ("grey", "blink"), "psychic_storm": ("grey", "around"), "mothership": ("grey", "passive"),
+            "ink_storm": ("cephalid", "around"), "kraken_grasp": ("cephalid", "launch"), "leviathan": ("cephalid", "passive")}
     for uid, (o, glyph) in ults.items():
         img = skill_icon(OC[o], glyph)
         for i in range(32):  # golden frame marks an ultimate
@@ -4220,6 +4296,7 @@ def main():
     items.update(dungeon_icons(obj_imgs))
     items.update(archer_icons(obj_imgs))
     items.update(mage_icons())
+    items.update(alien_icons())
     items["core"] = fit32(obj_imgs["core"])
     items["scrap_metal"] = fit32(obj_imgs["scrap_pile"])
     items["circuit_board"] = x2(i_page(hexc("30a060")))

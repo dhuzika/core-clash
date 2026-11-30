@@ -184,12 +184,15 @@ const APPRENTICE := {"sword": "apprentice_sword", "spear": "apprentice_spear", "
 	"staff": "apprentice_staff", "wand": "apprentice_wand", "scepter": "apprentice_scepter", "ritual": "apprentice_ritual_dagger",
 	"runes": "apprentice_runes", "tome": "apprentice_tome",
 	"claws": "apprentice_claws", "glaive": "apprentice_glaive", "blaster": "apprentice_blaster", "psi": "apprentice_psi_focus",
-	"lash": "apprentice_lash", "carapace": "apprentice_carapace"}
-const DEFAULT_START := {"knight": "sword", "archer": "shortbow", "mage": "wand", "alien": "claws"}
+	"lash": "apprentice_lash", "carapace": "apprentice_carapace",
+	"blade": "apprentice_mono_blade", "fist": "apprentice_power_fist", "rifle": "apprentice_rail_rifle", "smg": "apprentice_pulse_smg",
+	"launcher": "apprentice_rocket_launcher", "shield_gen": "apprentice_shield_gen"}
+const DEFAULT_START := {"knight": "sword", "archer": "shortbow", "mage": "wand", "alien": "claws", "android": "blade"}
 # which world each class lives in (picking a class from another world swaps the map)
 const CLASS_WORLD := {"knight": "medieval", "archer": "medieval", "mage": "medieval", "alien": "scifi", "android": "scifi", "human": "scifi"}
-const DEFAULT_OFFHAND := {"archer": "apprentice_quiver", "mage": "apprentice_tome", "alien": "apprentice_carapace"}
-const OFFHAND_CLASSES := ["shield", "quiver", "tome", "carapace"]
+const DEFAULT_OFFHAND := {"archer": "apprentice_quiver", "mage": "apprentice_tome", "alien": "apprentice_carapace", "android": "apprentice_shield_gen"}
+const OFFHAND_CLASSES := ["shield", "quiver", "tome", "carapace", "shield_gen"]
+const SHIELD_LIKE := ["carapace", "shield_gen"]   # off-hands that are "shield": true items with their own skill class
 
 
 func become_class(cls: String, start := "") -> void:
@@ -230,6 +233,11 @@ func become_class(cls: String, start := "") -> void:
 		sprite.texture = load("res://assets/creatures/alien.png")
 		kit = AlienKit.new()
 		add_child(kit)
+	elif cls == "android":
+		defaults = ["mono_slash", "energy_barrier", "rail_shot"]
+		sprite.texture = load("res://assets/creatures/android.png")
+		kit = AndroidKit.new()
+		add_child(kit)
 	else:
 		sprite.texture = load("res://assets/creatures/player.png")
 	# starting gear: the class's usual weapon (+ quiver / tome), with your chosen apprentice weapon equipped
@@ -261,7 +269,7 @@ func become_class(cls: String, start := "") -> void:
 
 
 func class_title() -> String:
-	return {"archer": "Archer", "mage": "Mage", "alien": "Alien"}.get(char_class, "Knight")
+	return {"archer": "Archer", "mage": "Mage", "alien": "Alien", "android": "Android"}.get(char_class, "Knight")
 
 
 func weapon_def() -> Dictionary:
@@ -311,9 +319,9 @@ func offhand_class() -> String:
 
 func holds_class(cls: String) -> bool:
 	if cls == "shield":
-		return has_shield() and offhand_class() != "carapace"
-	if cls == "carapace":
-		return has_shield() and offhand_class() == "carapace"
+		return has_shield() and not offhand_class() in SHIELD_LIKE
+	if cls in SHIELD_LIKE:
+		return has_shield() and offhand_class() == cls
 	if cls == "tome":
 		return has_tome()
 	if cls == "quiver":
@@ -2481,7 +2489,9 @@ func use_at(m: Vector2) -> bool:
 					if t.get("holy", false):
 						hd *= 4.0 if e is Enemy and e.def.get("undead", false) else 0.5
 					e.take_damage(hd, self)
-					if is_instance_valid(e) and not e.dead and not t.get("holy", false):
+					if is_instance_valid(e) and not e.dead and t.has("stun"):   # EMP grenade
+						e.add_status("stun", float(t.stun))
+					elif is_instance_valid(e) and not e.dead and not t.get("holy", false):
 						e.poison(dmg * 0.25, float(t.get("burn", t.get("poison", 4.0))))
 						if t.has("poison"):
 							e.add_status("slow", 2.0))
@@ -2776,6 +2786,8 @@ func take_damage(amount: float, attacker: Creature = null, melee: bool = false) 
 				Game.message("Your slime coating wore off.", Color(0.6, 0.8, 0.6))
 		if not blocked and randf() < dodge:
 			Game.float_text(global_position + Vector2(0, -30), "dodge", Color(0.6, 1, 0.8))
+			if kit != null:
+				kit.on_dodge()
 			return
 		if stances.has("berserk"):
 			amount *= 1.25

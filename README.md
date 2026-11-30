@@ -190,7 +190,21 @@ Sci-fi world, early game only so far (levels 1-30):
 - Items belong to a world (Items.world_of: explicit "world", else gear / potions / bombs = medieval, materials /
   building / defenses / tools = both). The crafting window only shows the world you're in.
 - 1v1 staging + raid: about a third of the usual creatures, spawning ~3x slower (Spawner.MATCH_SPAWN_K).
-- No caves or dungeons yet. Android and
+- **Android class** (scripts/player/android_kit.gd, Orders "juggernaut" / "infiltrator" / "technomancer"):
+  - Juggernaut (tank): Reinforced Frame, Kinetic Plating, Steady Platform, Shield Matrix, Self-Repair, Mag Anchor,
+    Overload Core, Heavy Plating, Retaliation Protocol, Reactor, Failsafe, Crushing Weight.
+    R: Missile Barrage → Siege Mode → Titan Mech.
+  - Infiltrator (stealth / crits): Targeting AI, Optical Camo, Disruptor, Overclocked Legs, Weak Point Scan, Backstab
+    Protocol, Evasion Matrix, Ghost Protocol, Nanoblades, Phase Dodge, Kill Switch, Afterimage.
+    R: Cloak → System Hack → Assassination Protocol.
+  - Technomancer (drones): Companion Drone (+ Drone Bay, Drone Fleet = 3), Nanite Repair, Overclocked Drones,
+    Recycling, EMP Pulse, Volatile Drones, Efficient Code, Hardlight Frames, Backup Body, Linked Minds.
+    R: Deploy Turret → Swarm Protocol → Orbital Strike.
+  - Weapon types (Skills.ANDROID_CLASSES): Mono-Blade, Power Fist, Rail Rifle, Pulse SMG, Rocket Launcher, Shield
+    Generator (off-hand, "shield": true + "class": "shield_gen"); 3 crafted weapons each + Warden's Fist / Queen's
+    Railgun from the bosses; Combat Chassis, Stealth Suit, Thruster Boots, Targeting Chip, Power Core Ring, Android
+    Heart; Repair Kit, EMP Grenade (stuns), Overclock Chip.
+- No caves or dungeons yet. Human and
   Human later. Until then the Sci-fi tab has "Explore as Knight / Archer / Mage" to try the world.
 - Medieval creatures never spawn there (Monsters.world_of + Spawner); wood / stone / ores still drop so building works.
 

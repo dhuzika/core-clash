@@ -46,3 +46,5 @@ func frozen() -> bool: return false   # stasis: can't act, can't be hurt
 func status_mult(_n: String) -> float: return 1.0   # stun / root / slow length (0 = immune)
 func melee_reach_bonus() -> float: return 0.0
 func dodge_cap() -> float: return 0.6
+func on_dodge() -> void: pass
+func summon_mult() -> float: return 1.0   # drones / turrets / undead damage

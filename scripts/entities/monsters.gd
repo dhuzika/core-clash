@@ -510,7 +510,7 @@ const MONSTERS := {
 				"radius": 5.0, "dmg": 0.7, "color": [1.0, 0.4, 0.3]},
 			{"type": "charge", "trigger": 200.0, "windup": 1.0, "recover": 1.0, "cd": 6.0, "speed": 330.0, "time": 0.7, "stun": 1.5, "dmg": 1.6},
 			{"type": "slam", "trigger": 50.0, "windup": 0.9, "recover": 1.0, "radius": 72.0, "dmg": 1.4}],
-		"traits": {"armored": 0.3}, "drops": [["warden_core", 1, 1, 0.6], ["warden_cannon", 1, 1, 0.2], ["android_core", 1, 1, 0.4], ["power_cell", 2, 4, 1.0], ["servo_motor", 2, 3, 1.0], ["coins", 30, 70, 1.0]]},
+		"traits": {"armored": 0.3}, "drops": [["warden_core", 1, 1, 0.6], ["warden_cannon", 1, 1, 0.2], ["warden_fist", 1, 1, 0.2], ["android_core", 1, 1, 0.4], ["power_cell", 2, 4, 1.0], ["servo_motor", 2, 3, 1.0], ["coins", 30, 70, 1.0]]},
 	# ============================================================ SCI-FI: XENO WILDS (levels 14-30): hives, spores, crystals, psionics
 	"lumen_moth": {"name": "Lumen Moth", "biome": "xeno", "lvl": [14, 20], "hp": 0.4, "dmg": 0.0, "speed": 120.0, "radius": 6.0, "scale": 0.85,
 		"temper": "passive", "rarity": 6.0, "group": [2, 4], "xp": 0.4,
@@ -579,7 +579,7 @@ const MONSTERS := {
 			{"type": "spray", "trigger": 280.0, "windup": 0.9, "recover": 0.9, "cd": 5.0, "count": 6, "spread": 70.0, "style": "orb", "speed": 260.0, "range": 290.0,
 				"radius": 6.0, "dmg": 0.7, "color": [0.7, 1.0, 0.2], "effect": {"poison": 3.0}},
 			{"type": "slam", "trigger": 54.0, "windup": 0.9, "recover": 1.0, "radius": 78.0, "dmg": 1.5}],
-		"traits": {"armored": 0.25}, "drops": [["queen_jelly", 1, 1, 0.6], ["queens_sting", 1, 1, 0.2], ["chitin_plate", 3, 5, 1.0], ["psi_membrane", 1, 3, 1.0], ["xeno_crystal", 2, 4, 1.0]]},
+		"traits": {"armored": 0.25}, "drops": [["queen_jelly", 1, 1, 0.6], ["queens_sting", 1, 1, 0.2], ["queens_railgun", 1, 1, 0.2], ["chitin_plate", 3, 5, 1.0], ["psi_membrane", 1, 3, 1.0], ["xeno_crystal", 2, 4, 1.0]]},
 	# ============================================================ DUNGEON creatures (rarity 0: only spawned by dungeons)
 	# extra attack types:  summon (kinds, count, max)  spray (count, spread, projectile)  leap (radius, time)
 	#                      explode (radius: dies)  cloud (radius, time, dps; at "self" or the target)

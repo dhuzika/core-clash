@@ -19,12 +19,15 @@ const CLASSES := ["sword", "spear", "club", "axe", "dagger", "shield"]          
 const ARCHER_CLASSES := ["shortbow", "longbow", "crossbow", "sling", "knife", "quiver"]
 const MAGE_CLASSES := ["staff", "wand", "scepter", "ritual", "runes", "tome"]
 const ALIEN_CLASSES := ["claws", "glaive", "blaster", "psi", "lash", "carapace"]
+const ANDROID_CLASSES := ["blade", "fist", "rifle", "smg", "launcher", "shield_gen"]
 const MEDIEVAL_CLASSES := CLASSES + ARCHER_CLASSES + MAGE_CLASSES
-const ALL_CLASSES := MEDIEVAL_CLASSES + ALIEN_CLASSES
+const SCIFI_CLASSES := ALIEN_CLASSES + ANDROID_CLASSES
+const ALL_CLASSES := MEDIEVAL_CLASSES + SCIFI_CLASSES
 const CLASS_NAMES := {"sword": "Sword", "spear": "Spear", "club": "Club", "axe": "Axe", "dagger": "Dagger & Claws", "shield": "Shield",
 	"shortbow": "Shortbow", "longbow": "Longbow", "crossbow": "Crossbow", "sling": "Sling", "knife": "Hunting Knife", "quiver": "Quiver",
 	"staff": "Staff", "wand": "Wand", "scepter": "Scepter", "ritual": "Ritual Dagger", "runes": "Rune Stones", "tome": "Tome",
-	"claws": "Bio-Claws", "glaive": "Plasma Glaive", "blaster": "Plasma Blaster", "psi": "Psi Focus", "lash": "Tendril Lash", "carapace": "Carapace"}
+	"claws": "Bio-Claws", "glaive": "Plasma Glaive", "blaster": "Plasma Blaster", "psi": "Psi Focus", "lash": "Tendril Lash", "carapace": "Carapace",
+	"blade": "Mono-Blade", "fist": "Power Fist", "rifle": "Rail Rifle", "smg": "Pulse SMG", "launcher": "Rocket Launcher", "shield_gen": "Shield Generator"}
 const CLASS_COLORS := {"sword": Color(0.75, 0.8, 0.95), "spear": Color(0.95, 0.85, 0.5), "club": Color(0.75, 0.55, 0.35),
 	"axe": Color(0.9, 0.45, 0.35), "dagger": Color(0.6, 0.9, 0.6), "shield": Color(0.55, 0.7, 1.0),
 	"shortbow": Color(0.6, 0.9, 0.5), "longbow": Color(0.95, 0.8, 0.45), "crossbow": Color(0.75, 0.75, 0.85),
@@ -32,7 +35,9 @@ const CLASS_COLORS := {"sword": Color(0.75, 0.8, 0.95), "spear": Color(0.95, 0.8
 	"staff": Color(0.55, 0.65, 1.0), "wand": Color(0.85, 0.6, 1.0), "scepter": Color(1.0, 0.85, 0.45),
 	"ritual": Color(0.85, 0.25, 0.4), "runes": Color(0.45, 0.9, 0.95), "tome": Color(0.6, 1.0, 0.65),
 	"claws": Color(0.55, 0.9, 0.35), "glaive": Color(0.4, 0.85, 1.0), "blaster": Color(1.0, 0.45, 0.6),
-	"psi": Color(0.75, 0.6, 1.0), "lash": Color(0.95, 0.4, 0.8), "carapace": Color(0.6, 0.75, 0.45)}
+	"psi": Color(0.75, 0.6, 1.0), "lash": Color(0.95, 0.4, 0.8), "carapace": Color(0.6, 0.75, 0.45),
+	"blade": Color(0.55, 0.95, 1.0), "fist": Color(1.0, 0.65, 0.3), "rifle": Color(0.6, 0.75, 1.0),
+	"smg": Color(1.0, 0.9, 0.4), "launcher": Color(1.0, 0.45, 0.35), "shield_gen": Color(0.45, 0.85, 1.0)}
 
 
 static func classes_for(char_class: String) -> Array:
@@ -40,6 +45,8 @@ static func classes_for(char_class: String) -> Array:
 		return MAGE_CLASSES
 	if char_class == "alien":
 		return ALIEN_CLASSES
+	if char_class == "android":
+		return ANDROID_CLASSES
 	return ARCHER_CLASSES if char_class == "archer" else CLASSES
 # weapon level needed for each tier
 const TIER_LEVEL := {1: 1, 2: 2, 3: 4, 4: 7}
@@ -370,6 +377,72 @@ const DEFS := {
 		"desc": "For 5s take 50% less damage and reflect 30% of melee hits."},
 	"ca_thick": {"class": "carapace", "tier": 2, "kind": "passive", "name": "Thick Shell", "desc": "+5 defense with a Carapace."},
 	"ca_spines": {"class": "carapace", "tier": 3, "kind": "passive", "name": "Spined Shell", "desc": "With a Carapace, melee attackers take 15% of their hit back."},
+	# ================================================================ ANDROID: MONO-BLADE — precise, quick, deadly
+	"mono_slash": {"class": "blade", "tier": 1, "kind": "arc", "name": "Mono Slash", "cd": 4.0,
+		"radius": 48.0, "angle": 70.0, "mult": 1.4, "desc": "A clean, wide cut with a monomolecular edge."},
+	"dash_cut": {"class": "blade", "tier": 2, "kind": "dash", "name": "Dash Cut", "cd": 7.0, "move": true,
+		"distance": 150.0, "radius": 36.0, "mult": 1.6, "desc": "Blur forward, cutting what you pass."},
+	"precision_strike": {"class": "blade", "tier": 3, "kind": "arc", "name": "Precision Strike", "cd": 9.0,
+		"radius": 44.0, "angle": 30.0, "mult": 2.4, "behind": 1.6, "desc": "A calculated strike: much stronger from behind."},
+	"blade_storm": {"class": "blade", "tier": 4, "kind": "multi_arc", "name": "Blade Storm", "cd": 13.0,
+		"radius": 58.0, "angle": 150.0, "mult": 0.55, "hits": 6, "gap": 0.08, "desc": "Six lightning-fast cuts in a wide arc."},
+	"bd_edge": {"class": "blade", "tier": 2, "kind": "passive", "name": "Honed Edge", "desc": "+10% critical hit chance with a Mono-Blade."},
+	"bd_swift": {"class": "blade", "tier": 3, "kind": "passive", "name": "Servo Wrists", "desc": "+12% attack speed with a Mono-Blade."},
+	# ================================================================ ANDROID: POWER FIST — heavy hits, stuns, knockback
+	"piston_punch": {"class": "fist", "tier": 1, "kind": "arc", "name": "Piston Punch", "cd": 4.5,
+		"radius": 40.0, "angle": 50.0, "mult": 1.6, "knock": 240.0, "desc": "A hydraulic punch that sends enemies flying."},
+	"ground_pound": {"class": "fist", "tier": 2, "kind": "around", "name": "Ground Pound", "cd": 8.0,
+		"radius": 70.0, "mult": 1.3, "stun": 0.6, "desc": "Smash the ground: hurts and stuns everything around you."},
+	"rocket_dash": {"class": "fist", "tier": 3, "kind": "dash", "name": "Rocket Dash", "cd": 9.0, "move": true,
+		"distance": 140.0, "radius": 40.0, "mult": 1.8, "knock": 280.0, "stun": 0.8, "desc": "Rocket-boosted charge: smash and stun what you hit."},
+	"seismic_slam": {"class": "fist", "tier": 4, "kind": "line", "name": "Seismic Slam", "cd": 12.0,
+		"length": 170.0, "width": 30.0, "mult": 2.3, "stun": 1.0, "desc": "A shockwave that rips through the ground in a line."},
+	"pf_heavy": {"class": "fist", "tier": 2, "kind": "passive", "name": "Heavy Knuckles", "desc": "Power Fist basic attacks knock enemies back."},
+	"pf_armor": {"class": "fist", "tier": 3, "kind": "passive", "name": "Armored Arms", "desc": "+5 defense with a Power Fist."},
+	# ================================================================ ANDROID: RAIL RIFLE — long range, piercing
+	"rail_shot": {"class": "rifle", "tier": 1, "kind": "shot", "name": "Rail Shot", "cd": 5.0,
+		"delay": 0.3, "mult": 2.0, "pierce": true, "speed": 820.0, "range": 380.0, "style": "arrow", "desc": "A hypersonic slug that pierces everything in a line."},
+	"suppressing_fire": {"class": "rifle", "tier": 2, "kind": "shot", "name": "Suppressing Fire", "cd": 7.0,
+		"count": 4, "gap": 0.1, "mult": 0.6, "slow": 1.0, "speed": 700.0, "range": 320.0, "style": "arrow", "desc": "Four quick shots that slow."},
+	"concussive_round": {"class": "rifle", "tier": 3, "kind": "shot", "name": "Concussive Round", "cd": 9.0,
+		"mult": 1.4, "stun": 1.2, "speed": 700.0, "range": 340.0, "style": "orb", "desc": "A heavy round that stuns."},
+	"overcharged_rail": {"class": "rifle", "tier": 4, "kind": "shot", "name": "Overcharged Rail", "cd": 15.0,
+		"delay": 0.8, "mult": 4.2, "pierce": true, "speed": 960.0, "range": 600.0, "style": "arrow", "desc": "Charge... then a devastating shot across the screen."},
+	"rf_scope": {"class": "rifle", "tier": 2, "kind": "passive", "name": "Smart Scope", "desc": "+60 range with a Rail Rifle."},
+	"rf_pierce": {"class": "rifle", "tier": 3, "kind": "passive", "name": "Penetrator Rounds", "desc": "Rail Rifle shots pass through enemies."},
+	# ================================================================ ANDROID: PULSE SMG — fast, mobile
+	"burst_fire": {"class": "smg", "tier": 1, "kind": "shot", "name": "Burst Fire", "cd": 4.0,
+		"count": 5, "gap": 0.07, "mult": 0.42, "speed": 640.0, "range": 230.0, "style": "orb", "desc": "A quick five-round burst."},
+	"pulse_spray": {"class": "smg", "tier": 2, "kind": "shot", "name": "Pulse Spray", "cd": 7.0,
+		"count": 7, "spread": 50.0, "mult": 0.42, "speed": 600.0, "range": 210.0, "style": "orb", "desc": "Hose a cone of pulse rounds."},
+	"rolling_burst": {"class": "smg", "tier": 3, "kind": "shot", "name": "Rolling Burst", "cd": 8.0, "move": true,
+		"back": 110.0, "count": 3, "gap": 0.08, "mult": 0.7, "speed": 640.0, "range": 230.0, "style": "orb", "desc": "Roll away from the mouse and fire a burst at it."},
+	"suppression_field": {"class": "smg", "tier": 4, "kind": "rain", "name": "Suppression Field", "cd": 12.0,
+		"count": 12, "radius": 72.0, "time": 1.4, "mult": 0.45, "range": 260.0, "desc": "Saturate an area with fire for 1.4s."},
+	"smg_rapid": {"class": "smg", "tier": 2, "kind": "passive", "name": "Hair Trigger", "desc": "+15% attack speed with a Pulse SMG."},
+	"smg_mobile": {"class": "smg", "tier": 3, "kind": "passive", "name": "Light Frame", "desc": "+10% move speed with a Pulse SMG."},
+	# ================================================================ ANDROID: ROCKET LAUNCHER — explosions
+	"rocket": {"class": "launcher", "tier": 1, "kind": "shot", "name": "Rocket", "cd": 5.0,
+		"mult": 1.5, "explode": 52.0, "speed": 420.0, "range": 300.0, "style": "orb", "desc": "A rocket that explodes on impact."},
+	"cluster_rocket": {"class": "launcher", "tier": 2, "kind": "shot", "name": "Cluster Rockets", "cd": 8.0,
+		"count": 3, "spread": 30.0, "mult": 0.8, "explode": 40.0, "speed": 400.0, "range": 280.0, "style": "orb", "desc": "Three rockets in a fan."},
+	"napalm_strike": {"class": "launcher", "tier": 3, "kind": "rain", "name": "Napalm Strike", "cd": 10.0,
+		"count": 1, "radius": 70.0, "mult": 1.6, "poison": 4.0, "range": 300.0, "desc": "A burning blast that sets the area's enemies alight."},
+	"micro_missiles": {"class": "launcher", "tier": 4, "kind": "rain", "name": "Micro Missiles", "cd": 13.0,
+		"count": 12, "radius": 90.0, "time": 1.0, "mult": 0.55, "range": 300.0, "desc": "A swarm of small missiles pounds an area."},
+	"rl_blast": {"class": "launcher", "tier": 2, "kind": "passive", "name": "Bigger Warheads", "desc": "+20% skill damage with a Rocket Launcher."},
+	"rl_reload": {"class": "launcher", "tier": 3, "kind": "passive", "name": "Autoloader", "desc": "Rocket Launcher skills recharge 15% faster."},
+	# ================================================================ ANDROID: SHIELD GENERATOR (off-hand) — energy shields
+	"energy_barrier": {"class": "shield_gen", "tier": 1, "kind": "stance", "name": "Energy Barrier", "cd": 7.0, "time": 2.5,
+		"desc": "Project a barrier for 2.5s: take 60% less damage."},
+	"pulse_wave": {"class": "shield_gen", "tier": 2, "kind": "around", "name": "Pulse Wave", "cd": 8.0,
+		"radius": 72.0, "mult": 0.9, "knock": 260.0, "desc": "Discharge the shield: a wave that throws enemies away."},
+	"overshield": {"class": "shield_gen", "tier": 3, "kind": "stance", "name": "Overshield", "cd": 16.0, "time": 6.0,
+		"desc": "Gain a shield that absorbs 25% of your max health (6s)."},
+	"deflector_dome": {"class": "shield_gen", "tier": 4, "kind": "stance", "name": "Deflector Dome", "cd": 18.0, "time": 4.0,
+		"desc": "For 4s ranged attacks can't hurt you, and melee hits do 40% less."},
+	"sg_cap": {"class": "shield_gen", "tier": 2, "kind": "passive", "name": "Capacitors", "desc": "+5 defense with a Shield Generator."},
+	"sg_recharge": {"class": "shield_gen", "tier": 3, "kind": "passive", "name": "Fast Recharge", "desc": "Energy Barrier's cooldown is 30% shorter."},
 	"mana_shield": {"class": "tome", "tier": 1, "kind": "barrier", "name": "Mana Shield", "cd": 12.0,
 		"shield": 0.2, "desc": "A shield of mana absorbs damage worth 20% of your max health."},
 	"mend": {"class": "tome", "tier": 2, "kind": "barrier", "name": "Mend", "cd": 14.0,
@@ -432,7 +505,8 @@ static func rank_text(id: String) -> String:
 const STARTERS := {"sword": "cleave", "spear": "thrust", "club": "smash", "axe": "chop", "dagger": "flurry", "shield": "block",
 	"shortbow": "quickdraw", "longbow": "power_shot", "crossbow": "heavy_bolt", "sling": "skipping_stone", "knife": "slash", "quiver": "fire_arrow",
 	"staff": "arcane_burst", "wand": "magic_missiles", "scepter": "arcane_slash", "ritual": "siphon", "runes": "explosive_rune", "tome": "mana_shield",
-	"claws": "lacerate", "glaive": "plasma_sweep", "blaster": "charged_shot", "psi": "mind_spike", "lash": "tendril_whip", "carapace": "harden"}
+	"claws": "lacerate", "glaive": "plasma_sweep", "blaster": "charged_shot", "psi": "mind_spike", "lash": "tendril_whip", "carapace": "harden",
+	"blade": "mono_slash", "fist": "piston_punch", "rifle": "rail_shot", "smg": "burst_fire", "launcher": "rocket", "shield_gen": "energy_barrier"}
 
 
 static func xp_to_next(lvl: int) -> int:

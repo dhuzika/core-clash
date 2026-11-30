@@ -638,8 +638,10 @@ const SCIFI_LOOT := {
 		["spore_bomb", 0, 2], ["acid_gland", 0, 2], ["coins", 10, 35]],
 }
 # a lucky crate also holds a piece of gear
-const SCIFI_GEAR := {1: ["scrap_talons", "scrap_glaive", "scrap_blaster", "circuit_focus", "fiber_whip", "scrap_plate", "scavenger_rig", "mag_boots", "circuit_ring"],
-	2: ["servo_claws", "arc_glaive", "pulse_rifle", "charged_focus", "shock_lash", "synth_shell", "synth_plating", "psi_ring", "xeno_striders"]}
+const SCIFI_GEAR := {1: ["scrap_talons", "scrap_glaive", "scrap_blaster", "circuit_focus", "fiber_whip", "scrap_plate", "scavenger_rig", "mag_boots", "circuit_ring",
+		"scrap_katana", "scrap_knuckles", "scrap_rifle", "scrap_smg", "scrap_launcher", "scrap_projector", "repair_kit", "emp_grenade"],
+	2: ["servo_claws", "arc_glaive", "pulse_rifle", "charged_focus", "shock_lash", "synth_shell", "synth_plating", "psi_ring", "xeno_striders",
+		"servo_saber", "hydraulic_fist", "rail_carbine", "pulse_smg", "rocket_pod", "shield_emitter", "stealth_suit", "thruster_boots", "overclock_chip"]}
 
 
 func _roll_scifi_loot(lvl: int) -> Array:

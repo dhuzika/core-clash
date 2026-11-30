@@ -76,9 +76,10 @@ func _ready() -> void:
 
 func damage() -> float:
 	var p := _owner()
+	var km: float = p.kit.summon_mult() if p.kit != null else 1.0
 	if _def.has("dmg_abs"):   # undead hit like the monster they were
-		return float(_def.dmg_abs) * (1.0 + p.order_minor("summon_dmg")) * (1.3 if p.has_milestone("dark_pact") else 1.0)
-	var d := p.attack_damage() * float(_def.dmg) * (1.0 + p.order_minor("summon_dmg"))
+		return float(_def.dmg_abs) * (1.0 + p.order_minor("summon_dmg")) * (1.3 if p.has_milestone("dark_pact") else 1.0) * km
+	var d := p.attack_damage() * float(_def.dmg) * (1.0 + p.order_minor("summon_dmg")) * km
 	if p.has_milestone("celestial_guidance"):
 		d *= 1.3
 	if p.has_milestone("night_sky") and Game.is_night():

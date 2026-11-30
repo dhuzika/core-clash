@@ -21,6 +21,7 @@ const CAVE_COLS := 4
 const DUNGEON_COLS := 2      # dungeon interiors are laid out in 2 columns
 
 var seed := 0
+var kind := "medieval"   # "medieval" or "scifi" (Defs.WORLDS): decides biomes, structures, caves, dungeons
 var W := 0            # overworld size in tiles
 var H := 0
 var cw := 0           # coarse size
@@ -63,8 +64,9 @@ var n_flower: FastNoiseLite
 
 
 
-func generate(p_seed: int, w: int, h: int) -> void:
+func generate(p_seed: int, w: int, h: int, p_kind: String = "medieval") -> void:
 	seed = p_seed
+	kind = p_kind
 	W = w
 	H = h
 	cw = w / SCALE
@@ -94,8 +96,9 @@ func generate(p_seed: int, w: int, h: int) -> void:
 	_make_ridges()
 	_make_rivers()
 	_place_pois()
-	_place_caves()
-	_place_dungeons()
+	if kind == "medieval":   # the sci-fi world has no caves or dungeons yet
+		_place_caves()
+		_place_dungeons()
 
 
 # ================================================================ helpers
@@ -372,6 +375,9 @@ func _assign_biomes() -> void:
 	# tiers by area quantiles of walking distance -> same proportions every run
 	var order: Array = range(regions.size())
 	order.sort_custom(func(a, b): return regions[a].avg < regions[b].avg)
+	if kind == "scifi":
+		_assign_scifi_biomes(order)
+		return
 	var total := 0
 	for r in regions:
 		total += r.area
@@ -481,25 +487,47 @@ func _assign_biomes() -> void:
 		biome[i] = Defs.B_OCEAN if region[i] < 0 else regions[region[i]].biome
 
 
+func _assign_scifi_biomes(order: Array) -> void:
+	## Sci-fi early game: the Ruined Colony around the spawn, the Xeno Wilds beyond it.
+	var total := 0
+	for r in regions:
+		total += r.area
+	var acc := 0
+	for k in order:
+		var frac := float(acc) / total
+		regions[k].tier = 1
+		regions[k].biome = Defs.B_COLONY if frac < 0.45 else Defs.B_XENO
+		acc += regions[k].area
+	volcano_center = regions[order[order.size() - 1]].center * SCALE + Vector2i(4, 4)
+	biome.resize(cw * ch)
+	for i in cw * ch:
+		biome[i] = Defs.B_OCEAN if region[i] < 0 else regions[region[i]].biome
+
+
 # ================================================================ 7. levels
 func _make_levels() -> void:
 	# smooth inside each tier: map that tier's distance range onto its level range
-	var dmin := {1: 1e9, 2: 1e9, 3: 1e9, 4: 1e9}
-	var dmax := {1: -1e9, 2: -1e9, 3: -1e9, 4: -1e9}
+	var dmin := {}
+	var dmax := {}
 	for i in cw * ch:
 		if land[i] == 1:
-			var t := tier_of(biome[i])
-			dmin[t] = minf(dmin[t], dist[i])
-			dmax[t] = maxf(dmax[t], dist[i])
+			var t := _level_group(biome[i])
+			dmin[t] = minf(dmin.get(t, 1e9), dist[i])
+			dmax[t] = maxf(dmax.get(t, -1e9), dist[i])
 	level.resize(cw * ch)
 	for i in cw * ch:
 		if land[i] == 0:
 			level[i] = 0.0
 			continue
-		var t := tier_of(biome[i])
+		var t := _level_group(biome[i])
 		var k := clampf((dist[i] - dmin[t]) / maxf(0.001, dmax[t] - dmin[t]), 0.0, 1.0)
-		var lr: Vector2 = Defs.TIER_LEVELS[t]
+		var lr: Vector2 = Defs.level_range(biome[i])
 		level[i] = lerpf(lr.x, lr.y, k)
+
+
+func _level_group(b: int) -> int:
+	## Biomes with their own level range (sci-fi) spread their levels on their own; others by tier.
+	return 100 + b if Defs.biome(b).has("levels") else tier_of(b)
 
 
 # ================================================================ 8. ridges
@@ -513,7 +541,7 @@ func _make_ridges() -> void:
 				continue
 			if Vector2(x, y).distance_to(Vector2(spawn_coarse)) < 8.0:
 				continue
-			var thr: float = {1: 9.0, 2: 0.93, 3: 0.86, 4: 0.9}[tier_of(biome[i])]
+			var thr: float = float(Defs.biome(biome[i]).get("ridge", {1: 9.0, 2: 0.93, 3: 0.86, 4: 0.9}[tier_of(biome[i])]))
 			if biome[i] == Defs.B_JUNGLE:
 				thr = 0.96
 			if 1.0 - absf(n.get_noise_2d(x, y)) > thr:
@@ -644,10 +672,11 @@ func _place_pois() -> void:
 	poi_chunks.clear()
 	var srng := RandomNumberGenerator.new()
 	srng.seed = seed * 7 + 3
-	_add_poi("dragon_lair", volcano_center, srng)
-	_place_troll_bridges(srng)
+	if kind == "medieval":
+		_add_poi("dragon_lair", volcano_center, srng)
+		_place_troll_bridges(srng)
 	# something to discover right away, a short walk from spawn
-	for attempt in 40:
+	for attempt in (40 if kind == "medieval" else 0):
 		var a := srng.randf() * TAU
 		var c := spawn_cell + Vector2i((Vector2.from_angle(a) * srng.randf_range(15.0, 22.0)).round())
 		var ci := coarse_index_at(Vector2(c))
@@ -664,7 +693,7 @@ func _place_pois() -> void:
 	var counts_by_type := {}
 	for b in by_biome:
 		var cells: Array = by_biome[b]
-		var budget := cells.size() / (40 if b == Defs.B_FOREST else 200)
+		var budget := cells.size() / (40 if b in [Defs.B_FOREST, Defs.B_COLONY] else (90 if b == Defs.B_XENO else 200))
 		var placed := 0
 		for attempt in budget * 25:
 			if placed >= budget:

@@ -15,7 +15,7 @@ static func overview(seeds: Array, out_path: String) -> void:
 	for k in seeds.size():
 		var t0 := Time.get_ticks_msec()
 		var L := WorldLayout.new()
-		L.generate(int(seeds[k]), Game.WORLD_W, Game.WORLD_H)
+		L.generate(int(seeds[k]), Game.WORLD_W, Game.WORLD_H, Game.world_kind)
 		var img := draw_layout(L)
 		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(8 + (k % 3) * (tile + 8), 8 + (k / 3) * (tile + 8)))
 		var types := {}
@@ -87,7 +87,7 @@ static func full(seed: int, out_path: String, step: int = 2) -> void:
 	## Every tile (sampled every `step` tiles), coloured like the minimap.
 	var t0 := Time.get_ticks_msec()
 	var L := WorldLayout.new()
-	L.generate(seed, Game.WORLD_W, Game.WORLD_H)
+	L.generate(seed, Game.WORLD_W, Game.WORLD_H, Game.world_kind)
 	var n := Game.WORLD_W / step
 	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
 	var CH := ChunkGen.CHUNK
@@ -107,7 +107,7 @@ static func full(seed: int, out_path: String, step: int = 2) -> void:
 static func area(seed: int, out_path: String, radius: int = 128) -> void:
 	## Every tile around the spawn, 3 px per tile, to judge vegetation / structures / trails.
 	var L := WorldLayout.new()
-	L.generate(seed, Game.WORLD_W, Game.WORLD_H)
+	L.generate(seed, Game.WORLD_W, Game.WORLD_H, Game.world_kind)
 	var o := L.spawn_cell - Vector2i(radius, radius)
 	var n := radius * 2
 	var img := Image.create(n * 3, n * 3, false, Image.FORMAT_RGB8)

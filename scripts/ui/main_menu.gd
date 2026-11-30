@@ -9,6 +9,8 @@ var _status: Label
 var _ip: LineEdit
 var _start: Button
 var _prep: SpinBox
+var _world: OptionButton
+const WORLD_CHOICES := [["choice", "Each player picks their world"], ["medieval", "Both in the Medieval world"], ["scifi", "Both in the Sci-fi world"]]
 
 
 func _ready() -> void:
@@ -97,6 +99,15 @@ func _host() -> void:
 	_prep.value = 30
 	row.add_child(_prep)
 	_box.add_child(row)
+	var wrow := HBoxContainer.new()
+	var wl := Label.new()
+	wl.text = "Worlds:"
+	wrow.add_child(wl)
+	_world = OptionButton.new()
+	for wc in WORLD_CHOICES:
+		_world.add_item(wc[1])
+	wrow.add_child(_world)
+	_box.add_child(wrow)
 	_status = _text("Waiting for your friend...")
 	_start = _button("Start the match", _start_match)
 	_start.disabled = true
@@ -125,7 +136,7 @@ func _on_connected() -> void:
 
 func _start_match() -> void:
 	var prep := float(_prep.value) * 60.0
-	Net.start_match({"prep": prep, "stage": 300.0, "raid": 360.0})
+	Net.start_match({"prep": prep, "stage": 300.0, "raid": 360.0, "world": WORLD_CHOICES[_world.selected][0]})
 
 
 func close_for_match() -> void:

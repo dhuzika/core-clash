@@ -8,6 +8,7 @@ const WORLD_H := 1536
 const DAY_LENGTH := 720.0  # seconds for a full day + night cycle
 
 var world_seed: int = 0
+var world_kind := "medieval"   # the world new maps are made in (the class you pick decides it)
 var skip_class_select := false
 var creative := false        # creative mode: F1 panel, T teleport, cheats
 var cheats: Dictionary = {}  # god, no_cd, fly, fast, free_craft, no_spawns, time_speed
@@ -20,6 +21,41 @@ var hud: Hud
 var dungeons: DungeonManager
 var match_mgr: Node = null   # MatchManager during a 1v1 (null in single player)
 var net: Node = null         # NetSync during a 1v1
+
+
+func swap_world(kind: String) -> void:
+	## Replace the current map with a fresh one of another world (same seed), and put the player at its spawn.
+	if world == null or world.kind == kind:
+		world_kind = kind
+		return
+	world_kind = kind
+	var old: World = world
+	var main := old.get_parent()
+	var p := player
+	for c in get_tree().get_nodes_in_group("allies"):
+		c.queue_free()
+	if p and p.get_parent() == old.ysort:
+		old.ysort.remove_child(p)
+	var w := World.new()
+	w.name = "World"
+	old.name = "OldWorld"
+	main.add_child(w)
+	main.move_child(w, old.get_index())
+	world = w
+	old.queue_free()
+	w.generate(world_seed, WORLD_W, WORLD_H, kind)
+	if p:
+		w.ysort.add_child(p)
+		p.global_position = w.cell_pos(w.spawn_cell)
+		p.respawn_point = Vector2.INF
+		var cam := p.get_viewport().get_camera_2d() if p.get_viewport() else null
+		if cam:
+			cam.reset_smoothing()
+	if dungeons:
+		dungeons.current = {}
+		dungeons.state = {}
+	if hud:
+		hud.rebind_world()
 
 
 func in_match() -> bool:
@@ -36,6 +72,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seed="):
 			world_seed = int(a.substr(7))
+		if a.begins_with("--world="):   # start (or preview) in another world, e.g. --world=scifi
+			world_kind = a.substr(8)
 	time = DAY_LENGTH * 7.0 / 24.0  # start at 07:00
 
 

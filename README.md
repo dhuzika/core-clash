@@ -155,6 +155,20 @@ Built from the crafting window (Defense tab), placed like walls. They fire on th
 - Traps: Blast Mine (explodes, hits everything around), Bear Trap (roots 2.5s), Fire Grate (sets you on fire, never used up)
 - All buildings are much sturdier: wood wall 220, stone wall 450, door 350, towers 350-650, core 4000. Arrow towers: 2 per 1v1.
 
+## Worlds: Medieval and Sci-fi
+Every class lives in a world (Player.CLASS_WORLD). The class screen has a tab per world; picking a class from the
+other world swaps the map (Game.swap_world, same seed). In a 1v1 the host picks "Each player picks their world",
+"Both Medieval" or "Both Sci-fi" (MatchManager.cfg.world); the attacker loads the defender's world kind.
+WorldLayout.kind / World.kind decide biomes, structures, caves and dungeons. `--world=scifi` starts there.
+Sci-fi world, early game only so far (levels 1-30):
+- Ruined Colony (levels 1-16, around the spawn): rusty dirt, cracked plating, toxic pools; scrap piles (scrap metal),
+  concrete rubble (stone), dead terminals (circuit boards), wrecked rovers, broken dome walls, flickering lamps.
+- Xeno Wilds (levels 14-30, beyond it): purple xeno moss, glowing growth, bioluminescent pools and rivers; glowcaps and
+  spine trees (wood, glow spores), xeno crystals, pod plants (bio-gel).
+- No caves or dungeons yet. Creatures: next step. Classes: Alien (Reptilian / Grey / Cephalid) coming; Android and
+  Human later. Until then the Sci-fi tab has "Explore as Knight / Archer / Mage" to try the world.
+- Medieval creatures never spawn there (Monsters.world_of + Spawner); wood / stone / ores still drop so building works.
+
 ## Snow biome (levels 25-50)
 The first mid-level biome with its own creatures; the Desert and the Jungle have theirs too (below).
 Snow creatures only spawn in the snow (monsters.gd `"biome": "snow"`, Monsters.BIOME_ROSTERS):

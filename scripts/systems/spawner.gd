@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 		if lpos.distance_to(p.global_position) < 700.0 and randf() < 0.45:
 			var kinds: Array = Defs.obj(w.get_object(lc)).get("lure", [])
 			var zone := w.level_at(lc)
-			var fits := kinds.filter(func(k): return Monsters.MONSTERS[k].get("rarity", 0.0) > 0.0 and zone >= int(Monsters.MONSTERS[k].lvl[0]) - 3 and (not Monsters.MONSTERS[k].get("night", false) or night))
+			var fits := kinds.filter(func(k): return Monsters.MONSTERS.has(k) and Monsters.world_of(k) == w.kind and Monsters.MONSTERS[k].get("rarity", 0.0) > 0.0 and zone >= int(Monsters.MONSTERS[k].lvl[0]) - 3 and (not Monsters.MONSTERS[k].get("night", false) or night))
 			if not fits.is_empty():
 				var spot := lpos + Vector2.from_angle(randf() * TAU) * randf_range(380.0, 480.0)
 				if w.is_walkable(w.world_to_cell(spot)):
@@ -113,6 +113,8 @@ func pick_for(c: Vector2i, night: bool) -> Dictionary:
 		var d: Dictionary = Monsters.MONSTERS[kind]
 		var weight := float(d.get("rarity", 0.0))
 		if weight <= 0.0:
+			continue
+		if Monsters.world_of(kind) != Game.world.kind:   # medieval creatures never show up in the sci-fi world (and back)
 			continue
 		if String(d.get("biome", "")) != roster:   # snow creatures stay in the snow, forest ones out of it
 			continue

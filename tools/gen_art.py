@@ -2512,6 +2512,57 @@ GROUND.extend([
 ])
 
 
+# ================================================================= sci-fi world ground
+def plating_tile():
+    img = new(32)
+    for y in range(32):
+        for x in range(32):
+            seam = x % 16 == 0 or y % 16 == 0
+            put(img, x, y, hexc("4e5258") if seam else rnd.choice([hexc("737880"), hexc("6e737b"), hexc("787d85")]))
+    for cx, cy in ((3, 3), (19, 3), (3, 19), (19, 19)):
+        put(img, cx, cy, hexc("a0a6ae"))
+    for _ in range(3):                      # cracks and rust
+        x, y = rnd.randrange(32), rnd.randrange(32)
+        for i in range(rnd.randint(3, 7)):
+            put(img, (x + i) % 32, (y + i // 2) % 32, hexc("3a3c40"))
+        put(img, x, y, hexc("8a5a3a"))
+    return img
+
+
+def toxic_tile():
+    img = g_noise([hexc("6a8a20"), hexc("648420"), hexc("709028")])
+    for _ in range(6):
+        blob(img, rnd.randrange(32), rnd.randrange(32), 1.6, 1.2, hexc("b0e040"), light=0.6)
+    return img
+
+
+def xeno_pool_tile():
+    img = g_noise([hexc("1e6a7a"), hexc("1a6474"), hexc("227080")])
+    for _ in range(8):
+        put(img, rnd.randrange(32), rnd.randrange(32), rnd.choice([hexc("70f0e0"), hexc("a0fff0")]))
+    return img
+
+
+def xeno_glow_tile():
+    img = g_noise([hexc("2a7a78"), hexc("267270"), hexc("2e8280")])
+    for _ in range(10):
+        cx, cy = rnd.randrange(32), rnd.randrange(32)
+        put(img, cx, cy, hexc("80ffe8"))
+        put(img, (cx + 1) % 32, cy, hexc("40c8b8"))
+    return img
+
+
+GROUND.extend([
+    ("rust_dirt", speckle([hexc("7a6050"), hexc("745a4a"), hexc("806656")], [hexc("9a5a30"), hexc("5a4a40"), hexc("8a8a8a")], 22)),
+    ("plating", plating_tile),
+    ("toxic_pool", toxic_tile),
+    ("xeno_moss", speckle([hexc("5a3478"), hexc("543070"), hexc("603a80")], [hexc("8a50b0"), hexc("3a2050"), hexc("40c0b0")], 26)),
+    ("xeno_glow", xeno_glow_tile),
+    ("xeno_pool", xeno_pool_tile),
+    ("grey_sand", speckle([hexc("9a9690"), hexc("94908a"), hexc("a09c96")], [hexc("7a7670"), hexc("b8b4ae")], 18)),
+])
+
+
 def d_block(img, x0, y0, x1, y1, top, front):
     """A 3/4-view stone block: lighter top face, darker front."""
     rect(img, x0, y0, x1, y0 + (y1 - y0) // 3, top)
@@ -3553,6 +3604,165 @@ OBJECTS.extend([
 ])
 
 
+# ================================================================= sci-fi world objects
+def o_scrap_pile():
+    img = new(64)
+    shadow(img, 32, 60, 15, 3)
+    for _ in range(14):
+        cx, cy = rnd.randint(20, 44), rnd.randint(44, 58)
+        w, h = rnd.randint(3, 7), rnd.randint(2, 4)
+        col = rnd.choice([hexc("7a7e86"), hexc("8a5a3a"), hexc("5a5e66"), hexc("9aa0a8"), hexc("6a4a32")])
+        rect(img, cx - w // 2, cy - h, cx + w // 2, cy, col)
+        rect(img, cx - w // 2, cy - h, cx + w // 2, cy - h, mul(col, 1.25))
+    for t in range(10):                         # a bent pipe sticking out
+        put(img, 36 + t // 2, 42 - t, hexc("a0a6ae"))
+    return img
+
+
+def o_concrete():
+    img = new(64)
+    shadow(img, 32, 60, 14, 3)
+    for cx, cy, w, h in ((26, 56, 9, 6), (38, 55, 8, 7), (32, 49, 7, 5)):
+        rect(img, cx - w, cy - h, cx + w, cy, hexc("8e8e8a"))
+        rect(img, cx - w, cy - h, cx + w, cy - h + 1, hexc("b0b0aa"))
+        rect(img, cx - w, cy, cx + w, cy, hexc("5a5a56"))
+    for t in range(8):                          # rebar
+        put(img, 24 + t, 44 - t // 2, hexc("8a5030"))
+    return img
+
+
+def o_terminal():
+    img = new(64)
+    shadow(img, 32, 61, 11, 3)
+    rect(img, 23, 34, 40, 61, hexc("3e444e"))
+    rect(img, 23, 34, 24, 61, hexc("5a626e"))
+    rect(img, 26, 37, 37, 46, hexc("12181a"))   # dark screen
+    rect(img, 27, 39, 31, 39, hexc("2a6a4a"))
+    rect(img, 27, 42, 34, 42, hexc("1e4a36"))
+    for x in range(26, 38, 3):
+        rect(img, x, 50, x + 1, 51, hexc("6a727e"))
+    put(img, 38, 56, hexc("c03020"))
+    return img
+
+
+def o_wreck():
+    img = new(64)
+    shadow(img, 32, 61, 20, 3)
+    rect(img, 12, 44, 52, 56, hexc("7a6252"))
+    rect(img, 12, 44, 52, 45, hexc("9a8270"))
+    rect(img, 18, 36, 42, 44, hexc("6a5446"))
+    rect(img, 21, 38, 39, 43, hexc("2a3a44"))   # cracked window
+    put(img, 25, 40, hexc("8ab0c8")); put(img, 34, 39, hexc("8ab0c8"))
+    for x0 in (16, 46):
+        blob(img, x0, 57, 4.5, 4, hexc("2a2a2e"), light=0.3)
+    for _ in range(10):
+        put(img, rnd.randint(13, 51), rnd.randint(45, 55), hexc("8a4a2a"))
+    return img
+
+
+def o_dome_wall():
+    img = new(64)
+    shadow(img, 32, 62, 17, 3)
+    for y in range(26, 63):
+        for x in range(16, 48):
+            put(img, x, y, mul(hexc("b4b8be"), rnd.uniform(0.94, 1.04)))
+    for y in (34, 46, 58):
+        rect(img, 16, y, 47, y, hexc("7a7e86"))
+    for x in (24, 40):
+        rect(img, x, 26, x, 62, hexc("7a7e86"))
+    for x in range(16, 48):                     # broken top edge
+        top = 26 + int(abs(math.sin(x * 0.7)) * 5 + rnd.random() * 2)
+        for y in range(24, top):
+            put(img, x, y, (0, 0, 0, 0))
+    rect(img, 28, 40, 34, 44, hexc("2a3a44"))   # a porthole
+    return img
+
+
+def o_lamp_post():
+    img = new(64)
+    shadow(img, 32, 61, 6, 2)
+    rect(img, 31, 18, 32, 61, hexc("6a6e76"))
+    rect(img, 29, 58, 34, 61, hexc("4a4e56"))
+    rect(img, 32, 18, 40, 19, hexc("6a6e76"))
+    blob(img, 40, 22, 3, 2.5, hexc("f0e8a0"), light=0.8)
+    return img
+
+
+def o_debris():
+    img = new(64)
+    for _ in range(5):
+        x, y = rnd.randint(22, 42), rnd.randint(50, 58)
+        rect(img, x, y, x + rnd.randint(1, 3), y + 1, rnd.choice([hexc("7a7e86"), hexc("8a5a3a"), hexc("9a9690")]))
+    return img
+
+
+def o_glowcap():
+    img = new(64)
+    shadow(img, 33, 59, 14, 4)
+    rect(img, 29, 32, 35, 59, hexc("c8d8d0"))
+    rect(img, 29, 32, 30, 59, hexc("e8f4f0"))
+    blob(img, 32, 26, 17, 10, hexc("2aa8b0"), jitter=0.06, light=0.5)
+    for _ in range(12):
+        put(img, rnd.randint(18, 46), rnd.randint(20, 32), rnd.choice([hexc("a0fff0"), hexc("e0fff8")]))
+    for x in range(17, 48, 3):                  # gills under the cap
+        put(img, x, 33, hexc("1a6a70"))
+    return img
+
+
+def o_spine_tree():
+    img = new(64)
+    shadow(img, 33, 59, 12, 4)
+    for y in range(14, 60):
+        w = 2 + (y - 14) // 14
+        rect(img, 32 - w, y, 32 + w, y, mul(hexc("6a3a78"), 0.9 + 0.15 * ((y // 3) % 2)))
+    for y0 in range(16, 52, 6):                 # spines
+        for side in (-1, 1):
+            for t in range(6 + (y0 % 4)):
+                put(img, 32 + side * (3 + t), y0 - t // 2, hexc("d0a0e0") if t > 3 else hexc("8a5a9a"))
+    blob(img, 32, 12, 4, 4, hexc("f070c0"), light=0.6)
+    return img
+
+
+def o_xeno_crystal():
+    img = new(64)
+    shadow(img, 32, 60, 13, 3)
+    for cx, h, w in ((26, 22, 4), (34, 30, 5), (40, 18, 3)):
+        for y in range(60 - h, 60):
+            ww = max(1, int(w * (y - (60 - h)) / h) + 1)
+            rect(img, cx - ww, y, cx + ww, y, hexc("b070f0") if y < 60 - h // 2 else hexc("7a40c0"))
+        rect(img, cx - 1, 60 - h + 2, cx - 1, 58, hexc("f0d8ff"))
+    return img
+
+
+def o_pod_plant():
+    img = new(64)
+    shadow(img, 32, 60, 11, 3)
+    for side in (-1, 1):
+        for t in range(16):
+            put(img, 32 + side * (t // 3), 60 - t, hexc("3a8a4a"))
+    for cx, cy in ((26, 44), (38, 42), (32, 38)):
+        blob(img, cx, cy, 4.5, 5.5, hexc("80d070"), light=0.55)
+        put(img, cx - 1, cy - 2, hexc("e0ffd0"))
+    return img
+
+
+def o_xeno_tuft():
+    img = new(64)
+    for _ in range(7):
+        x = rnd.randint(22, 42)
+        for t in range(rnd.randint(3, 6)):
+            put(img, x + (t % 2), 60 - t, rnd.choice([hexc("8a50b0"), hexc("40c0b0")]))
+    return img
+
+
+OBJECTS.extend([
+    ("scrap_pile", o_scrap_pile), ("concrete", o_concrete), ("terminal", o_terminal), ("wreck", o_wreck),
+    ("dome_wall", o_dome_wall), ("lamp_post", o_lamp_post), ("debris", o_debris),
+    ("glowcap", o_glowcap), ("spine_tree", o_spine_tree), ("xeno_crystal", o_xeno_crystal),
+    ("pod_plant", o_pod_plant), ("xeno_tuft", o_xeno_tuft),
+])
+
+
 def main():
     for d in (ASSETS, ITEMS, CREATURES):
         os.makedirs(d, exist_ok=True)
@@ -3813,6 +4023,11 @@ def main():
     items.update(archer_icons(obj_imgs))
     items.update(mage_icons())
     items["core"] = fit32(obj_imgs["core"])
+    items["scrap_metal"] = fit32(obj_imgs["scrap_pile"])
+    items["circuit_board"] = x2(i_page(hexc("30a060")))
+    items["glow_spore"] = x2(i_drop(hexc("70f0e0")))
+    items["bio_gel"] = x2(i_drop(hexc("80d070")))
+    items["xeno_crystal"] = fit32(obj_imgs["xeno_crystal"])
     for name in ("arrow_tower", "ballista", "stone_thrower", "flame_brazier", "tar_pit", "watch_bell", "palisade",
                  "iron_wall", "iron_door", "frost_tower", "venom_tower", "storm_spire", "mending_totem",
                  "blast_mine", "bear_trap", "fire_grate"):

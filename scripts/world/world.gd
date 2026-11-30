@@ -131,9 +131,13 @@ var _temp: Dictionary = {}     # Vector2i -> [seconds left, object] (Rampart wal
 var _regrow_tick := 0.0
 
 
-func generate(seed: int, w: int, h: int) -> void:
+var kind := "medieval"   # which world this is (Defs.WORLDS)
+
+
+func generate(seed: int, w: int, h: int, p_kind: String = "") -> void:
+	kind = p_kind if p_kind != "" else Game.world_kind
 	layout = WorldLayout.new()
-	layout.generate(seed, w, h)
+	layout.generate(seed, w, h, kind)
 	width = w
 	height = h
 	total_width = layout.total_width

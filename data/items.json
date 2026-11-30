@@ -432,5 +432,10 @@
   "mending_totem": {"name": "Mending Totem", "place": "mending_totem", "stack": 5, "desc": "Every 3s repairs your 3 most damaged buildings nearby and heals you a little if you stand close."},
   "blast_mine": {"name": "Blast Mine", "place": "blast_mine", "stack": 20, "desc": "Trap (one use): explodes, hurting whoever steps on it and everything around."},
   "bear_trap": {"name": "Bear Trap", "place": "bear_trap", "stack": 20, "desc": "Trap (one use): snaps shut, hurts and roots for 2.5 seconds."},
-  "fire_grate": {"name": "Fire Grate", "place": "fire_grate", "stack": 20, "desc": "Floor trap: sets whoever walks over it on fire. Never used up."}
+  "fire_grate": {"name": "Fire Grate", "place": "fire_grate", "stack": 20, "desc": "Floor trap: sets whoever walks over it on fire. Never used up."},
+  "scrap_metal": {"name": "Scrap Metal", "world": "scifi", "desc": "Twisted metal from the Ruined Colony. The base of most sci-fi gear."},
+  "circuit_board": {"name": "Circuit Board", "world": "scifi", "desc": "Salvaged electronics from dead terminals and wrecks."},
+  "glow_spore": {"name": "Glow Spore", "world": "scifi", "desc": "Luminous spores from glowcaps in the Xeno Wilds."},
+  "bio_gel": {"name": "Bio-Gel", "world": "scifi", "desc": "Living goo from xeno pod plants. Heals and binds."},
+  "xeno_crystal": {"name": "Xeno Crystal", "world": "scifi", "desc": "A humming violet crystal from the Xeno Wilds. Stores psionic energy."}
 }

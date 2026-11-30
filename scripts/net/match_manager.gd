@@ -22,7 +22,7 @@ var phase := "lobby"         # lobby, prep, staging, raid, over
 var battle := 0              # which battle of the match (0 = early game)
 var time_left := 0.0
 var role := ""               # "defender" / "attacker" (this computer)
-var cfg := {"prep": 1800.0, "stage": 300.0, "raid": 360.0}
+var cfg := {"prep": 1800.0, "stage": 300.0, "raid": 360.0, "world": "choice"}   # world: medieval / scifi / choice (each picks)
 var is_host := false
 var core_cell := Vector2i(-99999, -99999)
 var zone_center := Vector2.INF
@@ -233,7 +233,7 @@ func spawn_raider(state: Dictionary, peer: int) -> void:
 	for c in w.edited:
 		edits.append([c, w.get_ground(c), w.get_object(c)])
 	Game.net.send_world(Game.world_seed, edits, {"zone": zone_center, "base": base_center, "core": core_cell,
-		"owners": w.owners, "t": time_left})
+		"owners": w.owners, "t": time_left, "kind": w.kind})
 	Game.message("The raider has arrived to the %s%s." % [_direction(zone_center - base_center), (" with %d mercenar%s" % [mercs, "y" if mercs == 1 else "ies"]) if mercs > 0 else ""], Color(1, 0.6, 0.4))
 	if mercs > 0:
 		r.msg("%d mercenar%s came with you." % [mercs, "y" if mercs == 1 else "ies"], Color(1, 0.85, 0.5))
@@ -268,7 +268,7 @@ func enter_defender_world(seed_v: int, edits: Array, info: Dictionary) -> void:
 	Game.world = w
 	old.name = "OldWorld"
 	old.queue_free()
-	w.generate(seed_v, Game.WORLD_W, Game.WORLD_H)
+	w.generate(seed_v, Game.WORLD_W, Game.WORLD_H, String(info.get("kind", "medieval")))
 	for e in edits:
 		w.set_ground(e[0], e[1])
 		w.set_object(e[0], e[2])

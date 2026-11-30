@@ -184,6 +184,8 @@ const APPRENTICE := {"sword": "apprentice_sword", "spear": "apprentice_spear", "
 	"staff": "apprentice_staff", "wand": "apprentice_wand", "scepter": "apprentice_scepter", "ritual": "apprentice_ritual_dagger",
 	"runes": "apprentice_runes", "tome": "apprentice_tome"}
 const DEFAULT_START := {"knight": "sword", "archer": "shortbow", "mage": "wand"}
+# which world each class lives in (picking a class from another world swaps the map)
+const CLASS_WORLD := {"knight": "medieval", "archer": "medieval", "mage": "medieval", "alien": "scifi", "android": "scifi", "human": "scifi"}
 const DEFAULT_OFFHAND := {"archer": "apprentice_quiver", "mage": "apprentice_tome"}
 const OFFHAND_CLASSES := ["shield", "quiver", "tome"]
 

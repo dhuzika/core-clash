@@ -74,6 +74,11 @@ func _run() -> void:
 		print("LAYOUT per map: %d-%d dungeons, early (<=14) min %d median %d, broken %d" % [counts.min(), counts.max(), lows[0], lows[15], bad])
 		get_tree().quit(0)
 		return
+	if OS.get_environment("ONLY_SCIFI") != "":
+		await _scifi_checks(w, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_MISC") != "":
 		await _misc_checks(w, p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -264,9 +269,71 @@ func _run() -> void:
 	await _siege_checks(w, p)
 	await _pvp_checks(w, p)
 	await _misc_checks(w, p)
+	await _scifi_checks(w, p)   # last: it swaps the map
 
 	print("SELFTEST DONE: %d failure(s)" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _scifi_checks(_w: World, p: Player) -> void:
+	# the sci-fi map: only its two biomes, early-game levels, no medieval caves / dungeons / dragon
+	var L := WorldLayout.new()
+	L.generate(Game.world_seed, 1536, 1536, "scifi")
+	var kinds := {}
+	var lo := 999.0
+	var hi := -1.0
+	for i in L.cw * L.ch:
+		if L.land[i] == 1:
+			kinds[L.biome[i]] = true
+			lo = minf(lo, L.level[i])
+			hi = maxf(hi, L.level[i])
+	_check("sci-fi world: only the Ruined Colony and the Xeno Wilds", kinds.keys().all(func(b): return b in [Defs.B_COLONY, Defs.B_XENO]) and kinds.size() == 2, str(kinds.keys()))
+	_check("sci-fi world: early-game levels (1-30)", lo >= 1.0 and lo < 3.0 and hi <= 30.0 and hi > 25.0, "%.1f - %.1f" % [lo, hi])
+	_check("sci-fi world: you start in the Ruined Colony", L.biome[L.idx(L.spawn_coarse.x, L.spawn_coarse.y)] == Defs.B_COLONY)
+	_check("sci-fi world: no medieval caves, dungeons or dragon", L.caves.is_empty() and L.dungeons.is_empty() and not L.pois.any(func(q): return q.type in ["dragon_lair", "troll_bridge"]))
+	var gs := {}
+	var objs := {}
+	for cy in range(L.spawn_cell.y / 32 - 3, L.spawn_cell.y / 32 + 3):
+		for cx in range(L.spawn_cell.x / 32 - 3, L.spawn_cell.x / 32 + 3):
+			var d := ChunkGen.generate(L, cx, cy)
+			for i in d.g.size():
+				gs[d.g[i]] = true
+				objs[d.o[i]] = true
+	_check("sci-fi world: colony ground, scrap and rubble near spawn", gs.has(Defs.G_RUST_DIRT) and objs.has(Defs.O_SCRAP_PILE) and objs.has(Defs.O_CONCRETE) and not gs.has(Defs.G_GRASS) and not objs.has(Defs.O_TREE))
+	for o in [Defs.O_SCRAP_PILE, Defs.O_TERMINAL, Defs.O_GLOWCAP, Defs.O_XENO_CRYSTAL, Defs.O_POD_PLANT]:
+		for dr in Defs.obj(o).harvest.drops:
+			if not dr[0] in ["wood", "stone", "iron_ore", "copper_ore"] and Items.get_def(dr[0]).is_empty():
+				_check("sci-fi drop %s is a real item" % dr[0], false)
+	_check("sci-fi world: base materials still drop (wood, stone) so building works", Defs.obj(Defs.O_GLOWCAP).harvest.drops[0][0] == "wood" and Defs.obj(Defs.O_CONCRETE).harvest.drops[0][0] == "stone")
+	_check("classes belong to a world", Player.CLASS_WORLD.knight == "medieval" and Player.CLASS_WORLD.alien == "scifi")
+	# swapping the live map
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	Game.swap_world("scifi")
+	await _wait(5)
+	var w2 := Game.world
+	_check("swap to the sci-fi world: new map, player at its spawn", w2.kind == "scifi" and p.get_parent() == w2.ysort and p.global_position.distance_to(w2.cell_pos(w2.spawn_cell)) < 40.0)
+	_check("swap: the biome under you is the Ruined Colony", w2.get_biome(p.cell()) == Defs.B_COLONY, Defs.biome(w2.get_biome(p.cell())).name)
+	var picks := 0
+	for k in 200:
+		var c := p.cell() + Vector2i(randi_range(-40, 40), randi_range(-40, 40))
+		if not Game.world.is_walkable(c):
+			continue
+		var pk: Dictionary = _spawner().pick_for(c, false)
+		if not pk.is_empty() and Monsters.world_of(pk.kind) != "scifi":
+			picks += 1
+	_check("no medieval creatures spawn in the sci-fi world", picks == 0, str(picks))
+	Game.swap_world("medieval")
+	await _wait(3)
+	_check("swap back to the medieval world", Game.world.kind == "medieval" and p.get_parent() == Game.world.ysort)
+
+
+func _spawner() -> Spawner:
+	for n in get_tree().root.get_children():
+		for c in n.get_children():
+			if c is Spawner:
+				return c
+	return null
 
 
 func _map_checks(w: World, home: Vector2i) -> void:
@@ -740,6 +807,8 @@ func _monster_checks(w: World, p: Player) -> void:
 			if forest_c.x < 0 and L.biome[i] == Defs.B_FOREST and w.get_biome(cc) == Defs.B_FOREST and w.level_at(cc) >= 10:
 				forest_c = cc
 		for bid in Monsters.BIOME_ROSTERS:
+			if Defs.biome_world(bid) != "medieval":
+				continue
 			var roster: String = Monsters.BIOME_ROSTERS[bid]
 			var spot := Vector2i(-1, -1)
 			for i in L.biome.size():
@@ -2708,7 +2777,7 @@ func _misc_checks(w: World, p: Player) -> void:
 	p.potions.clear()
 	# every biome creature (snow, desert...) spawns, fights and drops real items
 	var snow := []
-	for roster in Monsters.BIOME_ROSTERS.values():
+	for roster in Monsters.BIOME_ROSTERS.values().filter(func(r): return not r in Monsters.SCIFI_ROSTERS):   # medieval biomes
 		var kinds_b := Monsters.MONSTERS.keys().filter(func(k): return Monsters.MONSTERS[k].get("biome", "") == roster)
 		var bad_drops := []
 		for k in kinds_b:
@@ -2718,7 +2787,7 @@ func _misc_checks(w: World, p: Player) -> void:
 		_check("%s biome: 12+ creatures, all drops are real items" % roster, kinds_b.size() >= 12 and bad_drops.is_empty(), "%d creatures, bad: %s" % [kinds_b.size(), bad_drops])
 		snow.append_array(kinds_b)
 	# every biome with its own creatures offers every weapon type (dropped, or crafted from its materials)
-	for roster in Monsters.BIOME_ROSTERS.values():
+	for roster in Monsters.BIOME_ROSTERS.values().filter(func(r): return not r in Monsters.SCIFI_ROSTERS):   # medieval biomes
 		var mats := {}
 		var got := {}
 		for k in Monsters.MONSTERS:

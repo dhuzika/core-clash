@@ -625,7 +625,14 @@ const CAMP_PARTIES := {
 
 
 # biomes that have their own creatures: there, only those spawn (others use the forest roster, levelled up)
-const BIOME_ROSTERS := {Defs.B_SNOW: "snow", Defs.B_DESERT: "desert", Defs.B_JUNGLE: "jungle"}
+const BIOME_ROSTERS := {Defs.B_SNOW: "snow", Defs.B_DESERT: "desert", Defs.B_JUNGLE: "jungle",
+	Defs.B_COLONY: "colony", Defs.B_XENO: "xeno"}
+const SCIFI_ROSTERS := ["colony", "xeno"]
+
+
+static func world_of(kind: String) -> String:
+	## Which world a creature lives in (medieval unless it belongs to a sci-fi biome).
+	return "scifi" if String(MONSTERS.get(kind, {}).get("biome", "")) in SCIFI_ROSTERS else "medieval"
 
 
 static func get_def(kind: String) -> Dictionary:

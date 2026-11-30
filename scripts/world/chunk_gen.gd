@@ -50,19 +50,20 @@ static func _cell(L: WorldLayout, x: int, y: int, segs: Array) -> Array:
 	var ci := L.coarse_index_at(wp)
 	var bio := L.biome[ci]
 	if bio == Defs.B_OCEAN:
-		bio = Defs.B_BEACH
+		bio = Defs.B_BEACH if L.kind == "medieval" else Defs.B_COLONY
 	var shore := (cdist - 0.55) * WorldLayout.SCALE  # tiles from the sea, roughly
 	var lvl := L.bilinear(L.level, Vector2(x, y))
 	var t := int(Defs.biome(bio).tier)
-	# a beach strip along every tier-1 coast
-	if t == 1 and shore < 6.0 + L.n_beach.get_noise_2d(x, y) * 5.0:
+	# a beach strip along every tier-1 coast (the sci-fi world gets grey sand instead, below)
+	if t == 1 and L.kind == "medieval" and shore < 6.0 + L.n_beach.get_noise_2d(x, y) * 5.0:
 		bio = Defs.B_BEACH
 	var r := rand01(x, y, L.seed)
 	var r2 := rand01(x, y, L.seed + 1)
 	var nd := L.n_detail.get_noise_2d(x, y)
 	var nl := L.n_lake.get_noise_2d(x, y)
 	var nf := L.n_forest.get_noise_2d(x, y)
-	var k := clampf((lvl - Defs.TIER_LEVELS[t].x) / 25.0, 0.0, 1.0) if t > 0 else 0.0
+	var lr := Defs.level_range(bio)
+	var k := clampf((lvl - lr.x) / maxf(1.0, lr.y - lr.x), 0.0, 1.0) if t > 0 else 0.0
 	var res: Array
 
 	# mountain ridges (impassable), with ragged edges
@@ -84,6 +85,10 @@ static func _cell(L: WorldLayout, x: int, y: int, segs: Array) -> Array:
 			res = _hills(r, r2, nd, nf, k, shore)
 		Defs.B_VOLCANO:
 			res = _volcano(L, x, y, r, r2, nd, nl, k)
+		Defs.B_COLONY:
+			res = _colony(r, r2, nd, nl, nf, k, shore)
+		Defs.B_XENO:
+			res = _xeno(r, r2, nd, nl, nf, k, shore)
 		_:
 			res = [Defs.G_GRASS, 0]
 
@@ -93,6 +98,8 @@ static func _cell(L: WorldLayout, x: int, y: int, segs: Array) -> Array:
 		if rv[0] < 2.2:
 			var ford := fmod(rv[1], 46.0) < 6.0
 			var bridge := ford and rand01(int(rv[1] / 46.0), 0, L.seed + 21) < 0.5 and bio in [Defs.B_FOREST, Defs.B_BEACH, Defs.B_JUNGLE]
+			if bio == Defs.B_XENO or bio == Defs.B_COLONY:   # sci-fi rivers: glowing or toxic, with grey-sand fords
+				return [Defs.G_GREY_SAND if ford else (Defs.G_XENO_POOL if bio == Defs.B_XENO else Defs.G_TOXIC_POOL), 0, bio]
 			var gnd := Defs.G_ICE if bio == Defs.B_SNOW else (Defs.G_BRIDGE if bridge and fmod(rv[1], 46.0) < 1.6 else (Defs.G_SHALLOW if ford or rv[0] > 1.6 else Defs.G_WATER))
 			return [gnd, 0, bio]
 		elif rv[0] < 3.2 and res[1] != 0 and Defs.obj(res[1]).get("block", false):
@@ -214,6 +221,56 @@ static func _jungle(r: float, r2: float, nd: float, nl: float, nf: float, k: flo
 		o = Defs.O_GOLD_ROCK if k > 0.5 else Defs.O_IRON_ROCK
 	elif r < tree_p + 0.14:
 		o = Defs.O_FERN
+	return [g, o]
+
+
+static func _colony(r: float, r2: float, nd: float, nl: float, nf: float, k: float, shore: float) -> Array:
+	## Ruined Colony: rusty dirt and patches of old plating, scrap, rubble, dead terminals, wrecks.
+	if shore < 3.0:
+		return [Defs.G_GREY_SAND, Defs.O_DEBRIS if r < 0.03 else 0]
+	if nl > 0.66:
+		return [Defs.G_TOXIC_POOL, 0]
+	var g := Defs.G_PLATING if nd > 0.32 else Defs.G_RUST_DIRT
+	var o := 0
+	var dense := maxf(0.0, nf) * 0.12
+	if r < 0.018 + dense:
+		o = Defs.O_SCRAP_PILE
+	elif r < 0.032 + dense:
+		o = Defs.O_CONCRETE
+	elif r < 0.038 + dense:
+		o = Defs.O_TERMINAL
+	elif r < 0.041 + dense:
+		o = Defs.O_WRECK if r2 < 0.5 else Defs.O_LAMP_POST
+	elif r < 0.044 + dense + 0.003 * k:
+		o = Defs.O_IRON_ROCK if r2 < 0.6 else Defs.O_COPPER_ROCK
+	elif r < 0.046 + dense:
+		o = Defs.O_DEAD_TREE
+	elif r < 0.075 + dense:
+		o = Defs.O_DEBRIS
+	return [g, o]
+
+
+static func _xeno(r: float, r2: float, nd: float, nl: float, nf: float, k: float, shore: float) -> Array:
+	## Xeno Wilds: purple moss, glowing growth, glowcaps, spine trees, crystals, pod plants.
+	if shore < 2.0:
+		return [Defs.G_GREY_SAND, 0]
+	if nl > 0.64:
+		return [Defs.G_XENO_POOL, 0]
+	var g := Defs.G_XENO_GLOW if nd > 0.42 or nl > 0.54 else Defs.G_XENO_MOSS
+	var tree_p := 0.04 + maxf(0.0, nf) * 0.38
+	var o := 0
+	if r < tree_p:
+		o = Defs.O_GLOWCAP if r2 < 0.55 else Defs.O_SPINE_TREE
+	elif r < tree_p + 0.02:
+		o = Defs.O_POD_PLANT
+	elif r < tree_p + 0.03 + 0.006 * k:
+		o = Defs.O_XENO_CRYSTAL
+	elif r < tree_p + 0.036:
+		o = Defs.O_ROCK
+	elif r < tree_p + 0.038 + 0.003 * k:
+		o = Defs.O_IRON_ROCK
+	elif r < tree_p + 0.13:
+		o = Defs.O_XENO_TUFT
 	return [g, o]
 
 
@@ -423,6 +480,8 @@ static func _base_ground(bio: int) -> int:
 		Defs.B_SNOW: return Defs.G_SNOW
 		Defs.B_HILLS: return Defs.G_DRY_GRASS
 		Defs.B_VOLCANO: return Defs.G_ASH
+		Defs.B_COLONY: return Defs.G_RUST_DIRT
+		Defs.B_XENO: return Defs.G_XENO_MOSS
 	return Defs.G_GRASS
 
 

@@ -14,6 +14,9 @@ const B_HILLS := 6
 const B_VOLCANO := 7
 const B_CAVE := 8
 const B_DUNGEON := 9
+# sci-fi world (early game only for now)
+const B_COLONY := 10
+const B_XENO := 11
 
 const BIOMES := {
 	B_OCEAN: {"name": "Ocean", "tier": 0, "color": Color(0.15, 0.32, 0.55)},
@@ -26,7 +29,12 @@ const BIOMES := {
 	B_VOLCANO: {"name": "Volcano", "tier": 4, "color": Color(0.45, 0.18, 0.12)},
 	B_CAVE: {"name": "Cave", "tier": 2, "color": Color(0.3, 0.26, 0.22)},
 	B_DUNGEON: {"name": "Dungeon", "tier": 1, "color": Color(0.25, 0.24, 0.3)},
+	# sci-fi world: "levels" overrides the tier's level range, "ridge" the mountain-ridge threshold
+	B_COLONY: {"name": "Ruined Colony", "tier": 1, "world": "scifi", "levels": Vector2(1, 16), "ridge": 9.0, "color": Color(0.52, 0.46, 0.4)},
+	B_XENO: {"name": "Xeno Wilds", "tier": 1, "world": "scifi", "levels": Vector2(14, 30), "ridge": 0.94, "color": Color(0.42, 0.24, 0.55)},
 }
+const WORLDS := ["medieval", "scifi"]
+const WORLD_NAMES := {"medieval": "Medieval World", "scifi": "Sci-fi World"}
 # monster level range per tier (tier 4 = volcano)
 const TIER_LEVELS := {1: Vector2(1, 25), 2: Vector2(25, 50), 3: Vector2(50, 75), 4: Vector2(70, 100)}
 
@@ -57,7 +65,14 @@ const G_DUNGEON_WALL := 23
 const G_CHASM := 24
 const G_BOG := 25
 const G_MOSS_FLOOR := 26
-const GROUND_COUNT := 26
+const G_RUST_DIRT := 27
+const G_PLATING := 28
+const G_TOXIC_POOL := 29
+const G_XENO_MOSS := 30
+const G_XENO_GLOW := 31
+const G_XENO_POOL := 32
+const G_GREY_SAND := 33
+const GROUND_COUNT := 33
 
 const GROUND := {
 	G_GRASS: {"name": "grass", "walk": true, "color": Color(0.33, 0.62, 0.26)},
@@ -87,6 +102,14 @@ const GROUND := {
 	G_CHASM: {"name": "chasm", "walk": false, "low": true, "color": Color(0.02, 0.02, 0.03)},
 	G_BOG: {"name": "bog", "walk": true, "bog": true, "color": Color(0.27, 0.3, 0.18)},
 	G_MOSS_FLOOR: {"name": "mossy stones", "walk": true, "color": Color(0.3, 0.38, 0.28)},
+	# sci-fi
+	G_RUST_DIRT: {"name": "rusty dirt", "walk": true, "color": Color(0.5, 0.4, 0.33)},
+	G_PLATING: {"name": "cracked plating", "walk": true, "color": Color(0.45, 0.47, 0.5)},
+	G_TOXIC_POOL: {"name": "toxic sludge", "walk": false, "low": true, "color": Color(0.45, 0.6, 0.15)},
+	G_XENO_MOSS: {"name": "xeno moss", "walk": true, "color": Color(0.38, 0.22, 0.5)},
+	G_XENO_GLOW: {"name": "glowing growth", "walk": true, "color": Color(0.2, 0.6, 0.6)},
+	G_XENO_POOL: {"name": "bioluminescent pool", "walk": false, "low": true, "color": Color(0.15, 0.55, 0.65)},
+	G_GREY_SAND: {"name": "grey sand", "walk": true, "color": Color(0.6, 0.58, 0.56)},
 }
 
 # ================================================================ objects
@@ -225,7 +248,20 @@ const O_BEAR_TRAP := 132
 const O_FIRE_GRATE := 133
 const O_IRON_DOOR := 134
 const O_IRON_DOOR_OPEN := 135
-const OBJECT_COUNT := 135
+# sci-fi world
+const O_SCRAP_PILE := 136
+const O_CONCRETE := 137
+const O_TERMINAL := 138
+const O_WRECK := 139
+const O_DOME_WALL := 140
+const O_LAMP_POST := 141
+const O_DEBRIS := 142
+const O_GLOWCAP := 143
+const O_SPINE_TREE := 144
+const O_XENO_CRYSTAL := 145
+const O_POD_PLANT := 146
+const O_XENO_TUFT := 147
+const OBJECT_COUNT := 147
 
 # block:    can't walk through
 # harvest:  right-click to gather. tool "" = bare hands. becomes = object left behind (0 = nothing)
@@ -402,6 +438,28 @@ const OBJECTS := {
 	O_FIRE_GRATE: {"hp": 160.0, "name": "fire grate", "block": false, "build": "fire_grate", "trap": {"burn": 5.0}, "light": 0.4, "color": Color(0.9, 0.4, 0.15)},
 	O_IRON_DOOR: {"hp": 800.0, "name": "iron door (closed)", "block": true, "build": "iron_door", "use": O_IRON_DOOR_OPEN, "color": Color(0.42, 0.42, 0.46)},
 	O_IRON_DOOR_OPEN: {"hp": 800.0, "name": "iron door (open)", "block": false, "build": "iron_door", "use": O_IRON_DOOR, "color": Color(0.42, 0.42, 0.46)},
+	# ---- sci-fi world: Ruined Colony
+	O_SCRAP_PILE: {"name": "scrap pile", "block": true, "color": Color(0.55, 0.5, 0.45),
+		"harvest": {"tool": "pickaxe", "time": 2.4, "drops": [["scrap_metal", 2, 4], ["iron_ore", 0, 1]], "becomes": O_DEBRIS}},
+	O_CONCRETE: {"name": "concrete rubble", "block": true, "color": Color(0.62, 0.62, 0.6),
+		"harvest": {"tool": "pickaxe", "time": 2.5, "drops": [["stone", 2, 4]], "becomes": O_DEBRIS}},
+	O_TERMINAL: {"name": "dead terminal", "block": true, "color": Color(0.3, 0.34, 0.4),
+		"harvest": {"tool": "", "time": 2.0, "drops": [["circuit_board", 1, 2], ["scrap_metal", 0, 1]], "becomes": O_DEBRIS}},
+	O_WRECK: {"name": "wrecked rover", "block": true, "color": Color(0.5, 0.42, 0.36),
+		"harvest": {"tool": "pickaxe", "time": 4.0, "drops": [["scrap_metal", 4, 7], ["circuit_board", 0, 2], ["copper_ore", 1, 2]], "becomes": O_DEBRIS}},
+	O_DOME_WALL: {"name": "broken dome wall", "block": true, "color": Color(0.7, 0.72, 0.75)},
+	O_LAMP_POST: {"name": "flickering lamp", "block": true, "light": 0.7, "color": Color(0.6, 0.62, 0.66)},
+	O_DEBRIS: {"name": "debris", "block": false, "deco": true},
+	# ---- sci-fi world: Xeno Wilds
+	O_GLOWCAP: {"name": "glowcap", "block": true, "light": 0.5, "color": Color(0.3, 0.75, 0.8),
+		"harvest": {"tool": "axe", "time": 2.2, "drops": [["wood", 2, 4], ["glow_spore", 0, 2]], "becomes": O_XENO_TUFT, "regrow": 260.0}},
+	O_SPINE_TREE: {"name": "spine tree", "block": true, "color": Color(0.45, 0.25, 0.5),
+		"harvest": {"tool": "axe", "time": 2.6, "drops": [["wood", 3, 5]], "becomes": O_XENO_TUFT, "regrow": 300.0}},
+	O_XENO_CRYSTAL: {"name": "xeno crystal", "block": true, "light": 0.6, "color": Color(0.7, 0.4, 1.0),
+		"harvest": {"tool": "pickaxe", "time": 3.5, "drops": [["xeno_crystal", 1, 2], ["stone", 1, 2]], "becomes": O_PEBBLES}},
+	O_POD_PLANT: {"name": "pod plant", "block": true, "color": Color(0.35, 0.65, 0.4),
+		"harvest": {"tool": "", "time": 1.0, "drops": [["bio_gel", 1, 3]], "becomes": O_XENO_TUFT, "regrow": 180.0}},
+	O_XENO_TUFT: {"name": "xeno sprouts", "block": false, "deco": true},
 	# ---- dungeons
 	O_DUNGEON_ENTRANCE: {"name": "dungeon entrance", "block": true, "dungeon": "enter", "light": 0.6, "color": Color(0.35, 0.33, 0.4)},
 	O_DUNGEON_EXIT: {"name": "stairs up", "block": false, "dungeon": "exit", "light": 0.9, "color": Color(0.8, 0.75, 0.6)},
@@ -442,6 +500,7 @@ const EDGE_PRIORITY := {
 	G_WATER: 0, G_LAVA: 0, G_SHALLOW: 1, G_ICE: 2, G_MUD: 3, G_ASH: 3, G_CAVE_FLOOR: 3,
 	G_DIRT: 4, G_ROCK_GROUND: 4, G_BOG: 3, G_CHASM: 0, G_SAND: 5, G_DESERT_SAND: 5, G_DRY_GRASS: 6,
 	G_GRASS: 7, G_JUNGLE_GRASS: 7, G_SNOW: 8,
+	G_TOXIC_POOL: 0, G_XENO_POOL: 0, G_GREY_SAND: 5, G_PLATING: 4, G_RUST_DIRT: 6, G_XENO_GLOW: 6, G_XENO_MOSS: 7,
 }
 
 
@@ -455,6 +514,16 @@ static func obj(id: int) -> Dictionary:
 
 static func biome(id: int) -> Dictionary:
 	return BIOMES.get(id, BIOMES[B_OCEAN])
+
+
+static func biome_world(id: int) -> String:
+	return String(biome(id).get("world", "medieval"))
+
+
+static func level_range(id: int) -> Vector2:
+	## The level range of a biome (its own "levels", else its tier's).
+	var b := biome(id)
+	return b.levels if b.has("levels") else TIER_LEVELS.get(int(b.tier), Vector2(1, 25))
 
 
 static func object_id(n: String) -> int:

@@ -1,7 +1,8 @@
 class_name ClassSelect
 extends CanvasLayer
-## The first screen: pick a class. Each class group lives in its own world;
-## this is the Medieval world (Knight now, Mage and Archer later).
+## The first screen: pick a world, then a class. Each class lives in its own world
+## (Player.CLASS_WORLD); picking a class from the other world swaps the map.
+## In a 1v1 the host can lock both players to one world (MatchManager.cfg.world).
 
 signal chosen(cls: String)
 
@@ -20,10 +21,25 @@ func _ready() -> void:
 	vb.add_theme_constant_override("separation", 18)
 	add_child(vb)
 	var title := Label.new()
-	title.text = "Medieval World — choose your class"
+	title.text = "Choose your world and class"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 30)
 	vb.add_child(title)
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 12)
+	vb.add_child(tabs)
+	var locked := allowed_world()
+	for wk in Defs.WORLDS:
+		var tb := Button.new()
+		tb.text = Defs.WORLD_NAMES[wk]
+		tb.toggle_mode = true
+		tb.custom_minimum_size = Vector2(220, 40)
+		tb.disabled = locked != "" and locked != wk
+		tb.button_pressed = wk == (locked if locked != "" else "medieval")
+		tb.pressed.connect(func(): _show_world(wk))
+		tabs.add_child(tb)
+		_tab_buttons[wk] = tb
 	var cm := CheckBox.new()
 	cm.text = "Creative mode  (F1: give items, levels, spawn creatures, god mode...  T: teleport to mouse)"
 	cm.button_pressed = Game.creative
@@ -31,14 +47,44 @@ func _ready() -> void:
 	var cmr := CenterContainer.new()
 	cmr.add_child(cm)
 	vb.add_child(cmr)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_child(row)
-	for c in [
+	_row = HBoxContainer.new()
+	_row.add_theme_constant_override("separation", 20)
+	_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(_row)
+	_show_world(locked if locked != "" else "medieval")
+	get_tree().paused = true
+
+
+var _row: HBoxContainer
+var _tab_buttons := {}
+const CLASS_CARDS := {
+	"medieval": [
 		["knight", "Knight", "Three orders:\nBastion — the protector\nBlood — the risk-taker\nConstellation — the mystic\n+ 6 weapon skill trees", true],
 		["mage", "Mage", "Three orders:\nNecromancer — the dead rise for you\nElemental — fire, water or air\nChronomancer — time magic\n+ 6 weapon skill trees", true],
-		["archer", "Archer", "Three orders:\nSylph — wind and fairies\nOutrider — the horse archer\nTrickster — traps and poison\n+ 6 weapon skill trees", true]]:
+		["archer", "Archer", "Three orders:\nSylph — wind and fairies\nOutrider — the horse archer\nTrickster — traps and poison\n+ 6 weapon skill trees", true]],
+	"scifi": [
+		["alien", "Alien", "Three subclasses:\nReptilian — brutal physical power\nGrey — psionic mind powers\nCephalid — tentacles, ink and toxins\n(coming next)", false],
+		["android", "Android", "Coming later", false],
+		["human", "Human", "Coming later", false]],
+}
+
+
+static func allowed_world() -> String:
+	## "" = free choice; otherwise the host locked the match to one world.
+	if Game.match_mgr != null and is_instance_valid(Game.match_mgr) and Game.in_match():
+		var w := String(Game.match_mgr.cfg.get("world", "choice"))
+		return "" if w == "choice" else w
+	return ""
+
+
+func _show_world(wk: String) -> void:
+	_world_override = ""
+	for k in _tab_buttons:
+		_tab_buttons[k].button_pressed = k == wk
+	for ch in _row.get_children():
+		ch.queue_free()
+	var row := _row
+	for c in CLASS_CARDS[wk]:
 		var card := VBoxContainer.new()
 		card.custom_minimum_size = Vector2(260, 300)
 		var name := Label.new()
@@ -72,7 +118,27 @@ func _ready() -> void:
 		b.pressed.connect(func(): _show_weapons(cls))
 		card.add_child(b)
 		row.add_child(card)
-	get_tree().paused = true
+	if wk == "scifi":   # no sci-fi class yet: explore the new world with a medieval class meanwhile
+		var prev := VBoxContainer.new()
+		prev.custom_minimum_size = Vector2(220, 300)
+		var pl := Label.new()
+		pl.text = "Preview\n\nExplore the Ruined Colony and the Xeno Wilds now, playing a medieval class, until the Alien is ready."
+		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pl.custom_minimum_size = Vector2(220, 200)
+		prev.add_child(pl)
+		for mc in [["knight", "Knight"], ["archer", "Archer"], ["mage", "Mage"]]:
+			var pb := Button.new()
+			pb.text = "Explore as %s" % mc[1]
+			var mcls: String = mc[0]
+			pb.pressed.connect(func():
+				_world_override = "scifi"
+				_show_weapons(mcls))
+			prev.add_child(pb)
+		row.add_child(prev)
+
+
+var _world_override := ""   # sci-fi preview: a medieval class in the sci-fi world
 
 
 var _weapon_panel: Control
@@ -142,6 +208,10 @@ func _show_weapons(cls: String) -> void:
 
 func _pick(cls: String, start := "") -> void:
 	get_tree().paused = false
+	var wk: String = _world_override if _world_override != "" else String(Player.CLASS_WORLD.get(cls, "medieval"))
+	if allowed_world() != "":
+		wk = allowed_world()
+	Game.swap_world(wk)
 	Game.player.become_class(cls, start)
 	chosen.emit(cls)
 	if cls == "mage":

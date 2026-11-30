@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cc1o3auowg3bw"
-path="res://.godot/imported/hunt_down.png-b01e371b69d7a6da14c97643080690b5.ctex"
+uid="uid://do2q6qde1b48e"
+path="res://.godot/imported/turret_mode.png-e2db7c5e8ed433efc721a4f46b52a547.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/skills/hunt_down.png"
-dest_files=["res://.godot/imported/hunt_down.png-b01e371b69d7a6da14c97643080690b5.ctex"]
+source_file="res://assets/skills/turret_mode.png"
+dest_files=["res://.godot/imported/turret_mode.png-e2db7c5e8ed433efc721a4f46b52a547.ctex"]
 
 [params]
 

@@ -3,7 +3,7 @@ extends ClassKit
 ## Everything only the Android has, kept out of player.gd:
 ##   Juggernaut:   plating, kinetic charge, energy shield (p.barrier), self-repair; Missile Barrage / Siege Mode / Titan Mech
 ##   Infiltrator:  crits, optical camo, disruptor, backstab, kill switch; Cloak / System Hack / Assassination Protocol
-##   Exterminator: target lock, relentless, endoskeleton, reboot; Hunt Down / Overkill / Total Annihilation
+##   Exterminator: target lock, relentless, endoskeleton, reboot; Turret Mode / Overkill / Total Annihilation
 ##   weapon-tree passives for Mono-Blade / Power Fist / Rail Rifle / Pulse SMG / Rocket Launcher / Shield Generator
 
 # juggernaut
@@ -19,8 +19,11 @@ var cloak_t := 0.0
 var _afterimage_cd := 0.0
 # exterminator
 var _locked: WeakRef = null     # Target Lock: the last enemy you hit
-var _hunted: WeakRef = null     # Hunt Down
-var hunt_t := 0.0
+var turret_t := 0.0            # Turret Mode
+var _turret_dir := Vector2.RIGHT
+var _turret_target: WeakRef = null
+var _turret_tick := 0.0
+var _chip: Dictionary = {}      # natural obstacle cell -> bullets it has taken
 var overkill_t := 0.0
 var annihilate_t := 0.0
 var endo := false              # Endoskeleton exposed
@@ -89,8 +92,6 @@ func target_mult(e: Creature) -> float:
 		m *= 1.4
 	if _has("target_lock") and _is(_locked, e):
 		m *= 1.15
-	if hunt_t > 0.0 and _is(_hunted, e):
-		m *= 1.5
 	if _has("thermal_vision") and e.hp < e.max_hp * 0.3:
 		m *= 1.2
 	return m
@@ -180,9 +181,7 @@ func speed_mult() -> float:
 		m *= 1.5
 	if _wc() == "smg" and _owns("smg_mobile"):
 		m *= 1.1
-	if hunt_t > 0.0:
-		m *= 1.5
-	if siege_t > 0.0:
+	if siege_t > 0.0 or turret_t > 0.0:
 		m = 0.0
 	return m
 
@@ -388,22 +387,21 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 				return false
 			for k in mini(5, targets.size()):
 				get_tree().create_timer(0.15 * k).timeout.connect(_assassinate.bind(weakref(targets[k])))
-		"hunt_down":
+		"turret_mode":
 			var best: Creature = null
-			var bd := 260.0
-			for e in Skills.in_circle(m, 260.0, p.team):
+			var bd := 280.0
+			for e in Skills.in_circle(m, 280.0, p.team):
 				var d: float = e.global_position.distance_to(m)
 				if d < bd:
 					bd = d
 					best = e
-			if best == null:
-				p.msg("No target near the mouse.", _col("exterminator"))
-				return false
-			_hunted = weakref(best)
-			_locked = weakref(best)
-			hunt_t = 10.0
-			Effect.ring(best.global_position, _col("exterminator"), 30.0, 0.6)
-			Game.float_text(best.global_position + Vector2(0, -48), "TARGET ACQUIRED", _col("exterminator"))
+			_turret_target = weakref(best) if best != null else null
+			_turret_dir = dir
+			turret_t = 6.0
+			_turret_tick = 0.0
+			p.stop()
+			p.target = null
+			Game.float_text(p.global_position + Vector2(0, -52), "TURRET MODE", _col("exterminator"))
 		"overkill":
 			overkill_t = 6.0
 		"total_annihilation":
@@ -436,6 +434,58 @@ func _assassinate(ref: WeakRef) -> void:
 	Effect.burst(e.global_position if is_instance_valid(e) else behind, _col("infiltrator"), 22.0)
 
 
+const TURRET_RATE := 0.06       # a bullet every 0.06s (~100 in 6s)
+const TURRET_SPEED := 900.0
+const TURRET_MULT := 0.45        # of your attack, per bullet
+const TURRET_BUILDING_MULT := 3.0
+const CHIP_HITS := 5             # bullets to break a tree / rock
+
+
+func _turret_fire(delta: float) -> void:
+	turret_t -= delta
+	p.stop()
+	var t = _turret_target.get_ref() if _turret_target != null else null
+	if t != null and not t.dead:
+		_turret_dir = (t.global_position - p.global_position).normalized()
+	p.face_toward(p.global_position + _turret_dir)
+	_turret_tick -= delta
+	while _turret_tick <= 0.0:
+		_turret_tick += TURRET_RATE
+		var dir := _turret_dir.rotated(randf_range(-0.05, 0.05))
+		var pr := Projectile.new()
+		pr.team = p.team
+		pr.owner_creature = p
+		pr.style = "arrow"
+		pr.position = p.global_position + Vector2(0, -8) + dir * 12.0
+		pr.vel = dir * TURRET_SPEED
+		pr.max_range = 360.0
+		pr.damage = p.attack_damage() * TURRET_MULT * damage_mult()
+		pr.hit_radius = 4.0
+		pr.color = Color(1.0, 0.85, 0.4)
+		var me := p
+		var dmg := pr.damage
+		pr.on_impact = func(at: Vector2): _bullet_impact(me, at + dir * 4.0, dmg)
+		Game.world.overlay.add_child(pr)
+
+
+func _bullet_impact(me: Player, at: Vector2, dmg: float) -> void:
+	## Bullets chew through what stopped them: enemy buildings take extra damage, trees and rocks break after a few.
+	if not is_instance_valid(me):
+		return
+	var w := Game.world
+	var c := w.world_to_cell(at)
+	if w.can_damage_structure(c, me.team):
+		w.damage_structure(c, dmg * TURRET_BUILDING_MULT, me)
+		return
+	var od := Defs.obj(w.get_object(c))
+	if od.has("harvest") and od.get("block", false) and not od.has("build"):
+		_chip[c] = int(_chip.get(c, 0)) + 1
+		if _chip[c] >= CHIP_HITS:
+			_chip.erase(c)
+			Effect.burst(w.cell_pos(c), od.get("color", Color(0.6, 0.5, 0.4)), 18.0)
+			w.set_object(c, int(od.harvest.get("becomes", 0)))
+
+
 func active_buffs() -> Array:
 	var out := []
 	if siege_t > 0.0:
@@ -446,8 +496,8 @@ func active_buffs() -> Array:
 		out.append(["skill:cloak", "Cloaked: +90%% dodge, +50%% speed, %d sure crits" % _crit_next, cloak_t])
 	if _has("kinetic_plating") and kinetic >= 100.0:
 		out.append(["skill:passive_fist", "Kinetic Plating charged: next hit x2", 0.0])
-	if hunt_t > 0.0:
-		out.append(["skill:hunt_down", "Hunt Down: +50% speed, your target takes +50% damage", hunt_t])
+	if turret_t > 0.0:
+		out.append(["skill:turret_mode", "Turret Mode: rooted, firing a stream of bullets", turret_t])
 	if overkill_t > 0.0:
 		out.append(["skill:overkill", "Overkill: +80% attack speed, piercing, slowing shots", overkill_t])
 	if annihilate_t > 0.0:
@@ -505,13 +555,8 @@ func _process(delta: float) -> void:
 			endo = false
 	else:
 		endo = false
-	if hunt_t > 0.0:
-		hunt_t -= delta
-		var h = _hunted.get_ref() if _hunted != null else null
-		if h == null or h.dead:
-			hunt_t = 0.0
-		else:
-			h.add_status("slow", 0.3)
+	if turret_t > 0.0:
+		_turret_fire(delta)
 	if annihilate_t > 0.0:
 		annihilate_t -= delta
 		if annihilate_t <= 0.0:

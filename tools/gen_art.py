@@ -4440,7 +4440,7 @@ def main():
             "ink_storm": ("cephalid", "around"), "kraken_grasp": ("cephalid", "launch"), "leviathan": ("cephalid", "passive"),
             "missile_barrage": ("juggernaut", "launch"), "siege_mode": ("juggernaut", "stance"), "titan_mech": ("juggernaut", "passive"),
             "cloak": ("infiltrator", "blink"), "system_hack": ("infiltrator", "around"), "assassination_protocol": ("infiltrator", "passive"),
-            "hunt_down": ("exterminator", "throw"), "overkill": ("exterminator", "multi"), "total_annihilation": ("exterminator", "passive")}
+            "turret_mode": ("exterminator", "multi"), "overkill": ("exterminator", "multi"), "total_annihilation": ("exterminator", "passive")}
     for uid, (o, glyph) in ults.items():
         img = skill_icon(OC[o], glyph)
         for i in range(32):  # golden frame marks an ultimate

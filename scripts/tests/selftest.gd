@@ -491,7 +491,7 @@ func _android_checks(p: Player) -> void:
 			var cast_ok := p.cast(3, dum2.global_position)
 			await _wait(60)
 			await get_tree().create_timer(1.8).timeout
-			var effect := (is_instance_valid(dum2) and dum2.hp < h1) or k.siege_t > 0.0 or k.mech_t > 0.0 or k.cloak_t > 0.0 or k.hunt_t > 0.0 or k.overkill_t > 0.0 or k.annihilate_t > 0.0 \
+			var effect := (is_instance_valid(dum2) and dum2.hp < h1) or k.siege_t > 0.0 or k.mech_t > 0.0 or k.cloak_t > 0.0 or k.turret_t > 0.0 or k.overkill_t > 0.0 or k.annihilate_t > 0.0 \
 				or (is_instance_valid(dum2) and (dum2.has_status("stun") or dum2.has_status("inked")))
 			if cast_ok and p.current_ultimate().id == uid and effect:
 				ult_ok.append(uid)
@@ -500,11 +500,38 @@ func _android_checks(p: Player) -> void:
 			k.siege_t = 0.0
 			k.mech_t = 0.0
 			k.cloak_t = 0.0
-			k.hunt_t = 0.0
+			k.turret_t = 0.0
 			k.overkill_t = 0.0
 			k.annihilate_t = 0.0
 			p.set_sprite_scale(1.0)
 	_check("android: all 9 ultimates fire and do something", ult_bad.is_empty(), "ok %s, bad %s" % [ult_ok, ult_bad])
+	# Turret Mode: rooted, a stream of bullets that chew through walls and trees
+	await _clear_enemies()
+	_clear_area(p.cell(), 8)
+	p.orders = {"juggernaut": 0, "infiltrator": 0, "exterminator": 25}
+	p._apply_level_stats()
+	p._ult_cd = 0.0
+	var tw := Game.world
+	var wall_c := p.cell() + Vector2i(4, 0)
+	tw.place(wall_c, Items.get_def("stone_wall"), "raider")
+	var tree_c := p.cell() + Vector2i(0, 4)
+	tw.set_object(tree_c, Defs.O_GLOWCAP)
+	var at0 := p.global_position
+	var wall_hp0 := tw.structure_hp(wall_c)
+	p.cast(3, tw.cell_pos(wall_c))
+	await get_tree().create_timer(2.0).timeout
+	var tk2: AndroidKit = p.kit
+	_check("Turret Mode: rooted while firing, bullets damage the wall in front", tk2.turret_t > 0.0 and p.global_position.distance_to(at0) < 4.0
+		and (tw.structure_hp(wall_c) < wall_hp0 or tw.get_object(wall_c) != Defs.O_STONE_WALL), "hp %.0f -> %.0f" % [wall_hp0, tw.structure_hp(wall_c)])
+	await get_tree().create_timer(4.5).timeout
+	_check("...and break it after a few seconds", tw.get_object(wall_c) != Defs.O_STONE_WALL)
+	tk2._turret_dir = Vector2.DOWN
+	tk2._turret_target = null
+	tk2.turret_t = 2.0
+	await get_tree().create_timer(2.2).timeout
+	_check("Turret Mode bullets break trees in the way", tw.get_object(tree_c) != Defs.O_GLOWCAP)
+	tw.set_object(wall_c, 0)
+	tw.set_object(tree_c, 0)
 	# Exterminator: relentless (no slows), endoskeleton, reboot instead of dying
 	await _clear_enemies()
 	Game.cheats.erase("god")

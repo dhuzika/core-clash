@@ -199,7 +199,7 @@ Sci-fi world, early game only so far (levels 1-30):
     R: Cloak → System Hack → Assassination Protocol.
   - Exterminator (relentless hunter): Target Lock, Relentless (no slows), Thermal Vision, Endoskeleton, Adaptive Armor,
     Cold Calculation, Heavy Arsenal, No Pain, Self-Rebuild, Intimidation, Reboot, Exterminate.
-    R: Hunt Down → Overkill → Total Annihilation.
+    R: Turret Mode → Overkill → Total Annihilation.
   - Weapon types (Skills.ANDROID_CLASSES): Mono-Blade, Power Fist, Rail Rifle, Pulse SMG, Rocket Launcher, Shield
     Generator (off-hand, "shield": true + "class": "shield_gen"); 3 crafted weapons each + Warden's Fist / Queen's
     Railgun from the bosses; Combat Chassis, Stealth Suit, Thruster Boots, Targeting Chip, Power Core Ring, Android

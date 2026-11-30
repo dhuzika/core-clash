@@ -4,7 +4,7 @@ extends Node
 ##   PREP     30 min  each player in their own world. The defender has a Core to place.
 ##   STAGING   5 min  the attacker arrives in the defender's world, in a build zone near the base.
 ##                    The attacker can't leave the zone, the defender can't leave the base.
-##   RAID     15 min  break the core and the attacker wins. Survive and the defender wins.
+##   RAID      6 min  break the core and the attacker wins. Survive and the defender wins.
 ##                    The attacker has 3 lives. The defender always respawns, but waits longer each time.
 ## The defender's computer is the host and runs the rules; the attacker's screen mirrors them.
 
@@ -22,7 +22,7 @@ var phase := "lobby"         # lobby, prep, staging, raid, over
 var battle := 0              # which battle of the match (0 = early game)
 var time_left := 0.0
 var role := ""               # "defender" / "attacker" (this computer)
-var cfg := {"prep": 1800.0, "stage": 300.0, "raid": 900.0}
+var cfg := {"prep": 1800.0, "stage": 300.0, "raid": 360.0}
 var is_host := false
 var core_cell := Vector2i(-99999, -99999)
 var zone_center := Vector2.INF

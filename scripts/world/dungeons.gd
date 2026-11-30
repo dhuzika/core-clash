@@ -78,9 +78,9 @@ const LOOT_ACCESSORY := [["ring_vigor", 1, 1, 2.0], ["ring_might", 1, 1, 2.0], [
 const LOOT_RARE := LOOT_RARE_GEAR + LOOT_ACCESSORY
 # chest kind -> [common rolls, chance of an uncommon, chance of an accessory, extra uncommons, chance of a RARE weapon/armor]
 const CHESTS := {
-	"normal": [2, 0.35, 0.04, 0, 0.002],
-	"rich": [3, 1.0, 0.15, 0, 0.01],
-	"boss": [4, 1.0, 0.35, 1, 0.03],
+	"normal": [3, 0.5, 0.05, 0, 0.01],
+	"rich": [4, 1.0, 0.18, 0, 0.04],
+	"boss": [5, 1.0, 0.4, 1, 0.12],
 }
 
 

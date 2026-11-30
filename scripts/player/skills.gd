@@ -640,19 +640,25 @@ static func _dash_land(p: Player, d: Dictionary, dir: Vector2, col: Color, start
 		hit(p, e, float(d.mult), d)
 
 
+# Skills are made for fighting creatures: against buildings they only do a share of their damage
+# (so a raid is won with siege tools, bombs and steady hits, not by spamming area spells at walls).
+const SKILL_STRUCT_MULT := 0.35
+const WALL_BREAKER_MULT := 3.5   # Wall Breaker is the siege skill, so it keeps more (was 6x)
+
+
 static func _break_built(p: Player, dir: Vector2, r: float) -> void:
-	## Wall Breaker: huge damage to enemy buildings in front of you.
+	## Wall Breaker: big damage to enemy buildings in front of you.
 	var w := Game.world
 	for c in w.structures_in(p.global_position + dir * r * 0.6, r * 0.6, p.team):
-		w.damage_structure(c, p.attack_damage() * 6.0, p)
+		w.damage_structure(c, p.attack_damage() * WALL_BREAKER_MULT, p)
 
 
 static func hit_structures(p: Player, center: Vector2, r: float, mult: float) -> void:
-	## Area skills and explosions also hurt enemy buildings (clubs hit them harder).
+	## Area skills and explosions also hurt enemy buildings, but much less than creatures (clubs hit them harder).
 	var w := Game.world
 	var k := 1.5 if p.weapon_class() == "club" else 1.0
 	for c in w.structures_in(center, r, p.team):
-		w.damage_structure(c, p.attack_damage() * mult * k, p)
+		w.damage_structure(c, p.attack_damage() * mult * k * SKILL_STRUCT_MULT, p)
 
 
 static func _fell_trees(p: Player, dir: Vector2, r: float) -> void:

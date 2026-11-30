@@ -125,7 +125,7 @@ func _on_connected() -> void:
 
 func _start_match() -> void:
 	var prep := float(_prep.value) * 60.0
-	Net.start_match({"prep": prep, "stage": 300.0, "raid": 900.0})
+	Net.start_match({"prep": prep, "stage": 300.0, "raid": 360.0})
 
 
 func close_for_match() -> void:

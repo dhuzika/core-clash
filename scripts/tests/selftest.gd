@@ -1598,8 +1598,8 @@ func _dungeon_checks(w: World, p: Player) -> void:
 					weapons_n += 1
 			rolls[kind] += 1
 	_check("chests never give epic / legendary weapons or armor", too_strong == 0, str(too_strong))
-	_check("rare weapons / armor are very rare (<0.5% of normal chests, <2% of treasure chests)",
-		rare_gear.normal < 50 and rare_gear.rich < 200, "normal %d / 10000, treasure %d / 10000" % [rare_gear.normal, rare_gear.rich])
+	_check("rare weapons / armor are a lucky find (~1% of normal chests, ~4% of treasure chests)",
+		rare_gear.normal > 40 and rare_gear.normal < 200 and rare_gear.rich > 200 and rare_gear.rich < 650, "normal %d / 10000, treasure %d / 10000" % [rare_gear.normal, rare_gear.rich])
 	_check("rare accessories still drop", accessories > 500, str(accessories))
 	_check("chests give far more weapons than rings", weapons_n > rings_n * 4, "weapons %d, rings %d" % [weapons_n, rings_n])
 	var dclasses := {}
@@ -2886,6 +2886,14 @@ func _misc_checks(w: World, p: Player) -> void:
 		var oid := Defs.object_id(nid)
 		_check("new defense %s: item, recipe and building" % nid, oid > 0 and not Items.get_def(nid).is_empty() and Items.recipes.any(func(r): return r.result == nid) and ResourceLoader.exists("res://assets/items/%s.png" % nid) and Defs.obj(oid).get("build", "") == nid, str(oid))
 	_check("iron door opens and closes", Defs.obj(Defs.O_IRON_DOOR).use == Defs.O_IRON_DOOR_OPEN and not Defs.obj(Defs.O_IRON_DOOR_OPEN).block)
+	# skills only do a share of their damage to buildings
+	var sk_wall := home + Vector2i(5, 0)
+	w.place(sk_wall, wall_item, "raider")
+	var sk_before := w.structure_hp(sk_wall)
+	Skills.hit_structures(p, w.cell_pos(sk_wall), 30.0, 2.0)
+	var sk_lost := sk_before - w.structure_hp(sk_wall)
+	_check("skills hurt buildings much less than creatures", sk_lost > 0.0 and sk_lost <= p.attack_damage() * 2.0 * 1.5 * Skills.SKILL_STRUCT_MULT + 0.5 and Skills.SKILL_STRUCT_MULT < 0.5, str(sk_lost))
+	w.set_object(sk_wall, 0)
 	# the new towers fire, the totem repairs
 	var tw_cells := [home + Vector2i(-3, 3), home + Vector2i(0, 3), home + Vector2i(3, 3)]
 	var tw_items := ["frost_tower", "venom_tower", "storm_spire"]

@@ -3195,8 +3195,8 @@ func _misc_checks(w: World, p: Player) -> void:
 	mm.phase = old_phase
 	# tougher creatures and the level gap
 	var wdef := Monsters.get_def("yeti")
-	_check("higher creatures are much tankier", Monsters.hp_at(wdef, 40) >= 2.4 * (30.0 + 10.0 * 39) * float(wdef.hp) and Monsters.dmg_at(wdef, 40) >= 1.5 * (5.0 + 1.2 * 39) * float(wdef.dmg))
-	_check("level gap: none near your level, capped far above", Monsters.level_gap(22, 20) == 0.0 and is_equal_approx(Monsters.level_gap(30, 20), 0.32) and Monsters.level_gap(80, 20) == Monsters.GAP_MAX)
+	_check("higher creatures are much tankier", Monsters.hp_at(wdef, 40) >= 1.4 * (30.0 + 10.0 * 39) * float(wdef.hp) and Monsters.dmg_at(wdef, 40) >= 1.15 * (5.0 + 1.2 * 39) * float(wdef.dmg))
+	_check("level gap: none near your level, capped far above", Monsters.level_gap(23, 20) == 0.0 and is_equal_approx(Monsters.level_gap(30, 20), 0.21) and Monsters.level_gap(80, 20) == Monsters.GAP_MAX)
 	var gap_foe: Enemy = Enemy.new()
 	gap_foe.kind = "yeti"
 	gap_foe.level = 40
@@ -3209,7 +3209,7 @@ func _misc_checks(w: World, p: Player) -> void:
 	var lost_low := gap_hp - gap_foe.hp
 	p.level = plv
 	gap_foe.queue_free()
-	_check("level 20 deals much less damage to a level-40 creature", lost_low > 0.0 and lost_low < 60.0, str(lost_low))
+	_check("level 20 deals less damage to a level-40 creature", lost_low > 0.0 and lost_low < 65.0, str(lost_low))
 	# 1v1 build limits: stone walls unlimited, 1 arrow tower (single player: no limit)
 	var home := p.cell()
 	_clear_area(home, 10)

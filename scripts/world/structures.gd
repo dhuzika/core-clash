@@ -33,13 +33,16 @@ const OBJ := {
 	"1": Defs.O_SCRAP_PILE, "2": Defs.O_CONCRETE, "3": Defs.O_TERMINAL, "4": Defs.O_WRECK, "5": Defs.O_DOME_WALL,
 	"6": Defs.O_LAMP_POST, "7": Defs.O_DEBRIS, "8": Defs.O_GLOWCAP, "9": Defs.O_SPINE_TREE, "0": Defs.O_XENO_CRYSTAL,
 	"!": Defs.O_POD_PLANT, "#": Defs.O_SUPPLY_CRATE, "$": Defs.O_HIVE_MOUND, "%": Defs.O_DRONE_HUB, "&": Defs.O_ESCAPE_POD,
+	#          [ bunker wall  { sandbags  < command console  > military crate  : crashed UFO  / UFO hull
+	"[": Defs.O_BUNKER_WALL, "{": Defs.O_SANDBAGS, "<": Defs.O_COMMAND_CONSOLE, ">": Defs.O_SUPPLY_CRATE_RICH,
+	":": Defs.O_UFO, "/": Defs.O_UFO_HULL,
 }
 const GROUND := {
 	",": Defs.G_DIRT, "~": Defs.G_MUD, ";": Defs.G_GRASS, "w": Defs.G_WATER, "s": Defs.G_SHALLOW, "=": Defs.G_BRIDGE,
 	"f": Defs.G_WOOD_FLOOR, "g": Defs.G_STONE_FLOOR, "n": Defs.G_SANDSTONE_FLOOR, "a": Defs.G_ASH, "L": Defs.G_LAVA,
 	"^": Defs.G_RUST_DIRT, "+": Defs.G_PLATING, "?": Defs.G_XENO_GLOW,
 }
-const BREAKABLE := ["W", "S", "R", "Y", "F", "5"]
+const BREAKABLE := ["W", "S", "R", "Y", "F", "5", "["]
 
 const F := Defs.B_FOREST
 
@@ -201,6 +204,17 @@ const DEFS := {
 		"variants": [["..5.5..", ".5.&.5.", "5..#..5", ".5.4.5.", "..5.5.."]],
 		"decor": [["7", 2, 4, 5], ["9", 0, 2, 5]],
 		"occupants": [{"chance": 0.4, "party": [["tendril_lurker", 1, 1, 0]]}, {"chance": 0.3, "night": true, "party": [["void_skitter", 2, 3, 0]]}]},
+	# ======================= SCI-FI "dungeons": military bases (colony) and crashed UFOs (xeno)
+	"military_base": {"biomes": [Defs.B_COLONY], "lvl": [7, 16], "rarity": 2.2, "spacing": 70, "ruin": 0.08, "trail": true,
+		"variants": [
+			["[[[[[[.[[[[[[", "[+++{+++{+++[", "[+#+++++++#+[", "[+++++<+++++[", "[{+++++++++{[", "[+>+++6+++>+[", "[[[[[[.[[[[[["],
+			["[[[[[.[[[[[", "[++{+++{++[", "[+#++<++>+[", ".+++++++++.", "[+>+++6+#+[", "[[[[[.[[[[["]],
+		"patch": ["^", 2], "decor": [["{", 2, 4, 4], ["7", 1, 3, 5]],
+		"home": {"party": [["colony_marine", 2, 3, 0], ["marine_heavy", 0, 1, 10], ["marine_medic", 0, 1, 11], ["sentry_turret", 1, 2, 0],
+			["base_commander", 0, 1, 14]], "respawn": 360.0}, "core": "<"},
+	"crashed_ufo": {"biomes": [Defs.B_XENO], "lvl": [17, 30], "rarity": 1.6, "spacing": 110,
+		"variants": [["...///...", ".///:///.", "...///..."], ["..//..", ".//://", "..///."]],
+		"patch": ["?", 2], "decor": [["7", 2, 5, 5], ["/", 1, 3, 5], ["0", 0, 2, 6]]},
 	"troll_bridge": {"biomes": [], "lvl": [0, 999], "rarity": 0.0, "spacing": 80, "variants": [["."]],
 		"home": {"party": [["troll", 1, 1, 0]], "respawn": 420.0}},
 	"dragon_lair": {"biomes": [], "lvl": [0, 999], "rarity": 0.0, "spacing": 0,

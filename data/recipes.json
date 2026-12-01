@@ -336,5 +336,7 @@
   {"result": "chitin_golem", "count": 1, "ingredients": {"chitin_plate": 5, "servo_motor": 2, "xeno_crystal": 1}, "station": "workbench"},
   {"result": "scrap_copter", "count": 1, "ingredients": {"scrap_metal": 7, "circuit_board": 1, "synth_fiber": 1}, "station": "workbench"},
   {"result": "strike_gunship", "count": 1, "ingredients": {"power_cell": 2, "servo_motor": 2, "scrap_metal": 5}, "station": "workbench"},
-  {"result": "xeno_bomber", "count": 1, "ingredients": {"xeno_crystal": 3, "spore_sac": 2, "power_cell": 1}, "station": "workbench"}
+  {"result": "xeno_bomber", "count": 1, "ingredients": {"xeno_crystal": 3, "spore_sac": 2, "power_cell": 1}, "station": "workbench"},
+  {"result": "alloy_plate", "count": 1, "ingredients": {"alien_alloy": 6, "synth_fiber": 3}, "station": "workbench"},
+  {"result": "saucer_core", "count": 1, "ingredients": {"ufo_core": 1, "alien_alloy": 3}, "station": "workbench"}
 ]

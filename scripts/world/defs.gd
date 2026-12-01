@@ -266,7 +266,15 @@ const O_SUPPLY_CRATE_OPEN := 149
 const O_HIVE_MOUND := 150
 const O_DRONE_HUB := 151
 const O_ESCAPE_POD := 152
-const OBJECT_COUNT := 152
+const O_BUNKER_WALL := 153
+const O_SANDBAGS := 154
+const O_COMMAND_CONSOLE := 155
+const O_CONSOLE_OFF := 156
+const O_SUPPLY_CRATE_RICH := 157
+const O_UFO := 158
+const O_UFO_DEAD := 159
+const O_UFO_HULL := 160
+const OBJECT_COUNT := 160
 
 # block:    can't walk through
 # harvest:  right-click to gather. tool "" = bare hands. becomes = object left behind (0 = nothing)
@@ -473,6 +481,18 @@ const OBJECTS := {
 	O_DRONE_HUB: {"name": "drone hub", "block": true, "nest": true, "light": 0.5, "color": Color(0.5, 0.55, 0.6),
 		"harvest": {"tool": "pickaxe", "time": 4.0, "drops": [["scrap_metal", 3, 6], ["power_cell", 1, 2], ["circuit_board", 1, 2]], "loot": true, "xp": 80, "becomes": O_DEBRIS}},
 	O_ESCAPE_POD: {"name": "crashed escape pod", "block": true, "light": 0.3, "color": Color(0.75, 0.75, 0.8)},
+	# ---- military bases (the sci-fi "dungeons" of the Ruined Colony)
+	O_BUNKER_WALL: {"name": "bunker wall", "block": true, "color": Color(0.55, 0.56, 0.52)},
+	O_SANDBAGS: {"name": "sandbags", "block": true, "color": Color(0.65, 0.58, 0.42)},
+	O_COMMAND_CONSOLE: {"name": "command console", "block": true, "nest": true, "light": 0.6, "color": Color(0.3, 0.6, 0.8),
+		"harvest": {"tool": "", "time": 4.0, "drops": [["power_cell", 2, 3], ["circuit_board", 2, 4]], "loot": true, "xp": 150, "becomes": O_CONSOLE_OFF}},
+	O_CONSOLE_OFF: {"name": "hacked console", "block": true, "color": Color(0.25, 0.3, 0.35)},
+	O_SUPPLY_CRATE_RICH: {"name": "military supply crate", "block": true, "chest": true, "scrate": true, "rich": true, "light": 0.5, "color": Color(0.85, 0.7, 0.25)},
+	# ---- crashed UFOs (the Xeno Wilds): right click wakes the crew
+	O_UFO: {"name": "crashed UFO", "block": true, "ufo": true, "light": 1.0, "color": Color(0.6, 0.9, 0.8)},
+	O_UFO_DEAD: {"name": "silent UFO", "block": true, "color": Color(0.4, 0.45, 0.45)},
+	O_UFO_HULL: {"name": "UFO hull plating", "block": true, "color": Color(0.6, 0.65, 0.7),
+		"harvest": {"tool": "pickaxe", "time": 3.0, "drops": [["alien_alloy", 1, 2], ["scrap_metal", 1, 2]], "becomes": O_DEBRIS}},
 	# ---- dungeons
 	O_DUNGEON_ENTRANCE: {"name": "dungeon entrance", "block": true, "dungeon": "enter", "light": 0.6, "color": Color(0.35, 0.33, 0.4)},
 	O_DUNGEON_EXIT: {"name": "stairs up", "block": false, "dungeon": "exit", "light": 0.9, "color": Color(0.8, 0.75, 0.6)},

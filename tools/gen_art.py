@@ -3167,7 +3167,17 @@ def scifi_bestiary():
     F = hexc
     scav = {"skin": F("c89878"), "hair": F("3a2a20"), "shirt": F("6a5a40"), "pants": F("4a4a3a"), "boots": F("2a2a24")}
     synth = {"skin": F("c8ccd4"), "hair": F("8a8e96"), "shirt": F("5a6270"), "pants": F("4a505c"), "boots": F("2a2e36")}
+    marine = {"skin": F("d8a888"), "hair": F("3a2a1e"), "shirt": F("4a5a4a"), "pants": F("3a4438"), "boots": F("1e221e")}
+    grey = {"skin": F("9aa8a0"), "hair": F("9aa8a0"), "shirt": F("3a4a5a"), "pants": F("2e3a48"), "boots": F("1e2630")}
     return {
+        "colony_marine": humanoid2(marine, helmet=F("5a6a4a"), visor=F("1a1a1a"), weapon="staff", orb=F("ffb030")),
+        "marine_heavy": humanoid2(dict(marine, shirt=F("5a5a4a")), helmet=F("4a4a3a"), visor=F("1a1a1a"), pauldrons=F("6a6a5a"), weapon="club"),
+        "marine_medic": humanoid2(dict(marine, shirt=F("e0e0e0")), helmet=F("e0e0e0"), visor=F("1a1a1a"), emblem=F("e03030"), tabard=F("e0e0e0")),
+        "base_commander": humanoid2(dict(marine, shirt=F("3a4a3a")), hat=F("2a3a2a"), pauldrons=F("c8a040"), tabard=F("3a4a3a"), emblem=F("e0c040"), weapon="sword"),
+        "alien_soldier": humanoid2(grey, big_eyes=F("0a1010"), pauldrons=F("50a080"), weapon="staff", orb=F("60ff90")),
+        "alien_brute": humanoid2(dict(grey, skin=F("6a7a5a"), shirt=F("4a5a3a")), big_eyes=F("ff3020"), fur=True, pauldrons=F("50a080")),
+        "ufo_overseer": humanoid2(dict(grey, shirt=F("5a3a7a"), pants=F("4a2a6a")), big_eyes=F("1a0a2a"), crown=F("a070ff"), pauldrons=F("a070ff"),
+                                  weapon="staff", orb=F("c090ff")),
         "scrap_rat": quad(F("7a6a5a"), F("5a4a3e"), F("b09080"), blen=7, bh=4, leg=3, head=4, snout=4, tail="thin", ears="round",
                           muzzle=F("c09080"), eye=F("80ff40")),
         "maint_bot": drone(F("d0a040"), F("40d0ff"), "maint"),
@@ -4306,6 +4316,95 @@ OBJECTS.extend([
 ])
 
 
+def o_bunker_wall():
+    img = new(64)
+    shadow(img, 32, 62, 17, 3)
+    for y in range(26, 63):
+        for x in range(16, 48):
+            put(img, x, y, mul(hexc("8a8c84"), rnd.uniform(0.93, 1.04)))
+    rect(img, 16, 26, 47, 28, hexc("a8aaa2"))
+    for x in range(16, 48, 6):                      # hazard stripe
+        rect(img, x, 44, x + 2, 47, hexc("e0b030")); rect(img, x + 3, 44, x + 5, 47, hexc("2a2a2a"))
+    rect(img, 28, 33, 35, 35, hexc("2a2a2e"))       # firing slit
+    return img
+
+
+def o_sandbags():
+    img = new(64)
+    shadow(img, 32, 61, 16, 3)
+    for row, y in enumerate((56, 50, 44)):
+        for k in range(4 - (row == 2)):
+            x = 18 + k * 8 + (4 if row % 2 else 0)
+            blob(img, x, y, 4.5, 3, hexc("a8946a"), light=0.4)
+    return img
+
+
+def o_command_console(on):
+    img = new(64)
+    shadow(img, 32, 61, 14, 3)
+    rect(img, 18, 40, 45, 61, hexc("3a404a"))
+    rect(img, 18, 40, 45, 41, hexc("5a626e"))
+    rect(img, 20, 28, 43, 40, hexc("2a3038"))
+    scr = hexc("40c0ff") if on else hexc("1a2024")
+    rect(img, 22, 30, 31, 37, scr); rect(img, 33, 30, 41, 37, hexc("60ff90") if on else hexc("1a2024"))
+    for x in range(21, 43, 3):
+        put(img, x, 46, hexc("ff4030") if on and x % 2 else hexc("8a8e96"))
+    return img
+
+
+def o_rich_crate():
+    img = o_supply_crate(False)
+    for y in range(64):
+        for x in range(64):
+            px = img.getpixel((x, y))
+            if px[3] and px[2] > px[0] and y > 40:
+                img.putpixel((x, y), (min(255, px[2] + 60), int(px[1] * 0.95), int(px[0] * 0.5), px[3]))
+    return img
+
+
+def o_ufo(alive):
+    img = new(64)
+    shadow(img, 32, 58, 30, 5)
+    hull = hexc("b8c0c8") if alive else hexc("7a8088")
+    for y in range(30, 58):
+        for x in range(1, 63):
+            dd = ((x - 32) / 31) ** 2 + ((y - 47) / 10) ** 2
+            if dd < 1:
+                put(img, x, y, mul(hull, 1.15 if y < 46 else 0.85))
+    for x in range(2, 62, 6):                       # lights round the rim
+        put(img, x, 47, hexc("60ff90") if alive and x % 12 else (hexc("ff5040") if alive else hexc("3a3a3a")))
+    for y in range(18, 44):                         # glass dome
+        for x in range(18, 47):
+            dd = ((x - 32) / 13) ** 2 + ((y - 38) / 18) ** 2
+            if dd < 1 and y < 40:
+                c = hexc("80e0d0") if alive else hexc("405a58")
+                put(img, x, y, (c[0], c[1], c[2], 200))
+    if alive:
+        blob(img, 32, 30, 4, 4, hexc("70ff90"), light=0.4)   # something inside
+    for x in range(40, 60):                          # it's tilted and half buried
+        put(img, x, 55 + (x - 40) // 6, hexc("3a3028"))
+    return img
+
+
+def o_ufo_hull():
+    img = new(64)
+    shadow(img, 32, 60, 13, 3)
+    for cx, cy, w, h in ((26, 54, 9, 5), (38, 50, 8, 6)):
+        for y in range(cy - h, cy + 1):
+            for x in range(cx - w, cx + w):
+                if abs(x - cx) + (cy - y) < w + 2:
+                    put(img, x, y, mul(hexc("a8b0b8"), rnd.uniform(0.9, 1.1)))
+    put(img, 30, 50, hexc("60ff90"))
+    return img
+
+
+OBJECTS.extend([
+    ("bunker_wall", o_bunker_wall), ("sandbags", o_sandbags), ("command_console", lambda: o_command_console(True)),
+    ("console_off", lambda: o_command_console(False)), ("supply_crate_rich", o_rich_crate),
+    ("ufo", lambda: o_ufo(True)), ("ufo_dead", lambda: o_ufo(False)), ("ufo_hull", o_ufo_hull),
+])
+
+
 def main():
     for d in (ASSETS, ITEMS, CREATURES):
         os.makedirs(d, exist_ok=True)
@@ -4624,6 +4723,10 @@ def main():
     items["glow_spore"] = x2(i_drop(hexc("70f0e0")))
     items["bio_gel"] = x2(i_drop(hexc("80d070")))
     items["xeno_crystal"] = fit32(obj_imgs["xeno_crystal"])
+    items["alien_alloy"] = fit32(obj_imgs["ufo_hull"])
+    items["ufo_core"] = x2(i_chunk(hexc("2a3a34"), (hexc("60ff90"), hexc("e0fff0"))))
+    items["alloy_plate"] = x2(tint(i_armor("iron"), hexc("b8c8d0")))
+    items["saucer_core"] = x2(i_ring(hexc("60ff90"), hexc("b8c0c8")))
     items["power_cell"] = x2(i_chunk(hexc("3a3e46"), (hexc("40e0ff"), hexc("a0f8ff"))))
     items["servo_motor"] = x2(i_chunk(hexc("8a8e96"), (hexc("c08030"), hexc("e0e4ea"))))
     items["synth_fiber"] = x2(i_pelt(hexc("8a96a8")))

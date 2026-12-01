@@ -436,7 +436,7 @@ static func _stamp_structures(L: WorldLayout, x0: int, y0: int, g: PackedByteArr
 			elif v[1] == -2 and Defs.obj(o[i]).get("block", false):
 				o[i] = 0
 			if not Defs.ground(g[i]).walk and v[1] != -1 and not poi.has("bridge") and v[0] < 0:
-				g[i] = _base_ground(b[i])
+				g[i] = _fill_ground(L, b[i])
 	for c in L.caves:
 		var e: Vector2i = c.entrance
 		_clear_circle(L, area, e, 2, g, o, false)
@@ -468,8 +468,15 @@ static func _clear_circle(L: WorldLayout, area: Rect2i, center: Vector2i, rad: i
 			if area.has_point(c):
 				var i := (c.y - area.position.y) * CHUNK + (c.x - area.position.x)
 				o[i] = 0
-				if fix_ground and not Defs.ground(g[i]).walk:
-					g[i] = Defs.G_GRASS
+				if fix_ground and not Defs.ground(g[i]).walk:   # the biome's own ground (grass in the forest, rusty dirt in the colony...)
+					g[i] = _fill_ground(L, L.biome[L.coarse_index_at(Vector2(c))])
+
+
+static func _fill_ground(L: WorldLayout, bio: int) -> int:
+	## Ground to put under a structure where there was water: the biome's own (grey sand on sci-fi coasts).
+	if bio == Defs.B_OCEAN and L.kind == "scifi":
+		return Defs.G_GREY_SAND
+	return _base_ground(bio)
 
 
 static func _base_ground(bio: int) -> int:

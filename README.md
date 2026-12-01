@@ -185,6 +185,11 @@ Sci-fi world, early game only so far (levels 1-30):
 - Sci-fi gear: 3 crafted weapons per alien weapon type (scrap → colony tech → xeno), Warden's Arm Cannon and Queen's
   Sting from the bosses, Scavenger Rig / Synth Plating / Chitin Suit, Mag Boots, Xeno Striders, Circuit / Psi rings,
   Warden's Heart and Royal Jelly Charm amulets, Nano Medkits, Plasma Grenades, Spore Bombs.
+- Sci-fi "dungeons": **military bases** in the colony (bunker walls, sandbags, sentry turrets; a garrison of Colony
+  Marines, Heavy Gunners, Field Medics and a Base Commander; military crates with gear; hack the command console to stop
+  the garrison and get loot) and **crashed UFOs** in the Xeno Wilds (right click: 3 waves of aliens — Alien Soldiers,
+  Brutes, xeno creatures, then the UFO Overseer — scripts/systems/ufo_event.gd; beat them and it drops alien alloy,
+  maybe a UFO core: Alloy Plate Armor, Saucer Core amulet).
 - Points of interest: crashed pods and colony ruins (supply crates with sci-fi loot), scavenger camps, drone nests
   (Drone Hub), hives (Hive Mound), crystal groves, spore gardens, xeno wrecks.
 - Items belong to a world (Items.world_of: explicit "world", else gear / potions / bombs = medieval, materials /

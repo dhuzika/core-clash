@@ -299,7 +299,7 @@ func _scifi_checks(_w: World, p: Player) -> void:
 			for i in d.g.size():
 				gs[d.g[i]] = true
 				objs[d.o[i]] = true
-	_check("sci-fi world: colony ground, scrap and rubble near spawn", gs.has(Defs.G_RUST_DIRT) and objs.has(Defs.O_SCRAP_PILE) and objs.has(Defs.O_CONCRETE) and not gs.has(Defs.G_GRASS) and not objs.has(Defs.O_TREE))
+	_check("sci-fi world: colony ground, scrap and rubble near spawn", gs.has(Defs.G_RUST_DIRT) and objs.has(Defs.O_SCRAP_PILE) and objs.has(Defs.O_CONCRETE) and not gs.has(Defs.G_GRASS) and not objs.has(Defs.O_TREE), str([gs.has(Defs.G_RUST_DIRT), objs.has(Defs.O_SCRAP_PILE), objs.has(Defs.O_CONCRETE), gs.has(Defs.G_GRASS), objs.has(Defs.O_TREE)]))
 	for o in [Defs.O_SCRAP_PILE, Defs.O_TERMINAL, Defs.O_GLOWCAP, Defs.O_XENO_CRYSTAL, Defs.O_POD_PLANT]:
 		for dr in Defs.obj(o).harvest.drops:
 			if not dr[0] in ["wood", "stone", "iron_ore", "copper_ore"] and Items.get_def(dr[0]).is_empty():
@@ -859,10 +859,55 @@ func _scifi_content_checks(p: Player) -> void:
 	for q in L.pois:
 		types[q.type] = true
 	_check("sci-fi world has its own points of interest", ["crash_pod", "colony_ruin", "hive"].filter(func(t): return types.has(t)).size() >= 2, str(types.keys()))
-	for t in ["crash_pod", "colony_ruin", "scav_camp", "drone_nest", "hive", "crystal_grove", "spore_garden", "xeno_wreck"]:
+	for t in ["crash_pod", "colony_ruin", "scav_camp", "drone_nest", "hive", "crystal_grove", "spore_garden", "xeno_wreck", "military_base", "crashed_ufo"]:
 		var b := Structures.build(t, RandomNumberGenerator.new())
 		if b.cells.is_empty():
 			_check("structure %s builds" % t, false)
+	_check("the sci-fi world has military bases and crashed UFOs to raid", types.has("military_base") and types.has("crashed_ufo"), str(types.keys()))
+	var rich := Game.world._roll_scifi_loot(12, true)
+	var gear_n := 0
+	for g in rich:
+		var gd := Items.get_def(String(g[0]))
+		for key in ["weapon", "armor", "boots", "ring", "shield", "heal", "throw", "potion"]:
+			if gd.has(key):
+				gear_n += 1
+				break
+	_check("military crates always hold a piece of gear", gear_n >= 1, str(rich))
+	var cc := p.cell() + Vector2i(3, 0)
+	Game.world.set_object(cc, Defs.O_COMMAND_CONSOLE)
+	var hacked := Game.world.harvest(cc)
+	_check("hacking a command console gives sci-fi loot (no medieval items)", not hacked.is_empty() and hacked.all(func(g): return Items.world_of(String(g[0])) != "medieval")
+		and Game.world.get_object(cc) == Defs.O_CONSOLE_OFF, str(hacked))
+	Game.world.set_object(cc, 0)
+	# a crashed UFO: right click wakes 3 waves of aliens; beat them and it spills its loot
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	await _wait(2)
+	var uc := p.cell() + Vector2i(2, 0)
+	_clear_area(uc, 6)
+	Game.world.set_object(uc, Defs.O_UFO)
+	Game.cheats["god"] = true
+	p._action = {}
+	p.right_click(Game.world.cell_pos(uc), false)
+	await _wait(10)
+	await get_tree().create_timer(3.5).timeout   # walk up to it, then the first wave comes out after 1.5s
+	var crew := get_tree().get_nodes_in_group("enemies").filter(func(e): return not e.dead and Monsters.MONSTERS[e.kind].get("biome", "") == "xeno")
+	_check("right-clicking a crashed UFO wakes its crew", UfoEvent.active.has(uc) and crew.size() >= 4, "%d aliens" % crew.size())
+	var waves_seen := 0
+	for k in 40:
+		var ev: UfoEvent = UfoEvent.active.get(uc)
+		if ev == null:
+			break
+		waves_seen = maxi(waves_seen, ev.wave + 1)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if not e.dead:
+				e.take_damage(e.hp + 99999.0, p)
+		await get_tree().create_timer(1.0).timeout
+	var drops: int = Game.world._drops.values().reduce(func(acc, arr): return acc + arr.filter(func(d): return is_instance_valid(d) and d.item_id == "alien_alloy").size(), 0)
+	_check("all 3 waves beaten: the UFO goes silent and drops alien alloy", waves_seen == 3 and Game.world.get_object(uc) == Defs.O_UFO_DEAD and drops > 0,
+		"waves %d, ufo %d, alloy drops %d" % [waves_seen, Game.world.get_object(uc), drops])
+	Game.cheats.erase("god")
+	Game.world.set_object(uc, 0)
 	var loot := Game.world._roll_scifi_loot(5) + Game.world._roll_scifi_loot(25)
 	_check("supply crates give sci-fi loot", not loot.is_empty() and loot.all(func(g): return Items.world_of(String(g[0])) != "medieval"), str(loot))
 	# fewer creatures during the 1v1 staging / raid

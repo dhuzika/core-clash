@@ -21,7 +21,8 @@ const FULL_SHAPE := [Defs.O_TENT, Defs.O_FENCE, Defs.O_RUIN_WALL, Defs.O_SANDSTO
 	Defs.O_BOOKSHELF, Defs.O_SHRINE, Defs.O_SHRINE_USED, Defs.O_URN, Defs.O_BRAZIER,
 	Defs.O_ARROW_TOWER, Defs.O_BALLISTA, Defs.O_STONE_THROWER, Defs.O_FLAME_BRAZIER, Defs.O_WATCH_BELL, Defs.O_PALISADE,
 	Defs.O_FROST_TOWER, Defs.O_VENOM_TOWER, Defs.O_STORM_SPIRE, Defs.O_MENDING_TOTEM,
-	Defs.O_SUPPLY_CRATE, Defs.O_SUPPLY_CRATE_OPEN, Defs.O_DRONE_HUB, Defs.O_ESCAPE_POD, Defs.O_DOME_WALL, Defs.O_WRECK, Defs.O_TERMINAL]
+	Defs.O_SUPPLY_CRATE, Defs.O_SUPPLY_CRATE_OPEN, Defs.O_DRONE_HUB, Defs.O_ESCAPE_POD, Defs.O_DOME_WALL, Defs.O_WRECK, Defs.O_TERMINAL,
+	Defs.O_BUNKER_WALL, Defs.O_SANDBAGS, Defs.O_COMMAND_CONSOLE, Defs.O_CONSOLE_OFF, Defs.O_SUPPLY_CRATE_RICH, Defs.O_UFO, Defs.O_UFO_DEAD, Defs.O_UFO_HULL]
 
 var layout: WorldLayout
 var width := 0          # overworld size in tiles
@@ -606,8 +607,8 @@ func harvest(c: Vector2i) -> Array:
 		var n := randi_range(int(d[1]), int(d[2]))
 		if n > 0:
 			got.append([d[0], n])
-	if h.get("loot", false):
-		got.append_array(_roll_loot(level_at(c)))
+	if h.get("loot", false):   # nests / consoles: loot of the world you're in
+		got.append_array(_roll_scifi_loot(level_at(c), true) if kind == "scifi" else _roll_loot(level_at(c)))
 	set_object(c, int(h.get("becomes", 0)))
 	if Defs.obj(id).get("flood", false):
 		var todo: Array[Vector2i] = [c]
@@ -646,16 +647,17 @@ const SCIFI_GEAR := {1: ["scrap_talons", "scrap_glaive", "scrap_blaster", "circu
 		"legion_carbine", "combat_shotgun", "assault_minigun", "napalm_projector", "assault_drone", "combat_mech_bot", "strike_gunship", "legion_shield", "trooper_armor", "combat_stim"]}
 
 
-func _roll_scifi_loot(lvl: int) -> Array:
+func _roll_scifi_loot(lvl: int, rich: bool = false) -> Array:
+	## rich (military crates, consoles): more rolls, doubled amounts and always a piece of gear
 	var tier := 1 if lvl < 15 else 2
 	var table: Array = SCIFI_LOOT[tier].duplicate()
 	table.shuffle()
 	var got := []
-	for e in table.slice(0, 4):
-		var n := randi_range(int(e[1]), int(e[2]))
+	for e in table.slice(0, 6 if rich else 4):
+		var n := randi_range(int(e[1]), int(e[2])) * (2 if rich else 1)
 		if n > 0:
 			got.append([e[0], n])
-	if randf() < 0.25:
+	if rich or randf() < 0.25:
 		var g: Array = SCIFI_GEAR[tier]
 		got.append([g[randi() % g.size()], 1])
 	return got
@@ -666,7 +668,7 @@ func open_chest(c: Vector2i) -> Array:
 	if not od.get("chest", false):
 		return []
 	if od.get("scrate", false):
-		var got_s := _roll_scifi_loot(level_at(c))
+		var got_s := _roll_scifi_loot(level_at(c), od.get("rich", false))
 		set_object(c, Defs.O_SUPPLY_CRATE_OPEN)
 		return got_s
 	if od.has("dchest"):

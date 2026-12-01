@@ -1824,6 +1824,10 @@ func _do_action(delta: float) -> void:
 				return
 			_action = {}
 			_dungeon_use(c)
+		"ufo":
+			_action = {}
+			if not UfoEvent.start(c):
+				msg("The UFO is already awake!", Color(0.6, 1.0, 0.8))
 		"chest":
 			_action = {}
 			var got := w.open_chest(c)
@@ -2702,6 +2706,8 @@ func inspect(m: Vector2) -> void:
 			hint = "  Right click to open... if you dare."
 		elif o.has("dtrap"):
 			hint = "  It looks a little loose."
+		elif o.has("ufo"):
+			hint = "  Right click to wake it up... its crew will come out fighting."
 		elif o.has("chest"):
 			hint = "  Right click to open."
 		elif o.has("use"):
@@ -2754,6 +2760,8 @@ func right_click(m: Vector2, shift: bool) -> void:
 		_start_action("dungeon", c, 1.2 if o.has("coffin") else 0.0)
 	elif o.has("chest"):
 		_start_action("chest", c, 0.0)
+	elif o.has("ufo"):
+		_start_action("ufo", c, 0.0)
 	elif o.has("use"):
 		_start_action("use", c, 0.0)
 	elif o.has("harvest"):

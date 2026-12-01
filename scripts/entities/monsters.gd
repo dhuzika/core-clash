@@ -511,6 +511,32 @@ const MONSTERS := {
 			{"type": "charge", "trigger": 200.0, "windup": 1.0, "recover": 1.0, "cd": 6.0, "speed": 330.0, "time": 0.7, "stun": 1.5, "dmg": 1.6},
 			{"type": "slam", "trigger": 50.0, "windup": 0.9, "recover": 1.0, "radius": 72.0, "dmg": 1.4}],
 		"traits": {"armored": 0.3}, "drops": [["warden_core", 1, 1, 0.6], ["warden_cannon", 1, 1, 0.2], ["warden_fist", 1, 1, 0.2], ["warden_gatling", 1, 1, 0.2], ["android_core", 1, 1, 0.4], ["power_cell", 2, 4, 1.0], ["servo_motor", 2, 3, 1.0], ["coins", 30, 70, 1.0]]},
+	# ------------------------------------------------------------ military base garrison (rarity 0: only spawned by bases)
+	"colony_marine": {"name": "Colony Marine", "biome": "colony", "lvl": [7, 16], "hp": 1.15, "dmg": 1.05, "speed": 105.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 280.0, "rarity": 0.0, "xp": 1.4,
+		"attacks": [{"type": "shoot", "trigger": 280.0, "windup": 0.5, "recover": 0.7, "style": "arrow", "speed": 520.0, "range": 310.0, "radius": 3.0, "dmg": 0.8,
+			"color": [1.0, 0.85, 0.4]}],
+		"traits": {"keep_away": 140.0}, "drops": [["coins", 5, 16, 0.85], ["power_cell", 1, 1, 0.25], ["stim_pack", 1, 1, 0.15], ["frag_grenade", 1, 1, 0.1]]},
+	"marine_heavy": {"name": "Heavy Gunner", "biome": "colony", "lvl": [10, 16], "hp": 1.9, "dmg": 1.1, "speed": 85.0, "radius": 10.0, "scale": 1.15,
+		"temper": "hostile", "aggro": 280.0, "rarity": 0.0, "xp": 2.0,
+		"attacks": [{"type": "spray", "trigger": 260.0, "windup": 0.8, "recover": 0.8, "cd": 3.0, "count": 5, "spread": 30.0, "style": "arrow", "speed": 500.0,
+			"range": 280.0, "radius": 3.0, "dmg": 0.6, "color": [1.0, 0.7, 0.3]}],
+		"traits": {"armored": 0.2}, "drops": [["coins", 8, 20, 0.85], ["servo_motor", 1, 1, 0.35], ["power_cell", 1, 2, 0.35]]},
+	"marine_medic": {"name": "Field Medic", "biome": "colony", "lvl": [10, 16], "hp": 0.95, "dmg": 0.7, "speed": 105.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 270.0, "rarity": 0.0, "xp": 1.5,
+		"attacks": [
+			{"type": "heal", "trigger": 9999.0, "windup": 0.9, "recover": 0.6, "cd": 5.0, "amount": 0.3, "range": 220.0},
+			{"type": "shoot", "trigger": 240.0, "windup": 0.6, "recover": 1.0, "style": "arrow", "speed": 480.0, "range": 260.0, "radius": 3.0, "dmg": 0.5}],
+		"traits": {"keep_away": 160.0}, "drops": [["stim_pack", 1, 2, 0.6], ["field_medkit", 1, 1, 0.25], ["bio_gel", 1, 2, 0.4]]},
+	"base_commander": {"name": "Base Commander", "biome": "colony", "lvl": [14, 16], "hp": 5.5, "dmg": 1.6, "speed": 95.0, "radius": 10.0, "scale": 1.3,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 9.0,
+		"attacks": [
+			{"type": "summon", "trigger": 9999.0, "windup": 1.0, "recover": 0.6, "cd": 16.0, "kinds": ["colony_marine"], "count": 2, "max": 4},
+			{"type": "spray", "trigger": 280.0, "windup": 0.8, "recover": 0.8, "cd": 4.0, "count": 6, "spread": 40.0, "style": "arrow", "speed": 540.0,
+				"range": 300.0, "radius": 3.0, "dmg": 0.7, "color": [1.0, 0.8, 0.3]},
+			{"type": "charge", "trigger": 180.0, "windup": 0.8, "recover": 0.9, "cd": 5.0, "speed": 340.0, "time": 0.5, "stun": 1.0, "dmg": 1.3}],
+		"traits": {"armored": 0.2}, "drops": [["coins", 40, 90, 1.0], ["power_cell", 2, 4, 1.0], ["android_core", 1, 1, 0.3], ["medal_of_valor", 1, 1, 0.25],
+			["combat_stim", 1, 2, 0.8]]},
 	# ============================================================ SCI-FI: XENO WILDS (levels 14-30): hives, spores, crystals, psionics
 	"lumen_moth": {"name": "Lumen Moth", "biome": "xeno", "lvl": [14, 20], "hp": 0.4, "dmg": 0.0, "speed": 120.0, "radius": 6.0, "scale": 0.85,
 		"temper": "passive", "rarity": 6.0, "group": [2, 4], "xp": 0.4,
@@ -580,6 +606,26 @@ const MONSTERS := {
 				"radius": 6.0, "dmg": 0.7, "color": [0.7, 1.0, 0.2], "effect": {"poison": 3.0}},
 			{"type": "slam", "trigger": 54.0, "windup": 0.9, "recover": 1.0, "radius": 78.0, "dmg": 1.5}],
 		"traits": {"armored": 0.25}, "drops": [["queen_jelly", 1, 1, 0.6], ["queens_sting", 1, 1, 0.2], ["queens_railgun", 1, 1, 0.2], ["queens_breath", 1, 1, 0.2], ["chitin_plate", 3, 5, 1.0], ["psi_membrane", 1, 3, 1.0], ["xeno_crystal", 2, 4, 1.0]]},
+	# ------------------------------------------------------------ crashed UFO crew (rarity 0: only the UFO waves)
+	"alien_soldier": {"name": "Alien Soldier", "biome": "xeno", "lvl": [17, 30], "hp": 1.25, "dmg": 1.2, "speed": 110.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 1.6,
+		"attacks": [{"type": "shoot", "trigger": 280.0, "windup": 0.55, "recover": 0.8, "style": "orb", "speed": 400.0, "range": 290.0, "radius": 5.0, "dmg": 0.9,
+			"color": [0.5, 1.0, 0.5]}],
+		"traits": {"teleport": 6.0, "keep_away": 130.0}, "drops": [["alien_alloy", 1, 1, 0.3], ["psi_membrane", 1, 1, 0.2]]},
+	"alien_brute": {"name": "Alien Brute", "biome": "xeno", "lvl": [18, 30], "hp": 2.8, "dmg": 1.6, "speed": 95.0, "radius": 12.0, "scale": 1.5,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 2.4,
+		"attacks": [
+			{"type": "charge", "trigger": 200.0, "windup": 0.8, "recover": 0.9, "cd": 4.5, "speed": 360.0, "time": 0.55, "stun": 1.2, "dmg": 1.5},
+			{"type": "slam", "trigger": 44.0, "windup": 0.7, "recover": 0.8, "radius": 60.0, "dmg": 1.3}],
+		"traits": {"armored": 0.2}, "drops": [["alien_alloy", 1, 2, 0.5], ["chitin_plate", 1, 2, 0.4]]},
+	"ufo_overseer": {"name": "UFO Overseer", "biome": "xeno", "lvl": [22, 30], "hp": 6.5, "dmg": 1.8, "speed": 85.0, "radius": 11.0, "scale": 1.6,
+		"temper": "hostile", "aggro": 340.0, "rarity": 0.0, "xp": 12.0,
+		"attacks": [
+			{"type": "summon", "trigger": 9999.0, "windup": 1.0, "recover": 0.6, "cd": 14.0, "kinds": ["alien_soldier"], "count": 2, "max": 4},
+			{"type": "spray", "trigger": 280.0, "windup": 0.9, "recover": 0.9, "cd": 5.0, "count": 8, "spread": 360.0, "style": "orb", "speed": 260.0, "range": 280.0,
+				"radius": 6.0, "dmg": 0.7, "color": [0.7, 0.5, 1.0]},
+			{"type": "aoe_target", "trigger": 300.0, "windup": 1.0, "recover": 0.7, "cd": 6.0, "radius": 60.0, "dmg": 1.2, "effect": {"stun": 1.0}, "color": [0.7, 0.5, 1.0]}],
+		"traits": {"teleport": 5.0, "light": [0.7, 0.5, 1.0]}, "drops": [["ufo_core", 1, 1, 0.5], ["alien_alloy", 2, 4, 1.0], ["psi_membrane", 1, 3, 1.0]]},
 	# ============================================================ DUNGEON creatures (rarity 0: only spawned by dungeons)
 	# extra attack types:  summon (kinds, count, max)  spray (count, spread, projectile)  leap (radius, time)
 	#                      explode (radius: dies)  cloud (radius, time, dps; at "self" or the target)

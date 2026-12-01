@@ -767,7 +767,10 @@ func _human_checks(p: Player) -> void:
 	hk.squad.clear()
 	p.orders = {"engineer": 55, "trooper": 0, "soldier": 0}
 	await _wait(20)
-	_check("Engineer: 3 robots at 55 points (scrap, gunner, heavy)", hk.robots().size() >= 3, str(hk.robots().size()))
+	_check("Engineer: 3 robots at 55 points (scrap, battle, heavy)", hk.robots().size() >= 3, str(hk.robots().size()))
+	var bb: Ally = hk.bots.get("battle")
+	_check("the Battle Robot is the weapon's robot: walks and fights in melee", bb != null and is_instance_valid(bb) and bb.custom_def.sheet == "security_android"
+		and not bb.custom_def.get("fly", false) and float(bb.custom_def.range) == 0.0)
 	var rd := await _alien_dummy(p, Vector2(110, 0))
 	var rh := rd.hp
 	await _wait(150)

@@ -9,7 +9,7 @@ extends ClassKit
 ##   or walks with you; your basic attacks and its "kit" skills are things the machine does
 
 # engineer
-var bots := {}                 # role ("scrap" / "gunner" / "heavy") -> Ally
+var bots := {}                 # role ("scrap" / "battle" / "heavy") -> Ally
 var _bot_cd := {}              # role -> seconds until rebuilt
 var temps: Array = []          # sentries, titan bot, robot army, drop-pod troopers (Ally, timed)
 var sentries: Array = []
@@ -40,7 +40,8 @@ var _die_hard_cd := 0.0
 var _untouchable_t := 0.0
 
 const SCRAP_BOT := {"name": "Scrap Bot", "sheet": "junk_crawler", "hp": 0.35, "dmg": 0.5, "speed": 150.0, "scale": 0.9, "range": 0.0, "tint": [1.0, 0.95, 0.7]}
-const GUNNER_BOT := {"name": "Gunner Bot", "sheet": "scuttle_drone", "hp": 0.3, "dmg": 0.45, "speed": 180.0, "scale": 0.85, "range": 210.0, "fly": true, "tint": [1.0, 0.95, 0.7]}
+# the Battle Robot of the robot machine weapon, as the engineer's own robot: walks, leaps onto its target and smashes it
+const BATTLE_BOT := {"name": "Battle Robot", "sheet": "security_android", "hp": 0.6, "dmg": 0.55, "speed": 150.0, "scale": 1.1, "range": 0.0, "leap": 150.0, "tint": [0.98, 0.9, 0.65]}
 const HEAVY_BOT := {"name": "Heavy Bot", "sheet": "security_android", "hp": 0.9, "dmg": 0.5, "speed": 120.0, "scale": 1.15, "range": 0.0, "taunt": true, "tint": [1.0, 0.9, 0.6]}
 const SENTRY := {"name": "Sentry Gun", "sheet": "sentry_turret", "hp": 0.6, "dmg": 0.7, "speed": 0.0, "scale": 1.0, "range": 250.0, "idle": true, "tint": [1.0, 0.95, 0.7]}
 const TITAN_BOT := {"name": "Titan Bot", "sheet": "warden_mech", "hp": 2.5, "dmg": 1.6, "speed": 110.0, "scale": 2.0, "range": 0.0, "taunt": true, "radius": 16.0, "tint": [1.0, 0.95, 0.75]}
@@ -721,8 +722,8 @@ func _process(delta: float) -> void:
 	var want_bots := {}
 	if _has("scrap_bot"):
 		want_bots["scrap"] = SCRAP_BOT
-	if _has("gunner_bot"):
-		want_bots["gunner"] = GUNNER_BOT
+	if _has("gunner_bot"):   # milestone id kept for old saves: it's the Battle Robot now
+		want_bots["battle"] = BATTLE_BOT
 	if _has("heavy_bot"):
 		want_bots["heavy"] = HEAVY_BOT
 	_keep_up(bots, _bot_cd, want_bots, "robot", 15.0, delta)

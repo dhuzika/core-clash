@@ -192,6 +192,8 @@ func _after_physics(delta: float) -> void:
 						_foe.poison(damage() * 0.3, 4.0)
 						if randf() < (0.6 if p.has_milestone("gravity_well") else 0.3):
 							_foe.add_status("root", 1.0)
+			elif _def.has("leap") and _cd <= 0.0 and to <= float(_def.leap):
+				_leap_smash(_foe)
 			elif not is_moving() or randf() < 0.1:
 				move_to(_foe.global_position)
 	else:
@@ -245,6 +247,18 @@ func _start_special(foe: Creature) -> void:
 			var dir := (foe.global_position - global_position).normalized()
 			Effect.lane(global_position, dir, 210.0, 6.0, Color(0.55, 0.9, 0.3, 0.6))
 			get_tree().create_timer(0.3).timeout.connect(_spit.bind(foe))
+
+
+func _leap_smash(foe: Creature) -> void:
+	## Battle Robot: leaps next to its target and smashes it (like the robot machine weapon).
+	_cd = 1.0
+	var dir := (foe.global_position - global_position).normalized()
+	var land: Vector2 = foe.global_position - dir * (foe.radius + 14.0)
+	if Game.world.is_walkable_static(Game.world.world_to_cell(land)):
+		global_position = land
+	stop()
+	Effect.burst(foe.global_position, Color(0.95, 0.8, 0.3), 18.0)
+	foe.take_damage(damage() * 1.3, self)
 
 
 func _volley(dir: Vector2) -> void:

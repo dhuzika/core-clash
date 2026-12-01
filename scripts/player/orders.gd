@@ -409,7 +409,7 @@ const ORDERS := {
 			5: {"id": "scrap_bot", "name": "Scrap Bot", "desc": "You build a little melee robot that follows you and fights. If it's destroyed, you rebuild it after 15s."},
 			10: {"id": "field_repair", "name": "Field Repair", "desc": "You and your robots regenerate 1% of max health per second."},
 			15: {"id": "reinforced_bots", "name": "Reinforced Bots", "desc": "Your robots have 40% more health."},
-			20: {"id": "gunner_bot", "name": "Gunner Bot", "desc": "You also build a robot that shoots from range."},
+			20: {"id": "gunner_bot", "name": "Battle Robot", "desc": "You also build a Battle Robot: a melee robot that leaps onto its target and smashes it."},
 			25: {"id": "deploy_sentry", "name": "Deploy Sentry", "ult": true, "kit_ult": true, "cd": 16.0,
 				"desc": "ULTIMATE: build a sentry gun at the mouse that shoots your enemies for 20s. Up to 2 at a time."},
 			30: {"id": "weapon_upgrades", "name": "Weapon Upgrades", "desc": "Your robots deal 30% more damage."},

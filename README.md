@@ -205,7 +205,7 @@ Sci-fi world, early game only so far (levels 1-30):
     Railgun from the bosses; Combat Chassis, Stealth Suit, Thruster Boots, Targeting Chip, Power Core Ring, Android
     Heart; Repair Kit, EMP Grenade (stuns), Overclock Chip.
 - **Human class** (scripts/player/human_kit.gd, Orders "engineer" / "trooper" / "soldier"):
-  - Engineer (robots): Scrap Bot, Gunner Bot (20), Heavy Bot (55), Field Repair, Reinforced Bots, Weapon Upgrades,
+  - Engineer (robots): Scrap Bot, Battle Robot (20, melee: leaps and smashes), Heavy Bot (55), Field Repair, Reinforced Bots, Weapon Upgrades,
     Self-Destruct, Salvage, Shield Link, Emergency Rebuild, Robot Link. R: Deploy Sentry → Assemble Titan Bot → Robot Army.
   - Trooper (legion soldier): Standard Armor, Drilled Aim, Grenadier, Squad Support (+ Fireteam), Riot Formation,
     Jetpack, Detonators, Veteran, Focus Fire, Last Stand, Squad Leader. R: Suppressive Volley → Drop Pod → Legion Assault.

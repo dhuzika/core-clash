@@ -122,6 +122,7 @@ func _player_tab() -> void:
 	_btn(cr, "Play as Mage", func(): p.become_class("mage"); refresh())
 	_btn(cr, "Play as Alien", func(): Game.swap_world("scifi"); p.become_class("alien"); refresh())
 	_btn(cr, "Play as Android", func(): Game.swap_world("scifi"); p.become_class("android"); refresh())
+	_btn(cr, "Play as Human", func(): Game.swap_world("scifi"); p.become_class("human"); refresh())
 	_head("%s Orders  (sets points directly, ignores the main-order rule)" % p.class_title())
 	for o in p.orders:
 		var r := _row()

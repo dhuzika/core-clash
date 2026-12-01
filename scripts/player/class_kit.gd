@@ -48,3 +48,8 @@ func melee_reach_bonus() -> float: return 0.0
 func dodge_cap() -> float: return 0.6
 func on_dodge() -> void: pass
 func summon_mult() -> float: return 1.0   # drones / turrets / undead damage
+# human-era hooks (guns)
+func extra_pellets() -> int: return 0      # shotguns
+func shot_mult() -> int: return 1          # every basic shot fires this many times
+func spin_mult() -> float: return 1.0      # minigun spin-up speed
+func basic_bounce() -> bool: return false

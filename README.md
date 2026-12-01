@@ -204,7 +204,16 @@ Sci-fi world, early game only so far (levels 1-30):
     Generator (off-hand, "shield": true + "class": "shield_gen"); 3 crafted weapons each + Warden's Fist / Queen's
     Railgun from the bosses; Combat Chassis, Stealth Suit, Thruster Boots, Targeting Chip, Power Core Ring, Android
     Heart; Repair Kit, EMP Grenade (stuns), Overclock Chip.
-- No caves or dungeons yet. The Human class comes later; the Sci-fi tab also has "Explore as Knight / Archer / Mage".
+- **Human class** (scripts/player/human_kit.gd, Orders "engineer" / "trooper" / "soldier"):
+  - Engineer (robots): Scrap Bot, Gunner Bot (20), Heavy Bot (55), Field Repair, Reinforced Bots, Weapon Upgrades,
+    Self-Destruct, Salvage, Shield Link, Emergency Rebuild, Robot Link. R: Deploy Sentry → Assemble Titan Bot → Robot Army.
+  - Trooper (legion soldier): Standard Armor, Drilled Aim, Grenadier, Squad Support (+ Fireteam), Riot Formation,
+    Jetpack, Detonators, Veteran, Focus Fire, Last Stand, Squad Leader. R: Suppressive Volley → Drop Pod → Legion Assault.
+  - Soldier (guns): Gun Nut, Explosive Rounds, Extended Mag, Incendiary Ammo, Adrenaline, Ricochet, AP Rounds, Tough
+    as Nails, Drum Mag, Napalm Mix, Die Hard, Trigger Happy. R: Lead Storm → Grenade Spam → Doomsday Cannon.
+  - Weapon types (Skills.HUMAN_CLASSES): Blaster Carbine, Shotgun ("pellets" + "spread"), Minigun ("spin": fires faster
+    the longer you shoot), Flamethrower ("flame": a burning cone), Wrench (also a pickaxe), Riot Shield (off-hand).
+- No caves or dungeons yet.
 - Medieval creatures never spawn there (Monsters.world_of + Spawner); wood / stone / ores still drop so building works.
 
 ## Snow biome (levels 25-50)

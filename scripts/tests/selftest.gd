@@ -380,6 +380,7 @@ func _scifi_checks(_w: World, p: Player) -> void:
 	await _wait(2)
 	await _alien_checks(p)
 	await _android_checks(p)
+	await _human_checks(p)
 	await _scifi_content_checks(p)
 	Game.swap_world("medieval")
 	await _wait(3)
@@ -580,6 +581,200 @@ func _android_checks(p: Player) -> void:
 	p.use_at(g.global_position)
 	await _wait(40)
 	_check("EMP Grenade stuns", is_instance_valid(g) and g.has_status("stun"))
+	for e in foes:
+		if is_instance_valid(e):
+			e.queue_free()
+	await _clear_enemies()
+	for a in get_tree().get_nodes_in_group("allies"):
+		a.queue_free()
+	Game.cheats.erase("god")
+	p.target = null
+	p.become_class(old_cls)
+	p.level = lv0
+	p.orders = {}
+	for o in Orders.for_class(old_cls):
+		p.orders[o] = 0
+	p._apply_level_stats()
+	p.hp = p.max_hp
+
+
+func _human_checks(p: Player) -> void:
+	var old_cls: String = p.char_class
+	var lv0: int = p.level
+	p.become_class("human", "carbine")
+	_check("human: becomes a Human with its kit and starting gear", p.char_class == "human" and p.kit is HumanKit
+		and p.inventory.slots[Player.SLOT_WEAPON]["id"] == "apprentice_carbine" and p.holds_class("riot_shield") and not p.holds_class("shield"))
+	var cls_ok := Skills.classes_for("human").size() == 6
+	var crafts := {}
+	for r in Items.recipes:
+		var c := String(Items.get_def(String(r.result)).get("class", ""))
+		if c in Skills.HUMAN_CLASSES:
+			crafts[c] = crafts.get(c, 0) + 1
+	for c in Skills.HUMAN_CLASSES:
+		var st: String = Skills.STARTERS[c]
+		var ap: String = Player.APPRENTICE[c]
+		if not Skills.DEFS.has(st) or Items.get_def(ap).is_empty() or not ResourceLoader.exists("res://assets/items/%s.png" % ap) or not ResourceLoader.exists("res://assets/skills/%s.png" % st) or crafts.get(c, 0) < 3:
+			cls_ok = false
+	_check("human: 6 weapon types, each with a starting skill, apprentice weapon, icons and 3+ to craft", cls_ok, str(crafts))
+	var subs := Orders.for_class("human")
+	var subs_ok := subs.size() == 3 and subs.has("engineer") and subs.has("trooper") and subs.has("soldier")
+	for o in subs:
+		if Orders.ORDERS[o].milestones.size() != 15:
+			subs_ok = false
+		for n in [25, 50, 75]:
+			var ms: Dictionary = Orders.ORDERS[o].milestones[n]
+			if not ms.get("kit_ult", false) or not ResourceLoader.exists("res://assets/skills/%s.png" % ms.id):
+				subs_ok = false
+	_check("human: 3 subclasses (Engineer, Trooper, Soldier), 15 milestones each, kit ultimates", subs_ok)
+	_check("human gear belongs to the human", Items.class_owner("apprentice_shotgun") == "human" and Items.class_owner("apprentice_riot_shield") == "human")
+	p.level = 30
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	Game.cheats["god"] = true
+	# fun guns: shotgun pellets, minigun spin-up, flamethrower cone
+	await _clear_enemies()
+	_clear_area(p.cell(), 7)
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_shotgun", "count": 1}
+	p.inventory.slots[Player.SLOT_OFFHAND] = null
+	var sd := await _alien_dummy(p, Vector2(80, 0))
+	var before := Game.world.overlay.get_children().filter(func(c): return c is Projectile).size()
+	p.fire_arrow(sd, 1.0)
+	var pellets := Game.world.overlay.get_children().filter(func(c): return c is Projectile).size() - before
+	_check("Shotgun: one shot fires a spread of pellets", pellets >= 6, str(pellets))
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_minigun", "count": 1}
+	p._spin = 0.0
+	var slow_t := p.attack_speed()
+	for k in 12:
+		p.fire_arrow(sd, 1.0)
+	_check("Minigun: spins up — fires much faster the longer you shoot", p.attack_speed() < slow_t * 0.5, "%.2f -> %.2f" % [slow_t, p.attack_speed()])
+	await _wait(30)
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_flamethrower", "count": 1}
+	var f1 := await _alien_dummy(p, Vector2(50, -10))
+	var f2 := await _alien_dummy(p, Vector2(55, 12))
+	var fh1 := f1.hp
+	var fh2 := f2.hp
+	p.fire_arrow(f1, 1.0)
+	_check("Flamethrower: a cone that burns everything in it", f1.hp < fh1 and f2.hp < fh2 and f1._poison_t > 0.0)
+	# every weapon skill
+	var fired := []
+	var failed := []
+	for id in Skills.DEFS:
+		var sk: Dictionary = Skills.DEFS[id]
+		if not sk.class in Skills.HUMAN_CLASSES or sk.kind == "passive":
+			continue
+		await _clear_enemies()
+		_clear_area(p.cell(), 6)
+		if sk.class == "riot_shield":
+			p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_carbine", "count": 1}
+			p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "apprentice_riot_shield", "count": 1}
+		else:
+			p.inventory.slots[Player.SLOT_WEAPON] = {"id": Player.APPRENTICE[sk.class], "count": 1}
+			p.inventory.slots[Player.SLOT_OFFHAND] = null if Items.get_def(Player.APPRENTICE[sk.class]).get("two_handed", false) else {"id": "apprentice_riot_shield", "count": 1}
+		p.skills_owned[id] = true
+		p.loadout = [id, "", "", ""]
+		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+		var dum := await _alien_dummy(p, Vector2(46, 0))
+		var h0 := dum.hp
+		var ok := p.cast(0, dum.global_position)
+		await _wait(50)
+		if sk.kind == "rain" or sk.has("delay"):
+			await get_tree().create_timer(1.2).timeout
+		var hurt := is_instance_valid(dum) and dum.hp < h0
+		if ok and (hurt or sk.kind == "stance"):
+			fired.append(id)
+		else:
+			failed.append("%s(%s,%s)" % [id, ok, hurt])
+		p.stances.clear()
+	_check("human: every weapon skill fires (24)", failed.is_empty() and fired.size() == 24, "ok %d, failed %s" % [fired.size(), failed])
+	# riot shield
+	Game.cheats.erase("god")
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_carbine", "count": 1}
+	p.inventory.slots[Player.SLOT_OFFHAND] = {"id": "apprentice_riot_shield", "count": 1}
+	p.orders = {"engineer": 0, "trooper": 0, "soldier": 0}
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	p.take_damage(40.0, null)
+	var plain := p.max_hp - p.hp
+	p.hp = p.max_hp
+	p.start_stance("riot_block", 3.0)
+	p.take_damage(40.0, null)
+	var blocked := p.max_hp - p.hp
+	p.stances.clear()
+	_check("Riot Block cuts damage", blocked < plain * 0.6, "%.1f vs %.1f" % [blocked, plain])
+	Game.cheats["god"] = true
+	# every ultimate fires
+	var ult_ok := []
+	var ult_bad := []
+	for o in ["engineer", "trooper", "soldier"]:
+		for tier in [25, 50, 75]:
+			await _clear_enemies()
+			_clear_area(p.cell(), 7)
+			p.orders = {"engineer": 0, "trooper": 0, "soldier": 0}
+			p.orders[o] = tier
+			p._apply_level_stats()
+			p.hp = p.max_hp
+			p._ult_cd = 0.0
+			var k: HumanKit = p.kit
+			var dum2 := await _alien_dummy(p, Vector2(60, 0))
+			var h1 := dum2.hp
+			var uid: String = Orders.ORDERS[o].milestones[tier].id
+			var cast_ok := p.cast(3, dum2.global_position)
+			await _wait(60)
+			await get_tree().create_timer(1.8).timeout
+			var effect := (is_instance_valid(dum2) and dum2.hp < h1) or k.storm_t > 0.0 or k.doom_t > 0.0 or not k.temps.is_empty()
+			if cast_ok and p.current_ultimate().id == uid and effect:
+				ult_ok.append(uid)
+			else:
+				ult_bad.append("%s(%s)" % [uid, cast_ok])
+			k.storm_t = 0.0
+			k.doom_t = 0.0
+			for a in k.temps:
+				if is_instance_valid(a):
+					a.on_expire = Callable()
+					a.queue_free()
+			k.temps.clear()
+	_check("human: all 9 ultimates fire and do something", ult_bad.is_empty(), "ok %s, bad %s" % [ult_ok, ult_bad])
+	# Engineer robots and Trooper squad
+	await _clear_enemies()
+	for a in get_tree().get_nodes_in_group("allies"):
+		a.queue_free()
+	await _wait(2)
+	var hk: HumanKit = p.kit
+	hk.bots.clear()
+	hk.squad.clear()
+	p.orders = {"engineer": 55, "trooper": 0, "soldier": 0}
+	await _wait(20)
+	_check("Engineer: 3 robots at 55 points (scrap, gunner, heavy)", hk.robots().size() >= 3, str(hk.robots().size()))
+	var rd := await _alien_dummy(p, Vector2(110, 0))
+	var rh := rd.hp
+	await _wait(150)
+	_check("the robots fight for you", not is_instance_valid(rd) or rd.hp < rh)
+	p.orders = {"engineer": 0, "trooper": 45, "soldier": 0}
+	await _wait(20)
+	_check("Trooper: a squad of 2 troopers at 45 points (robots gone)", hk.troopers().size() >= 2 and hk.robots().is_empty(), "%d troopers, %d robots" % [hk.troopers().size(), hk.robots().size()])
+	# all passives at once in a real fight
+	await _clear_enemies()
+	p.orders = {"engineer": 75, "trooper": 75, "soldier": 75}
+	for id in Skills.DEFS:
+		if Skills.DEFS[id].class in Skills.HUMAN_CLASSES:
+			p.skills_owned[id] = true
+	p._apply_level_stats()
+	p.hp = p.max_hp
+	Game.cheats.erase("god")
+	var foes := []
+	for kind in ["hive_drone", "acid_spitter", "security_android"]:
+		var e := Spawner.spawn(kind, p.global_position + Vector2(randf_range(-70, 70), randf_range(-70, 70)), 16)
+		e.hostile = true
+		foes.append(e)
+	for wc in ["shotgun", "minigun", "flamer"]:
+		p.inventory.slots[Player.SLOT_WEAPON] = {"id": Player.APPRENTICE[wc], "count": 1}
+		for f in 60:
+			var tgt = foes.filter(func(e): return is_instance_valid(e) and not e.dead)
+			if tgt.is_empty():
+				break
+			p.target = tgt[0]
+			await _wait(1)
+	_check("human: every passive at once survives a real fight", not p.dead and p.kit is HumanKit, "hp %d" % p.hp)
 	for e in foes:
 		if is_instance_valid(e):
 			e.queue_free()

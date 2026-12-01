@@ -3534,6 +3534,76 @@ def android_sheets():
     }
 
 
+def human_sheets():
+    F = hexc
+    skin = F("e0b090")
+    trooper = humanoid2({"skin": F("f0f0f4"), "hair": F("f0f0f4"), "shirt": F("e8e8ee"), "pants": F("d8d8e0"), "boots": F("2a2a30")},
+                        helmet=F("f4f4f8"), visor=F("101014"), pauldrons=F("d8d8e0"))
+    return {
+        "human": humanoid2({"skin": skin, "hair": F("5a3a22"), "shirt": F("4a5a6a"), "pants": F("3a4450"), "boots": F("2a2a2e")}),
+        "human_engineer": humanoid2({"skin": skin, "hair": F("8a4a22"), "shirt": F("d8a030"), "pants": F("4a4a52"), "boots": F("3a2a1e")},
+                                    helmet=F("e0b030"), visor=F("70d0ff")),
+        "human_trooper": trooper,
+        "trooper": trooper,
+        "human_soldier": humanoid2({"skin": skin, "hair": F("3a2a1a"), "shirt": F("5a6a3a"), "pants": F("4a5430"), "boots": F("2a2a1e")},
+                                   helmet=F("5a6a3a"), visor=F("2a2a1e"), fur=True),
+    }
+
+
+def human_icons():
+    F = hexc
+    def gun(col, n=12, h=2, drum=False, tube=False):
+        img = new(16)
+        rect(img, 1, 6, n, 6 + h, col); rect(img, 1, 6, n, 6, mul(col, 1.25))
+        rect(img, 3, 7 + h, 5, 12, F("3a3a42"))
+        if drum:
+            blob(img, 8, 10, 2.5, 2.5, F("4a4a52"), light=0.4)
+        if tube:
+            for k in range(3):
+                rect(img, n - 3, 5 + k * 2, n + 2, 5 + k * 2, F("5a5a62"))
+        return img
+    def flamer(col):
+        img = new(16)
+        rect(img, 2, 6, 11, 9, col); rect(img, 2, 6, 11, 6, mul(col, 1.25))
+        blob(img, 4, 11, 2.5, 3, F("c04020"), light=0.4)
+        put(img, 12, 7, F("ffb030")); put(img, 13, 6, F("ff7020")); put(img, 13, 8, F("ffd040"))
+        return img
+    def wrench(col):
+        img = new(16)
+        for t in range(10):
+            rect(img, 3 + t, 12 - t, 4 + t, 12 - t, col)
+        blob(img, 12, 3, 2.6, 2.6, col, light=0.4)
+        put(img, 12, 3, (0, 0, 0, 0)); put(img, 13, 2, (0, 0, 0, 0))
+        return img
+    out = {
+        "apprentice_carbine": x2(gun(F("e0e0e8"))),
+        "apprentice_shotgun": x2(gun(F("8a6a4a"), 13, 2)),
+        "apprentice_minigun": x2(gun(F("6a6e76"), 12, 3, tube=True)),
+        "apprentice_flamethrower": x2(flamer(F("7a7e86"))),
+        "apprentice_wrench": x2(wrench(F("b0b4bc"))),
+        "apprentice_riot_shield": x2(i_shield(F("4a5a70"), F("a0b0c0"))),
+    }
+    T = lambda base, col: tint(out[base], F(col))
+    for base, ids in (("apprentice_carbine", (("scrap_carbine", "a09080"), ("legion_carbine", "ffffff"), ("heavy_blaster", "e06050"))),
+                      ("apprentice_shotgun", (("scrap_shotgun", "9a8a7a"), ("combat_shotgun", "5a5a62"), ("acid_scattergun", "a0e040"))),
+                      ("apprentice_minigun", (("scrap_minigun", "9a8a7a"), ("assault_minigun", "8a96a8"), ("plasma_gatling", "ff70a0"), ("warden_gatling", "e06a30"))),
+                      ("apprentice_flamethrower", (("scrap_flamer", "9a8a7a"), ("napalm_projector", "e08030"), ("spore_torch", "b070e0"), ("queens_breath", "ffd040"))),
+                      ("apprentice_wrench", (("heavy_wrench", "8a8a8a"), ("power_wrench", "e0c040"), ("crystal_spanner", "c090ff"))),
+                      ("apprentice_riot_shield", (("scrap_riot_shield", "9a9a9a"), ("legion_shield", "f0f0f4"), ("chitin_bulwark", "b09040")))):
+        for iid, col in ids:
+            out[iid] = T(base, col)
+    out["trooper_armor"] = x2(tint(i_armor("iron"), F("f0f0f4")))
+    out["combat_fatigues"] = x2(tint(i_armor("leather"), F("5a6a3a")))
+    out["engineer_rig"] = x2(tint(i_armor("leather"), F("d8a030")))
+    out["combat_boots"] = x2(i_boots(F("3a3a2e")))
+    out["dog_tags"] = x2(i_ring(F("c8ccd4"), F("8a8e96")))
+    out["medal_of_valor"] = x2(i_ring(F("e0b030"), F("c03030")))
+    out["frag_grenade"] = x2(i_chunk(F("4a5a3a"), (F("8a9a5a"), F("2a2a1e"))))
+    out["field_medkit"] = tint(x2(i_potion()), F("ff6060"))
+    out["combat_stim"] = tint(x2(i_potion()), F("ffe040"))
+    return out
+
+
 def android_icons():
     F = hexc
     def rifle(col, long=True):
@@ -4261,6 +4331,7 @@ def main():
     sheets.update(mage_sheets())
     sheets.update(alien_sheets())
     sheets.update(android_sheets())
+    sheets.update(human_sheets())
     for name, img in sheets.items():
         img.save(os.path.join(CREATURES, name + ".png"))
 
@@ -4416,13 +4487,24 @@ def main():
         "rocket": ("launcher", "throw"), "cluster_rocket": ("launcher", "multi"), "napalm_strike": ("launcher", "launch"), "micro_missiles": ("launcher", "around"),
         "energy_barrier": ("shield_gen", "stance"), "pulse_wave": ("shield_gen", "around"), "overshield": ("shield_gen", "stance"), "deflector_dome": ("shield_gen", "stance"),
     })
+    SK.update({"carbine": hexc("f25a4d"), "shotgun": hexc("e6b373"), "minigun": hexc("cccfd9"),
+               "flamer": hexc("ff8c26"), "wrench": hexc("f2cc4d"), "riot_shield": hexc("8099bf")})
+    skills.update({
+        "blaster_burst": ("carbine", "multi"), "stun_round": ("carbine", "throw"), "piercing_bolt": ("carbine", "line"), "carbine_barrage": ("carbine", "around"),
+        "buckshot": ("shotgun", "arc"), "slug": ("shotgun", "throw"), "dragon_breath": ("shotgun", "arc"), "double_barrel": ("shotgun", "multi"),
+        "spin_up": ("minigun", "stance"), "bullet_hose": ("minigun", "multi"), "suppress": ("minigun", "arc"), "lead_wall": ("minigun", "around"),
+        "flame_burst": ("flamer", "arc"), "fire_wall": ("flamer", "line"), "napalm_lob": ("flamer", "launch"), "inferno": ("flamer", "around"),
+        "wrench_whack": ("wrench", "arc"), "repair_pulse": ("wrench", "around"), "shock_wrench": ("wrench", "arc"), "overcharge_bots": ("wrench", "stance"),
+        "riot_block": ("riot_shield", "stance"), "riot_bash": ("riot_shield", "arc"), "riot_charge": ("riot_shield", "dash"), "phalanx": ("riot_shield", "stance"),
+    })
     for cls in SK:
         skills["passive_" + cls] = (cls, "passive")
     OC = {"bastion": hexc("8cb8ff"), "blood": hexc("ff4d59"), "constellation": hexc("b3bfff"),
           "sylph": hexc("8cf2bf"), "outrider": hexc("f2b366"), "trickster": hexc("b373f2"),
           "necromancer": hexc("8ce68c"), "fire": hexc("ff8033"), "water": hexc("59a6ff"), "air": hexc("bfffe6"), "chronomancer": hexc("ffd966"),
           "reptilian": hexc("73d959"), "grey": hexc("b3d9f2"), "cephalid": hexc("d959bf"),
-          "juggernaut": hexc("f29940"), "infiltrator": hexc("8c73f2"), "exterminator": hexc("f23333")}
+          "juggernaut": hexc("f29940"), "infiltrator": hexc("8c73f2"), "exterminator": hexc("f23333"),
+          "engineer": hexc("f2cc4d"), "trooper": hexc("e6e6f2"), "soldier": hexc("8cbf59")}
     ults = {"rampart": ("bastion", "stance"), "retribution": ("bastion", "around"), "citadel": ("bastion", "stance"),
             "bloodletting": ("blood", "multi"), "exsanguinate": ("blood", "around"), "crimson_avatar": ("blood", "passive"),
             "call_the_hunt": ("constellation", "throw"), "starbound_blade": ("constellation", "arc"), "supernova": ("constellation", "passive"),
@@ -4440,7 +4522,10 @@ def main():
             "ink_storm": ("cephalid", "around"), "kraken_grasp": ("cephalid", "launch"), "leviathan": ("cephalid", "passive"),
             "missile_barrage": ("juggernaut", "launch"), "siege_mode": ("juggernaut", "stance"), "titan_mech": ("juggernaut", "passive"),
             "cloak": ("infiltrator", "blink"), "system_hack": ("infiltrator", "around"), "assassination_protocol": ("infiltrator", "passive"),
-            "turret_mode": ("exterminator", "multi"), "overkill": ("exterminator", "multi"), "total_annihilation": ("exterminator", "passive")}
+            "turret_mode": ("exterminator", "multi"), "overkill": ("exterminator", "multi"), "total_annihilation": ("exterminator", "passive"),
+            "deploy_sentry": ("engineer", "stance"), "titan_bot": ("engineer", "launch"), "robot_army": ("engineer", "passive"),
+            "suppressive_volley": ("trooper", "around"), "drop_pod": ("trooper", "launch"), "legion_assault": ("trooper", "passive"),
+            "lead_storm": ("soldier", "multi"), "grenade_spam": ("soldier", "throw"), "doomsday_cannon": ("soldier", "passive")}
     for uid, (o, glyph) in ults.items():
         img = skill_icon(OC[o], glyph)
         for i in range(32):  # golden frame marks an ultimate
@@ -4493,6 +4578,7 @@ def main():
     items.update(alien_icons())
     items.update(scifi_gear_icons(items, obj_imgs))
     items.update(android_icons())
+    items.update(human_icons())
     items["core"] = fit32(obj_imgs["core"])
     items["scrap_metal"] = fit32(obj_imgs["scrap_pile"])
     items["circuit_board"] = x2(i_page(hexc("30a060")))

@@ -21,13 +21,15 @@ const MAGE_CLASSES := ["staff", "wand", "scepter", "ritual", "runes", "tome"]
 const ALIEN_CLASSES := ["claws", "glaive", "blaster", "psi", "lash", "carapace"]
 const ANDROID_CLASSES := ["blade", "fist", "rifle", "smg", "launcher", "shield_gen"]
 const MEDIEVAL_CLASSES := CLASSES + ARCHER_CLASSES + MAGE_CLASSES
-const SCIFI_CLASSES := ALIEN_CLASSES + ANDROID_CLASSES
+const HUMAN_CLASSES := ["carbine", "shotgun", "minigun", "flamer", "wrench", "riot_shield"]
+const SCIFI_CLASSES := ALIEN_CLASSES + ANDROID_CLASSES + HUMAN_CLASSES
 const ALL_CLASSES := MEDIEVAL_CLASSES + SCIFI_CLASSES
 const CLASS_NAMES := {"sword": "Sword", "spear": "Spear", "club": "Club", "axe": "Axe", "dagger": "Dagger & Claws", "shield": "Shield",
 	"shortbow": "Shortbow", "longbow": "Longbow", "crossbow": "Crossbow", "sling": "Sling", "knife": "Hunting Knife", "quiver": "Quiver",
 	"staff": "Staff", "wand": "Wand", "scepter": "Scepter", "ritual": "Ritual Dagger", "runes": "Rune Stones", "tome": "Tome",
 	"claws": "Bio-Claws", "glaive": "Plasma Glaive", "blaster": "Plasma Blaster", "psi": "Psi Focus", "lash": "Tendril Lash", "carapace": "Carapace",
-	"blade": "Mono-Blade", "fist": "Power Fist", "rifle": "Rail Rifle", "smg": "Pulse SMG", "launcher": "Rocket Launcher", "shield_gen": "Shield Generator"}
+	"blade": "Mono-Blade", "fist": "Power Fist", "rifle": "Rail Rifle", "smg": "Pulse SMG", "launcher": "Rocket Launcher", "shield_gen": "Shield Generator",
+	"carbine": "Blaster Carbine", "shotgun": "Shotgun", "minigun": "Minigun", "flamer": "Flamethrower", "wrench": "Wrench", "riot_shield": "Riot Shield"}
 const CLASS_COLORS := {"sword": Color(0.75, 0.8, 0.95), "spear": Color(0.95, 0.85, 0.5), "club": Color(0.75, 0.55, 0.35),
 	"axe": Color(0.9, 0.45, 0.35), "dagger": Color(0.6, 0.9, 0.6), "shield": Color(0.55, 0.7, 1.0),
 	"shortbow": Color(0.6, 0.9, 0.5), "longbow": Color(0.95, 0.8, 0.45), "crossbow": Color(0.75, 0.75, 0.85),
@@ -37,7 +39,9 @@ const CLASS_COLORS := {"sword": Color(0.75, 0.8, 0.95), "spear": Color(0.95, 0.8
 	"claws": Color(0.55, 0.9, 0.35), "glaive": Color(0.4, 0.85, 1.0), "blaster": Color(1.0, 0.45, 0.6),
 	"psi": Color(0.75, 0.6, 1.0), "lash": Color(0.95, 0.4, 0.8), "carapace": Color(0.6, 0.75, 0.45),
 	"blade": Color(0.55, 0.95, 1.0), "fist": Color(1.0, 0.65, 0.3), "rifle": Color(0.6, 0.75, 1.0),
-	"smg": Color(1.0, 0.9, 0.4), "launcher": Color(1.0, 0.45, 0.35), "shield_gen": Color(0.45, 0.85, 1.0)}
+	"smg": Color(1.0, 0.9, 0.4), "launcher": Color(1.0, 0.45, 0.35), "shield_gen": Color(0.45, 0.85, 1.0),
+	"carbine": Color(0.95, 0.35, 0.3), "shotgun": Color(0.9, 0.7, 0.45), "minigun": Color(0.8, 0.8, 0.85),
+	"flamer": Color(1.0, 0.55, 0.15), "wrench": Color(0.95, 0.8, 0.3), "riot_shield": Color(0.5, 0.6, 0.75)}
 
 
 static func classes_for(char_class: String) -> Array:
@@ -47,6 +51,8 @@ static func classes_for(char_class: String) -> Array:
 		return ALIEN_CLASSES
 	if char_class == "android":
 		return ANDROID_CLASSES
+	if char_class == "human":
+		return HUMAN_CLASSES
 	return ARCHER_CLASSES if char_class == "archer" else CLASSES
 # weapon level needed for each tier
 const TIER_LEVEL := {1: 1, 2: 2, 3: 4, 4: 7}
@@ -443,6 +449,74 @@ const DEFS := {
 		"desc": "For 4s ranged attacks can't hurt you, and melee hits do 40% less."},
 	"sg_cap": {"class": "shield_gen", "tier": 2, "kind": "passive", "name": "Capacitors", "desc": "+5 defense with a Shield Generator."},
 	"sg_recharge": {"class": "shield_gen", "tier": 3, "kind": "passive", "name": "Fast Recharge", "desc": "Energy Barrier's cooldown is 30% shorter."},
+	# ================================================================ HUMAN: BLASTER CARBINE — the trooper's rifle
+	"blaster_burst": {"class": "carbine", "tier": 1, "kind": "shot", "name": "Blaster Burst", "cd": 4.0,
+		"count": 3, "gap": 0.1, "mult": 0.65, "speed": 620.0, "range": 270.0, "style": "orb", "color": [1.0, 0.3, 0.25], "desc": "Three quick blaster bolts."},
+	"stun_round": {"class": "carbine", "tier": 2, "kind": "shot", "name": "Stun Round", "cd": 8.0,
+		"mult": 1.0, "stun": 1.2, "speed": 620.0, "range": 280.0, "style": "orb", "color": [0.4, 0.7, 1.0], "desc": "A blue stun bolt."},
+	"piercing_bolt": {"class": "carbine", "tier": 3, "kind": "shot", "name": "Piercing Bolt", "cd": 9.0,
+		"delay": 0.25, "mult": 1.9, "pierce": true, "speed": 760.0, "range": 340.0, "style": "orb", "color": [1.0, 0.3, 0.25], "desc": "A charged bolt that goes through everything."},
+	"carbine_barrage": {"class": "carbine", "tier": 4, "kind": "rain", "name": "Carbine Barrage", "cd": 12.0,
+		"count": 14, "radius": 70.0, "time": 1.2, "mult": 0.42, "range": 280.0, "color": [1.0, 0.3, 0.25], "desc": "Hammer an area with blaster fire."},
+	"cb_steady": {"class": "carbine", "tier": 2, "kind": "passive", "name": "Steady Hands", "desc": "+10% attack speed with a Blaster Carbine."},
+	"cb_crit": {"class": "carbine", "tier": 3, "kind": "passive", "name": "Marksman", "desc": "+8% critical hit chance with a Blaster Carbine."},
+	# ================================================================ HUMAN: SHOTGUN — pellets everywhere
+	"buckshot": {"class": "shotgun", "tier": 1, "kind": "shot", "name": "Buckshot", "cd": 4.5,
+		"count": 7, "spread": 45.0, "mult": 0.42, "knock": 160.0, "speed": 620.0, "range": 170.0, "style": "orb", "color": [1.0, 0.85, 0.5],
+		"desc": "A wide blast of seven pellets that pushes enemies back."},
+	"slug": {"class": "shotgun", "tier": 2, "kind": "shot", "name": "Slug", "cd": 7.0,
+		"mult": 2.3, "knock": 320.0, "speed": 700.0, "range": 230.0, "style": "orb", "color": [1.0, 0.85, 0.5], "desc": "One heavy slug that sends the target flying."},
+	"dragon_breath": {"class": "shotgun", "tier": 3, "kind": "arc", "name": "Dragon's Breath", "cd": 9.0,
+		"radius": 95.0, "angle": 45.0, "mult": 1.3, "poison": 4.0, "desc": "Incendiary shells: a burning cone of fire."},
+	"double_barrel": {"class": "shotgun", "tier": 4, "kind": "shot", "name": "Double Barrel", "cd": 12.0,
+		"count": 14, "spread": 60.0, "mult": 0.5, "knock": 240.0, "speed": 640.0, "range": 190.0, "style": "orb", "color": [1.0, 0.85, 0.5],
+		"desc": "Both barrels at once: fourteen pellets."},
+	"sg_choke": {"class": "shotgun", "tier": 2, "kind": "passive", "name": "Wide Choke", "desc": "Your Shotgun fires 2 more pellets."},
+	"sg_knock": {"class": "shotgun", "tier": 3, "kind": "passive", "name": "Stopping Power", "desc": "Shotgun basic shots push enemies back."},
+	# ================================================================ HUMAN: MINIGUN — spin it up
+	"spin_up": {"class": "minigun", "tier": 1, "kind": "stance", "name": "Spin Up", "cd": 8.0, "time": 4.0,
+		"desc": "Spin the barrels to full speed instantly, and +40% attack speed for 4s."},
+	"bullet_hose": {"class": "minigun", "tier": 2, "kind": "shot", "name": "Bullet Hose", "cd": 7.0,
+		"count": 12, "gap": 0.04, "mult": 0.3, "speed": 760.0, "range": 260.0, "style": "arrow", "desc": "A stream of twelve bullets."},
+	"suppress": {"class": "minigun", "tier": 3, "kind": "shot", "name": "Suppress", "cd": 9.0,
+		"count": 8, "spread": 35.0, "mult": 0.35, "slow": 1.5, "speed": 720.0, "range": 250.0, "style": "arrow", "desc": "Sweep the area: everything hit is slowed."},
+	"lead_wall": {"class": "minigun", "tier": 4, "kind": "rain", "name": "Wall of Lead", "cd": 12.0,
+		"count": 22, "radius": 80.0, "time": 1.5, "mult": 0.35, "range": 270.0, "desc": "Turn an area into a storm of bullets."},
+	"mg_heavy": {"class": "minigun", "tier": 2, "kind": "passive", "name": "Braced Stance", "desc": "+4 defense with a Minigun."},
+	"mg_spin": {"class": "minigun", "tier": 3, "kind": "passive", "name": "Greased Barrels", "desc": "Your Minigun spins up twice as fast."},
+	# ================================================================ HUMAN: FLAMETHROWER — burn it all
+	"flame_burst": {"class": "flamer", "tier": 1, "kind": "arc", "name": "Flame Burst", "cd": 4.5,
+		"radius": 90.0, "angle": 40.0, "mult": 1.2, "poison": 3.0, "desc": "A big gout of fire that sets enemies alight."},
+	"fire_wall": {"class": "flamer", "tier": 2, "kind": "line", "name": "Fire Line", "cd": 8.0,
+		"length": 150.0, "width": 26.0, "mult": 1.0, "poison": 4.0, "desc": "A long jet of fire in a line."},
+	"napalm_lob": {"class": "flamer", "tier": 3, "kind": "rain", "name": "Napalm Lob", "cd": 9.0,
+		"count": 1, "radius": 66.0, "mult": 1.4, "poison": 5.0, "range": 260.0, "color": [1.0, 0.5, 0.15], "desc": "Lob a canister of napalm."},
+	"inferno": {"class": "flamer", "tier": 4, "kind": "around", "name": "Inferno", "cd": 13.0,
+		"radius": 100.0, "mult": 2.0, "poison": 5.0, "desc": "A ring of fire all around you."},
+	"fl_hot": {"class": "flamer", "tier": 2, "kind": "passive", "name": "Hotter Fuel", "desc": "Your burns deal 30% more damage while you hold a Flamethrower."},
+	"fl_proof": {"class": "flamer", "tier": 3, "kind": "passive", "name": "Fireproof Suit", "desc": "15% less damage taken while holding a Flamethrower."},
+	# ================================================================ HUMAN: WRENCH — the engineer's tool
+	"wrench_whack": {"class": "wrench", "tier": 1, "kind": "arc", "name": "Whack", "cd": 4.0,
+		"radius": 42.0, "angle": 60.0, "mult": 1.4, "stun": 0.3, "desc": "A solid whack with the wrench."},
+	"repair_pulse": {"class": "wrench", "tier": 2, "kind": "around", "name": "Repair Pulse", "cd": 10.0,
+		"radius": 90.0, "mult": 0.5, "desc": "A burst of repair nanites: heals your robots 25% and you 10%, and jolts enemies nearby."},
+	"shock_wrench": {"class": "wrench", "tier": 3, "kind": "arc", "name": "Shock Wrench", "cd": 9.0,
+		"radius": 44.0, "angle": 50.0, "mult": 1.8, "stun": 1.0, "desc": "An electrified strike that stuns."},
+	"overcharge_bots": {"class": "wrench", "tier": 4, "kind": "stance", "name": "Overcharge Bots", "cd": 16.0, "time": 6.0,
+		"desc": "Overcharge your robots: +50% damage for 6s."},
+	"wr_tinker": {"class": "wrench", "tier": 2, "kind": "passive", "name": "Tinkerer", "desc": "Your robots have 20% more health."},
+	"wr_heavy": {"class": "wrench", "tier": 3, "kind": "passive", "name": "Heavy Wrench", "desc": "+3 defense with a Wrench."},
+	# ================================================================ HUMAN: RIOT SHIELD (off-hand)
+	"riot_block": {"class": "riot_shield", "tier": 1, "kind": "stance", "name": "Riot Block", "cd": 7.0, "time": 2.5,
+		"desc": "Plant the shield for 2.5s: take 60% less damage."},
+	"riot_bash": {"class": "riot_shield", "tier": 2, "kind": "arc", "name": "Riot Bash", "cd": 8.0,
+		"radius": 42.0, "angle": 60.0, "mult": 1.2, "stun": 0.8, "knock": 200.0, "desc": "Slam with the shield: stuns and pushes back."},
+	"riot_charge": {"class": "riot_shield", "tier": 3, "kind": "dash", "name": "Riot Charge", "cd": 10.0, "move": true,
+		"distance": 140.0, "radius": 40.0, "mult": 1.3, "stun": 1.0, "desc": "Charge behind the shield, stunning what you hit."},
+	"phalanx": {"class": "riot_shield", "tier": 4, "kind": "stance", "name": "Phalanx", "cd": 18.0, "time": 5.0,
+		"desc": "For 5s take 50% less damage and reflect 30% of melee hits."},
+	"rs_heavy": {"class": "riot_shield", "tier": 2, "kind": "passive", "name": "Heavy Shield", "desc": "+5 defense with a Riot Shield."},
+	"rs_cover": {"class": "riot_shield", "tier": 3, "kind": "passive", "name": "Cover", "desc": "Ranged attacks deal 25% less damage to you with a Riot Shield."},
 	"mana_shield": {"class": "tome", "tier": 1, "kind": "barrier", "name": "Mana Shield", "cd": 12.0,
 		"shield": 0.2, "desc": "A shield of mana absorbs damage worth 20% of your max health."},
 	"mend": {"class": "tome", "tier": 2, "kind": "barrier", "name": "Mend", "cd": 14.0,
@@ -506,7 +580,8 @@ const STARTERS := {"sword": "cleave", "spear": "thrust", "club": "smash", "axe":
 	"shortbow": "quickdraw", "longbow": "power_shot", "crossbow": "heavy_bolt", "sling": "skipping_stone", "knife": "slash", "quiver": "fire_arrow",
 	"staff": "arcane_burst", "wand": "magic_missiles", "scepter": "arcane_slash", "ritual": "siphon", "runes": "explosive_rune", "tome": "mana_shield",
 	"claws": "lacerate", "glaive": "plasma_sweep", "blaster": "charged_shot", "psi": "mind_spike", "lash": "tendril_whip", "carapace": "harden",
-	"blade": "mono_slash", "fist": "piston_punch", "rifle": "rail_shot", "smg": "burst_fire", "launcher": "rocket", "shield_gen": "energy_barrier"}
+	"blade": "mono_slash", "fist": "piston_punch", "rifle": "rail_shot", "smg": "burst_fire", "launcher": "rocket", "shield_gen": "energy_barrier",
+	"carbine": "blaster_burst", "shotgun": "buckshot", "minigun": "spin_up", "flamer": "flame_burst", "wrench": "wrench_whack", "riot_shield": "riot_block"}
 
 
 static func xp_to_next(lvl: int) -> int:

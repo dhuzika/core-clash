@@ -186,13 +186,15 @@ const APPRENTICE := {"sword": "apprentice_sword", "spear": "apprentice_spear", "
 	"claws": "apprentice_claws", "glaive": "apprentice_glaive", "blaster": "apprentice_blaster", "psi": "apprentice_psi_focus",
 	"lash": "apprentice_lash", "carapace": "apprentice_carapace",
 	"blade": "apprentice_mono_blade", "fist": "apprentice_power_fist", "rifle": "apprentice_rail_rifle", "smg": "apprentice_pulse_smg",
-	"launcher": "apprentice_rocket_launcher", "shield_gen": "apprentice_shield_gen"}
-const DEFAULT_START := {"knight": "sword", "archer": "shortbow", "mage": "wand", "alien": "claws", "android": "blade"}
+	"launcher": "apprentice_rocket_launcher", "shield_gen": "apprentice_shield_gen",
+	"carbine": "apprentice_carbine", "shotgun": "apprentice_shotgun", "minigun": "apprentice_minigun", "flamer": "apprentice_flamethrower",
+	"wrench": "apprentice_wrench", "riot_shield": "apprentice_riot_shield"}
+const DEFAULT_START := {"knight": "sword", "archer": "shortbow", "mage": "wand", "alien": "claws", "android": "blade", "human": "carbine"}
 # which world each class lives in (picking a class from another world swaps the map)
 const CLASS_WORLD := {"knight": "medieval", "archer": "medieval", "mage": "medieval", "alien": "scifi", "android": "scifi", "human": "scifi"}
-const DEFAULT_OFFHAND := {"archer": "apprentice_quiver", "mage": "apprentice_tome", "alien": "apprentice_carapace", "android": "apprentice_shield_gen"}
-const OFFHAND_CLASSES := ["shield", "quiver", "tome", "carapace", "shield_gen"]
-const SHIELD_LIKE := ["carapace", "shield_gen"]   # off-hands that are "shield": true items with their own skill class
+const DEFAULT_OFFHAND := {"archer": "apprentice_quiver", "mage": "apprentice_tome", "alien": "apprentice_carapace", "android": "apprentice_shield_gen", "human": "apprentice_riot_shield"}
+const OFFHAND_CLASSES := ["shield", "quiver", "tome", "carapace", "shield_gen", "riot_shield"]
+const SHIELD_LIKE := ["carapace", "shield_gen", "riot_shield"]   # off-hands that are "shield": true items with their own skill class
 
 
 func become_class(cls: String, start := "") -> void:
@@ -238,6 +240,11 @@ func become_class(cls: String, start := "") -> void:
 		sprite.texture = load("res://assets/creatures/android.png")
 		kit = AndroidKit.new()
 		add_child(kit)
+	elif cls == "human":
+		defaults = ["blaster_burst", "riot_block", "buckshot"]
+		sprite.texture = load("res://assets/creatures/human.png")
+		kit = HumanKit.new()
+		add_child(kit)
 	else:
 		sprite.texture = load("res://assets/creatures/player.png")
 	# starting gear: the class's usual weapon (+ quiver / tome), with your chosen apprentice weapon equipped
@@ -269,7 +276,7 @@ func become_class(cls: String, start := "") -> void:
 
 
 func class_title() -> String:
-	return {"archer": "Archer", "mage": "Mage", "alien": "Alien", "android": "Android"}.get(char_class, "Knight")
+	return {"archer": "Archer", "mage": "Mage", "alien": "Alien", "android": "Android", "human": "Human"}.get(char_class, "Knight")
 
 
 func weapon_def() -> Dictionary:
@@ -686,8 +693,17 @@ func has_charm(id: String) -> bool:
 	return false
 
 
+var _spin := 0.0          # minigun spin-up (0 .. SPIN_MAX): fires faster the longer you shoot
+var _last_shot_t := -99.0
+const SPIN_MAX := 2.0
+
+
 func attack_speed() -> float:
 	var t := float(weapon_def().get("attack_speed", 1.0))
+	if weapon_def().get("spin", false):
+		if Game.time - _last_shot_t > 0.8:
+			_spin = 0.0
+		t /= 1.0 + _spin
 	if weapon_class() == "club" and skills_owned.has("club_heavy"):
 		t *= 1.1
 	if stances.has("berserk"):
@@ -1224,12 +1240,43 @@ func equipped_arrow() -> String:
 
 func fire_arrow(t: Creature, mult: float) -> void:
 	## A ranged basic attack: a real arrow (or stone) that can miss if the target moves.
+	## Guns: "pellets" + "spread" (shotgun), "spin" (minigun spins up), "flame" (a burning cone, no projectile).
 	var wd := weapon_def()
-	var arrow := equipped_arrow()
+	_last_shot_t = Game.time
+	if wd.get("spin", false):
+		_spin = minf(SPIN_MAX, _spin + float(wd.get("spin_rate", 0.12)) * (kit.spin_mult() if kit != null else 1.0))
+	if wd.get("flame", false):
+		_flame_cone(t, mult)
+		return
+	var pellets := int(wd.get("pellets", 1)) + (kit.extra_pellets() if kit != null else 0)
+	var shots := pellets * (kit.shot_mult() if kit != null else 1)
+	var spread := deg_to_rad(float(wd.get("spread", 14.0 if shots > 1 else 0.0)))
+	var each := mult * float(wd.get("pellet_mult", 1.0)) if pellets > 1 else mult
+	for k in shots:
+		var off := 0.0
+		if shots > 1:
+			off = lerpf(-spread, spread, float(k) / float(shots - 1)) + randf_range(-0.03, 0.03)
+		_fire_one(t, each, off, k == 0)
+
+
+func _flame_cone(t: Creature, mult: float) -> void:
+	var dir := (t.global_position - global_position).normalized()
+	face_toward(t.global_position)
+	var r := reach()
+	Effect.arc(global_position, dir, r, 28.0, Color(1.0, 0.55, 0.15))
+	for e in Skills.in_arc(global_position, dir, r, 28.0, team):
+		_basic_hit(e, true, mult)
+		if is_instance_valid(e) and not e.dead:
+			e.poison(attack_damage() * 0.3 + 1.0, 3.0)
+
+
+func _fire_one(t: Creature, mult: float, off: float, first: bool) -> void:
+	var wd := weapon_def()
+	var arrow := equipped_arrow() if first else ""
 	var fx: Dictionary = ARROW_FX.get(arrow, {})
 	if arrow != "" and not (skills_owned.has("qv_spare") and randf() < 0.3):
 		use_ammo(arrow)
-	var dir := (t.global_position - global_position).normalized()
+	var dir := (t.global_position - global_position).normalized().rotated(off)
 	face_toward(t.global_position)
 	var pr := Projectile.new()
 	pr.team = team
@@ -1241,7 +1288,8 @@ func fire_arrow(t: Creature, mult: float) -> void:
 	pr.hit_radius = 5.0
 	pr.weapon_class = weapon_class()
 	pr.pierce = (weapon_class() == "longbow" and skills_owned.has("lb_pierce")) or (kit != null and kit.basic_pierce())
-	var bounce := (weapon_class() == "shortbow" and skills_owned.has("sb_ricochet") and randf() < 0.25) or (weapon_class() == "sling" and skills_owned.has("sl_bounce"))
+	var bounce := (weapon_class() == "shortbow" and skills_owned.has("sb_ricochet") and randf() < 0.25) or (weapon_class() == "sling" and skills_owned.has("sl_bounce")) \
+		or (kit != null and kit.basic_bounce())
 	if wd.has("color"):   # magic bolts
 		pr.color = Color(wd.color[0], wd.color[1], wd.color[2])
 	if not fx.is_empty():

@@ -65,7 +65,7 @@ const CLASS_CARDS := {
 	"scifi": [
 		["alien", "Alien", "Three subclasses:\nReptilian — brutal physical power\nGrey — psionic mind powers\nCephalid — tentacles, ink and toxins\n+ 6 weapon skill trees", true],
 		["android", "Android", "Three subclasses:\nJuggernaut — the walking fortress\nInfiltrator — cloak, hack, crits\nExterminator — the relentless hunter\n+ 6 weapon skill trees", true],
-		["human", "Human", "Coming later", false]],
+		["human", "Human", "Three subclasses:\nEngineer — builds robots\nTrooper — the legion soldier\nSoldier — absurd firepower\n+ 6 weapon skill trees", true]],
 }
 
 
@@ -97,7 +97,7 @@ func _show_world(wk: String) -> void:
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		var at := AtlasTexture.new()
-		var art := "res://assets/creatures/%s.png" % {"archer": "archer", "mage": "mage", "alien": "alien", "android": "android"}.get(c[0], "player")
+		var art := "res://assets/creatures/%s.png" % {"archer": "archer", "mage": "mage", "alien": "alien", "android": "android", "human": "human"}.get(c[0], "player")
 		at.atlas = load(art) if ResourceLoader.exists(art) else load("res://assets/creatures/player.png")
 		at.region = Rect2(0, 0, 32, 32)
 		img.texture = at
@@ -119,24 +119,6 @@ func _show_world(wk: String) -> void:
 		b.pressed.connect(func(): _show_weapons(cls))
 		card.add_child(b)
 		row.add_child(card)
-	if wk == "scifi":   # no sci-fi class yet: explore the new world with a medieval class meanwhile
-		var prev := VBoxContainer.new()
-		prev.custom_minimum_size = Vector2(220, 300)
-		var pl := Label.new()
-		pl.text = "Preview\n\nExplore the Ruined Colony and the Xeno Wilds now, playing a medieval class, until the Alien is ready."
-		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		pl.custom_minimum_size = Vector2(220, 200)
-		prev.add_child(pl)
-		for mc in [["knight", "Knight"], ["archer", "Archer"], ["mage", "Mage"]]:
-			var pb := Button.new()
-			pb.text = "Explore as %s" % mc[1]
-			var mcls: String = mc[0]
-			pb.pressed.connect(func():
-				_world_override = "scifi"
-				_show_weapons(mcls))
-			prev.add_child(pb)
-		row.add_child(prev)
 
 
 var _world_override := ""   # sci-fi preview: a medieval class in the sci-fi world
@@ -166,7 +148,7 @@ func _show_weapons(cls: String) -> void:
 	vb.add_theme_constant_override("separation", 12)
 	panel.add_child(vb)
 	var title := Label.new()
-	title.text = "%s — choose your starting weapon" % {"archer": "Archer", "mage": "Mage", "alien": "Alien", "android": "Android"}.get(cls, "Knight")
+	title.text = "%s — choose your starting weapon" % {"archer": "Archer", "mage": "Mage", "alien": "Alien", "android": "Android", "human": "Human"}.get(cls, "Knight")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 26)
 	vb.add_child(title)
@@ -215,7 +197,9 @@ func _pick(cls: String, start := "") -> void:
 	Game.swap_world(wk)
 	Game.player.become_class(cls, start)
 	chosen.emit(cls)
-	if cls == "android":
+	if cls == "human":
+		Game.message("You are a Human. Press Tab for your subclasses (Engineer, Trooper, Soldier) and weapon skill trees. Your skills depend on the weapon you hold.", Color(1, 0.9, 0.6))
+	elif cls == "android":
 		Game.message("You are an Android. Press Tab for your subclasses (Juggernaut, Infiltrator, Technomancer) and weapon skill trees. Your skills depend on the weapon you hold.", Color(1, 0.9, 0.6))
 	elif cls == "alien":
 		Game.message("You are an Alien. Press Tab for your subclasses (Reptilian, Grey, Cephalid) and weapon skill trees. Your skills depend on the alien weapon you hold.", Color(1, 0.9, 0.6))

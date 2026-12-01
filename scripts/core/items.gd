@@ -63,7 +63,7 @@ func class_owner(id: String) -> String:
 	var d := get_def(id)
 	if d.has("shield"):
 		var sc := String(d.get("class", ""))
-		for ch in ["alien", "android"]:
+		for ch in ["alien", "android", "human"]:
 			if sc in Skills.classes_for(ch):
 				return ch
 		return "knight"
@@ -73,7 +73,7 @@ func class_owner(id: String) -> String:
 		return "mage"
 	if d.get("weapon", false) and d.has("class"):
 		var c := String(d["class"])
-		for ch in ["knight", "archer", "mage", "alien", "android"]:
+		for ch in ["knight", "archer", "mage", "alien", "android", "human"]:
 			if c in Skills.classes_for(ch):
 				return ch
 	return ""

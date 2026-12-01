@@ -3131,45 +3131,31 @@ func _mage_checks(w: World, p: Player) -> void:
 	p.orders = {"necromancer": 10, "elemental": 0, "chronomancer": 0}
 	p._ult_cd = 0.0
 	_check("Raise Dead is the R from 10 points", not p.current_ultimate().get("passive", false) and p.current_ultimate().get("id", "") == "raise_dead")
+	_check("not enough souls (14 / 20): the R does nothing", not p.cast(3, p.global_position + Vector2(40, 0)) and mk.souls == 14)
+	mk.souls = 40
+	p._ult_cd = 0.0
 	var cast_ok := p.cast(3, p.global_position + Vector2(40, 0))
 	await _wait(3)
-	_check("Raise Dead: spends 10 souls and raises your strongest kill", cast_ok and mk.souls == 4 and mk.undead_alive() == 1
-		and mk.undead[0].custom_def.sheet == "troll" and mk.undead[0].team == p.team, "souls %d undead %d" % [mk.souls, mk.undead_alive()])
-	var raised_hp: float = mk.undead[0].max_hp if mk.undead_alive() > 0 else 0.0
-	p._ult_cd = 0.0
-	_check("not enough souls: the R does nothing", not p.cast(3, p.global_position + Vector2(40, 0)) and mk.souls == 4)
-	mk.souls = 10
-	p.orders.necromancer = 25
-	p._ult_cd = 0.0
-	_check("at 25 points the R becomes Greater Raise Dead", p.current_ultimate().get("id", "") == "greater_raise_dead")
-	p.cast(3, p.global_position + Vector2(40, 0))
-	await _wait(3)
-	var greater: Array = mk.undead.filter(func(u): return is_instance_valid(u) and not u.dead)
-	_check("Greater Raise Dead: 1.5x stronger, still one at a time", greater.size() == 1 and mk.souls == 0 and greater[0].max_hp > raised_hp * 1.3,
-		"alive %d hp %s vs %.0f" % [greater.size(), str(greater.map(func(u): return u.max_hp)), raised_hp])
-	mk.souls = 10
-	p.orders.necromancer = 50
+	_check("Raise Dead: spends 20 souls, your strongest kill rises at the level you killed it", cast_ok and mk.souls == 20 and mk.undead_alive() == 1
+		and mk.undead[0].custom_def.sheet == "troll" and mk.undead[0].level == int(mk.best_kills[0].level) and mk.undead[0].team == p.team, "souls %d undead %d" % [mk.souls, mk.undead_alive()])
 	p._ult_cd = 0.0
 	p.cast(3, p.global_position + Vector2(40, 0))
 	await _wait(3)
-	var strong: Array = mk.undead.filter(func(u): return is_instance_valid(u) and u.max_hp > raised_hp * 1.3)
-	_check("Lord of Bones: 50% stronger, 2 at a time", mk.undead_alive() == 2 and strong.size() == 2 and mk.undead_cap() == 2, "alive %d strong %d" % [mk.undead_alive(), strong.size()])
+	var kinds: Array = mk.undead.map(func(u): return String(u.get_meta("raised_kind", "")))
+	_check("no limit on undead, but never the same creature twice", mk.undead_alive() == 2 and kinds.count("troll") == 1, str(kinds))
 	e = await _mage_dummy(w, p, e, 90.0)
 	h0 = e.hp
 	await _wait(120)
 	_check("the undead fight for you", not is_instance_valid(e) or e.hp < h0)
-	for u in mk.undead:
-		if is_instance_valid(u):
-			u.queue_free()
-	mk.undead.clear()
-	await _wait(2)
-	mk.souls = 34
+	mk.souls = 40
 	p.orders.necromancer = 75
 	p._ult_cd = 0.0
 	p.cast(3, p.global_position + Vector2(40, 0))
 	await _wait(3)
-	_check("Army of the Dead: spends all souls, strongest + one more per 10 extra souls", mk.souls == 0 and mk.undead_alive() == 3 and mk.undead_cap() == 6,
-		"souls %d alive %d" % [mk.souls, mk.undead_alive()])
+	_check("Army of the Dead: spends all souls, raises the 2 kills not risen yet", mk.souls == 0 and mk.undead_alive() == 4, "alive %d" % mk.undead_alive())
+	mk.souls = 20
+	p._ult_cd = 0.0
+	_check("every kill already risen: the R does nothing", not p.cast(3, p.global_position + Vector2(40, 0)) and mk.souls == 20)
 	for u in get_tree().get_nodes_in_group("allies"):
 		u.queue_free()
 	mk.undead.clear()

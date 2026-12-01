@@ -13,8 +13,8 @@ static var fields: Array = []
 # necromancer
 var souls := 0                   # no limit, never fade (Soul Harvest); spent by the ultimate
 var undead: Array = []
-var best_kills: Array = []       # the 5 strongest creatures you killed: {kind, def, level, elite, max_hp, sheet, radius, score}
-const BEST_KILLS := 5
+var best_kills: Array = []       # the strongest creature of each kind you killed, strongest first: {kind, def, level, elite, max_hp, sheet, radius, score}
+const RAISE_COST := 20           # souls the R spends to raise one undead
 var _bone_cd := 0.0
 var _grave_cd := 0.0
 # elemental
@@ -312,8 +312,15 @@ func _remember_kill(e: Enemy) -> void:
 			break
 	best_kills.append(rec)
 	best_kills.sort_custom(func(a, b): return float(a.score) > float(b.score))
-	if best_kills.size() > BEST_KILLS:
-		best_kills.resize(BEST_KILLS)
+
+
+func _raisable() -> Array:
+	## Your strongest kills that aren't walking with you already (each creature only once at a time).
+	var risen := {}
+	for u in undead:
+		if is_instance_valid(u) and not u.dead:
+			risen[String(u.get_meta("raised_kind", ""))] = true
+	return best_kills.filter(func(r): return not risen.has(String(r.kind)))
 
 
 func _raise_record(rec: Dictionary, power: float, at: Vector2) -> void:
@@ -396,16 +403,7 @@ func _start_stasis() -> void:
 
 
 # ================================================================ necromancer: the undead
-func undead_cap() -> int:
-	if p.has_milestone("army_of_the_dead"):
-		return 6
-	if p.has_milestone("lord_of_bones"):
-		return 2
-	if p.has_milestone("raise_dead"):   # also covers Greater Raise Dead (25)
-		return 1
-	return 0
-
-
+# No limit on how many undead you have: every cast adds one more.
 func undead_alive() -> int:
 	undead = undead.filter(func(u): return is_instance_valid(u) and not u.dead)
 	return undead.size()
@@ -420,28 +418,24 @@ func _raise(kind: String, mdef: Dictionary, lvl: int, at: Vector2, mhp: float, e
 			ranged = true
 	var custom := {
 		"name": "Undead " + String(mdef.get("name", kind)), "sheet": sheet, "undead": true,
-		"hp_abs": minf(mhp * 0.8, p.max_hp * 5.0) * power, "dmg_abs": Monsters.dmg_at(mdef, lvl) * 0.9 * power,
+		# rises at the level it had when you killed it, with that level's health and damage
+		"hp_abs": mhp * power, "dmg_abs": Monsters.dmg_at(mdef, lvl) * power,
 		"speed": clampf(float(mdef.get("speed", 100.0)), 95.0, 150.0), "scale": minf(float(mdef.get("scale", 1.0)) * (1.2 if elite else 1.0), 2.2),
 		"range": 190.0 if ranged else 0.0, "radius": minf(rad, 18.0), "tint": [0.55, 1.0, 0.65],
 	}
 	var a := Ally.new()
 	a.kind = "undead"
+	a.level = lvl
 	a.custom_def = custom
 	a.owner_player = p
 	a.permanent = true
 	a.position = at
 	a.on_expire = _corpse_explode
+	a.set_meta("raised_kind", kind)
 	Game.world.ysort.add_child(a)
 	undead.append(a)
 	Game.float_text(at + Vector2(0, -40), "rises!", Orders.ORDERS.necromancer.color)
 	Effect.burst(at, Color(0.4, 1.0, 0.5), 26.0)
-	var cap := undead_cap()
-	undead_alive()
-	while undead.size() > cap:   # the oldest crumbles to make room
-		var old: Ally = undead.pop_front()
-		Effect.burst(old.global_position, Color(0.6, 0.7, 0.6), 16.0)
-		old.on_expire = Callable()
-		old.queue_free()
 
 
 func _corpse_explode(at: Vector2) -> void:
@@ -489,32 +483,34 @@ func active_buffs() -> Array:
 # ================================================================ ultimates
 func _raise_ult(id: String, at: Vector2) -> bool:
 	## Raise Dead / Lord of Bones / Army of the Dead: spend souls to raise your strongest kills.
+	## No limit on how many undead you have, but a creature that already walks with you isn't raised again.
 	if best_kills.is_empty():
 		p.msg("You haven't killed anything worth raising yet.", Orders.ORDERS.necromancer.color)
 		return false
-	if souls < 10:
-		p.msg("Not enough souls: %d / 10. Every kill gives one." % souls, Orders.ORDERS.necromancer.color)
+	var pool := _raisable()
+	if pool.is_empty():
+		p.msg("Every creature you could raise already walks with you. Kill something new!", Orders.ORDERS.necromancer.color)
+		return false
+	if souls < RAISE_COST:
+		p.msg("Not enough souls: %d / %d. Every kill gives one." % [souls, RAISE_COST], Orders.ORDERS.necromancer.color)
 		return false
 	var spot := at
 	if not Game.world.is_walkable_static(Game.world.world_to_cell(spot)):
 		spot = p.global_position + Vector2(28, 0)
 	match id:
 		"raise_dead":
-			souls -= 10
-			_raise_record(best_kills[0], 1.0, spot)
-		"greater_raise_dead":
-			souls -= 10
-			_raise_record(best_kills[0], 1.5, spot)
-		"lord_of_bones":
-			souls -= 10
-			_raise_record(best_kills[0], 1.5, spot)
+			souls -= RAISE_COST
+			_raise_record(pool[0], 1.0, spot)
+		"greater_raise_dead", "lord_of_bones":
+			souls -= RAISE_COST
+			_raise_record(pool[0], 1.5, spot)
 		"army_of_the_dead":
-			var extra := (souls - 10) / 10
+			var extra := (souls - RAISE_COST) / RAISE_COST
 			souls = 0
-			_raise_record(best_kills[0], 2.0, spot)
-			for k in mini(extra, best_kills.size() - 1):
+			_raise_record(pool[0], 2.0, spot)
+			for k in mini(extra, pool.size() - 1):
 				var off := Vector2.from_angle(TAU * (k + 1) / 6.0) * 40.0
-				_raise_record(best_kills[k + 1], 1.5, spot + off)
+				_raise_record(pool[k + 1], 1.5, spot + off)
 	return true
 
 

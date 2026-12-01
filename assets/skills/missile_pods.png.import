@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://det8g6f6th55c"
-path="res://.godot/imported/heavy_wrench.png-b7188904b1dfeefad086d4b025da9ba9.ctex"
+uid="uid://bdhsayiox0jgs"
+path="res://.godot/imported/missile_pods.png-ec6fae8306dbb391b8d9c2a11e5b7844.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/items/heavy_wrench.png"
-dest_files=["res://.godot/imported/heavy_wrench.png-b7188904b1dfeefad086d4b025da9ba9.ctex"]
+source_file="res://assets/skills/missile_pods.png"
+dest_files=["res://.godot/imported/missile_pods.png-ec6fae8306dbb391b8d9c2a11e5b7844.ctex"]
 
 [params]
 

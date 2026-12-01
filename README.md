@@ -212,7 +212,8 @@ Sci-fi world, early game only so far (levels 1-30):
   - Soldier (guns): Gun Nut, Explosive Rounds, Extended Mag, Incendiary Ammo, Adrenaline, Ricochet, AP Rounds, Tough
     as Nails, Drum Mag, Napalm Mix, Die Hard, Trigger Happy. R: Lead Storm → Grenade Spam → Doomsday Cannon.
   - Weapon types (Skills.HUMAN_CLASSES): Blaster Carbine, Shotgun ("pellets" + "spread"), Minigun ("spin": fires faster
-    the longer you shoot), Flamethrower ("flame": a burning cone), Wrench (also a pickaxe), Riot Shield (off-hand).
+    the longer you shoot), Flamethrower ("flame": a burning cone), Riot Shield (off-hand), and the engineer's machines: Drone / Battle Robot / Aircraft ("machine": the item
+    is a machine that flies or walks with you; your basic attacks and its "kit" skills are what it does).
 - No caves or dungeons yet.
 - Medieval creatures never spawn there (Monsters.world_of + Spawner); wood / stone / ores still drop so building works.
 

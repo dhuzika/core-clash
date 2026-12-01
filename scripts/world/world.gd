@@ -640,10 +640,10 @@ const SCIFI_LOOT := {
 # a lucky crate also holds a piece of gear
 const SCIFI_GEAR := {1: ["scrap_talons", "scrap_glaive", "scrap_blaster", "circuit_focus", "fiber_whip", "scrap_plate", "scavenger_rig", "mag_boots", "circuit_ring",
 		"scrap_katana", "scrap_knuckles", "scrap_rifle", "scrap_smg", "scrap_launcher", "scrap_projector", "repair_kit", "emp_grenade",
-		"scrap_carbine", "scrap_shotgun", "scrap_minigun", "scrap_flamer", "heavy_wrench", "scrap_riot_shield", "frag_grenade", "field_medkit"],
+		"scrap_carbine", "scrap_shotgun", "scrap_minigun", "scrap_flamer", "scrap_drone", "scrap_walker", "scrap_copter", "scrap_riot_shield", "frag_grenade", "field_medkit"],
 	2: ["servo_claws", "arc_glaive", "pulse_rifle", "charged_focus", "shock_lash", "synth_shell", "synth_plating", "psi_ring", "xeno_striders",
 		"servo_saber", "hydraulic_fist", "rail_carbine", "pulse_smg", "rocket_pod", "shield_emitter", "stealth_suit", "thruster_boots", "overclock_chip",
-		"legion_carbine", "combat_shotgun", "assault_minigun", "napalm_projector", "power_wrench", "legion_shield", "trooper_armor", "combat_stim"]}
+		"legion_carbine", "combat_shotgun", "assault_minigun", "napalm_projector", "assault_drone", "combat_mech_bot", "strike_gunship", "legion_shield", "trooper_armor", "combat_stim"]}
 
 
 func _roll_scifi_loot(lvl: int) -> Array:

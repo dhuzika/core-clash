@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnd0vrxykvn6n"
-path="res://.godot/imported/shock_wrench.png-2d8585a012fefadf74784c760f7a5158.ctex"
+uid="uid://b3u3kt6xmssf3"
+path="res://.godot/imported/gunship.png-d7fe0a977ed992459ee5945796a28c1b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/skills/shock_wrench.png"
-dest_files=["res://.godot/imported/shock_wrench.png-2d8585a012fefadf74784c760f7a5158.ctex"]
+source_file="res://assets/creatures/gunship.png"
+dest_files=["res://.godot/imported/gunship.png-d7fe0a977ed992459ee5945796a28c1b.ctex"]
 
 [params]
 

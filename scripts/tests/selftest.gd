@@ -604,7 +604,7 @@ func _human_checks(p: Player) -> void:
 	p.become_class("human", "carbine")
 	_check("human: becomes a Human with its kit and starting gear", p.char_class == "human" and p.kit is HumanKit
 		and p.inventory.slots[Player.SLOT_WEAPON]["id"] == "apprentice_carbine" and p.holds_class("riot_shield") and not p.holds_class("shield"))
-	var cls_ok := Skills.classes_for("human").size() == 6
+	var cls_ok := Skills.classes_for("human").size() == 8
 	var crafts := {}
 	for r in Items.recipes:
 		var c := String(Items.get_def(String(r.result)).get("class", ""))
@@ -615,7 +615,7 @@ func _human_checks(p: Player) -> void:
 		var ap: String = Player.APPRENTICE[c]
 		if not Skills.DEFS.has(st) or Items.get_def(ap).is_empty() or not ResourceLoader.exists("res://assets/items/%s.png" % ap) or not ResourceLoader.exists("res://assets/skills/%s.png" % st) or crafts.get(c, 0) < 3:
 			cls_ok = false
-	_check("human: 6 weapon types, each with a starting skill, apprentice weapon, icons and 3+ to craft", cls_ok, str(crafts))
+	_check("human: 8 weapon types (incl. the engineer's drone, robot, aircraft), each with a starting skill, apprentice weapon, icons and 3+ to craft", cls_ok, str(crafts))
 	var subs := Orders.for_class("human")
 	var subs_ok := subs.size() == 3 and subs.has("engineer") and subs.has("trooper") and subs.has("soldier")
 	for o in subs:
@@ -655,6 +655,24 @@ func _human_checks(p: Player) -> void:
 	var fh2 := f2.hp
 	p.fire_arrow(f1, 1.0)
 	_check("Flamethrower: a cone that burns everything in it", f1.hp < fh1 and f2.hp < fh2 and f1._poison_t > 0.0)
+	# the engineer's machines: holding one brings it out, your attacks are what it does
+	var mk: HumanKit = p.kit
+	var mach_ok := []
+	for mt in Skills.MACHINE_CLASSES:
+		await _clear_enemies()
+		p.inventory.slots[Player.SLOT_WEAPON] = {"id": Player.APPRENTICE[mt], "count": 1}
+		await _wait(30)
+		var md := await _alien_dummy(p, Vector2(90, 0))
+		var mh := md.hp
+		var has_machine := mk._machine_ready() != null
+		var handled := mk.machine_attack(md, 1.0)
+		await _wait(40)
+		if has_machine and handled and is_instance_valid(md) and md.hp < mh:
+			mach_ok.append(mt)
+	_check("Engineer machines: drone, robot and aircraft come out and attack for you", mach_ok.size() == 3, str(mach_ok))
+	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_carbine", "count": 1}
+	await _wait(5)
+	_check("putting the machine away sends it back", mk._machine_ready() == null)
 	# every weapon skill
 	var fired := []
 	var failed := []
@@ -673,19 +691,24 @@ func _human_checks(p: Player) -> void:
 		p.skills_owned[id] = true
 		p.loadout = [id, "", "", ""]
 		p.cooldowns = [0.0, 0.0, 0.0, 0.0]
+		if sk.class in Skills.MACHINE_CLASSES:
+			await _wait(30)   # the machine rolls out
 		var dum := await _alien_dummy(p, Vector2(46, 0))
 		var h0 := dum.hp
+		var b0 := p.barrier
 		var ok := p.cast(0, dum.global_position)
 		await _wait(50)
-		if sk.kind == "rain" or sk.has("delay"):
+		if sk.kind == "rain" or sk.has("delay") or id == "airstrike":
 			await get_tree().create_timer(1.2).timeout
 		var hurt := is_instance_valid(dum) and dum.hp < h0
-		if ok and (hurt or sk.kind == "stance"):
+		var support: bool = id in ["drone_shield", "robot_taunt", "robot_overdrive"]
+		if ok and (hurt or sk.kind == "stance" or support):
 			fired.append(id)
 		else:
 			failed.append("%s(%s,%s)" % [id, ok, hurt])
 		p.stances.clear()
-	_check("human: every weapon skill fires (24)", failed.is_empty() and fired.size() == 24, "ok %d, failed %s" % [fired.size(), failed])
+		p.barrier = 0.0
+	_check("human: every weapon skill fires (32)", failed.is_empty() and fired.size() == 32, "ok %d, failed %s" % [fired.size(), failed])
 	# riot shield
 	Game.cheats.erase("god")
 	p.inventory.slots[Player.SLOT_WEAPON] = {"id": "apprentice_carbine", "count": 1}

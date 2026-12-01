@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://s0ojv8nay2mt"
-path="res://.godot/imported/wrench_whack.png-2cea5535b6bc4d0a2ee600dfd0216066.ctex"
+uid="uid://dt370j430xhe0"
+path="res://.godot/imported/napalm_drop.png-b0133cc14914996df25a93022944f5b6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/skills/wrench_whack.png"
-dest_files=["res://.godot/imported/wrench_whack.png-2cea5535b6bc4d0a2ee600dfd0216066.ctex"]
+source_file="res://assets/skills/napalm_drop.png"
+dest_files=["res://.godot/imported/napalm_drop.png-b0133cc14914996df25a93022944f5b6.ctex"]
 
 [params]
 

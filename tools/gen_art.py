@@ -3534,6 +3534,22 @@ def android_sheets():
     }
 
 
+def gunship():
+    ## The engineer's aircraft: a small top-down gunship (flat, rotated per direction).
+    def draw(img, f):
+        shadow(img, 16, 24, 9, 2)
+        B = hexc("8aa070")
+        rect(img, 6, 15, 26, 17, B)                     # fuselage
+        rect(img, 6, 15, 26, 15, mul(B, 1.25))
+        rect(img, 13, 6, 17, 26, mul(B, 0.9))           # wings
+        rect(img, 6, 12, 8, 20, mul(B, 0.85))           # tail
+        put(img, 24, 16, hexc("a0e0ff")); put(img, 23, 16, hexc("a0e0ff"))
+        blade = [(27, 12, 27, 20), (23, 16, 31, 16), (25, 13, 29, 19)][f]
+        for t in range(9):
+            put(img, int(blade[0] + (blade[2] - blade[0]) * t / 8), int(blade[1] + (blade[3] - blade[1]) * t / 8), hexc("d0d0d8"))
+    return build_rotated(draw)
+
+
 def human_sheets():
     F = hexc
     skin = F("e0b090")
@@ -3545,6 +3561,7 @@ def human_sheets():
                                     helmet=F("e0b030"), visor=F("70d0ff")),
         "human_trooper": trooper,
         "trooper": trooper,
+        "gunship": gunship(),
         "human_soldier": humanoid2({"skin": skin, "hair": F("3a2a1a"), "shirt": F("5a6a3a"), "pants": F("4a5430"), "boots": F("2a2a1e")},
                                    helmet=F("5a6a3a"), visor=F("2a2a1e"), fur=True),
     }
@@ -3568,19 +3585,36 @@ def human_icons():
         blob(img, 4, 11, 2.5, 3, F("c04020"), light=0.4)
         put(img, 12, 7, F("ffb030")); put(img, 13, 6, F("ff7020")); put(img, 13, 8, F("ffd040"))
         return img
-    def wrench(col):
+    def drone_i(col):
         img = new(16)
-        for t in range(10):
-            rect(img, 3 + t, 12 - t, 4 + t, 12 - t, col)
-        blob(img, 12, 3, 2.6, 2.6, col, light=0.4)
-        put(img, 12, 3, (0, 0, 0, 0)); put(img, 13, 2, (0, 0, 0, 0))
+        for y in range(5, 11):
+            for x in range(2, 14):
+                if ((x - 7.5) / 6) ** 2 + ((y - 8) / 3) ** 2 < 1:
+                    put(img, x, y, mul(col, 1.15 if y < 8 else 0.9))
+        rect(img, 1, 4, 4, 4, F("8a8e96")); rect(img, 11, 4, 14, 4, F("8a8e96"))
+        put(img, 7, 8, F("ff4030")); put(img, 8, 8, F("ff4030"))
+        return img
+    def robot_i(col):
+        img = new(16)
+        rect(img, 5, 2, 10, 6, col); put(img, 6, 4, F("40d0ff")); put(img, 9, 4, F("40d0ff"))
+        rect(img, 4, 7, 11, 11, mul(col, 0.9)); rect(img, 2, 7, 3, 10, mul(col, 0.8)); rect(img, 12, 7, 13, 10, mul(col, 0.8))
+        rect(img, 5, 12, 6, 14, F("3a3a42")); rect(img, 9, 12, 10, 14, F("3a3a42"))
+        return img
+    def plane_i(col):
+        img = new(16)
+        rect(img, 7, 1, 8, 14, col)
+        rect(img, 1, 6, 14, 8, mul(col, 0.9))
+        rect(img, 5, 12, 10, 13, mul(col, 0.85))
+        put(img, 7, 2, F("a0e0ff")); put(img, 8, 2, F("a0e0ff"))
         return img
     out = {
         "apprentice_carbine": x2(gun(F("e0e0e8"))),
         "apprentice_shotgun": x2(gun(F("8a6a4a"), 13, 2)),
         "apprentice_minigun": x2(gun(F("6a6e76"), 12, 3, tube=True)),
         "apprentice_flamethrower": x2(flamer(F("7a7e86"))),
-        "apprentice_wrench": x2(wrench(F("b0b4bc"))),
+        "apprentice_drone": x2(drone_i(F("8ab8d0"))),
+        "apprentice_robot": x2(robot_i(F("d0b040"))),
+        "apprentice_aircraft": x2(plane_i(F("8aa070"))),
         "apprentice_riot_shield": x2(i_shield(F("4a5a70"), F("a0b0c0"))),
     }
     T = lambda base, col: tint(out[base], F(col))
@@ -3588,7 +3622,9 @@ def human_icons():
                       ("apprentice_shotgun", (("scrap_shotgun", "9a8a7a"), ("combat_shotgun", "5a5a62"), ("acid_scattergun", "a0e040"))),
                       ("apprentice_minigun", (("scrap_minigun", "9a8a7a"), ("assault_minigun", "8a96a8"), ("plasma_gatling", "ff70a0"), ("warden_gatling", "e06a30"))),
                       ("apprentice_flamethrower", (("scrap_flamer", "9a8a7a"), ("napalm_projector", "e08030"), ("spore_torch", "b070e0"), ("queens_breath", "ffd040"))),
-                      ("apprentice_wrench", (("heavy_wrench", "8a8a8a"), ("power_wrench", "e0c040"), ("crystal_spanner", "c090ff"))),
+                      ("apprentice_drone", (("scrap_drone", "9a9a9a"), ("assault_drone", "60c0ff"), ("hive_drone_rig", "a0e040"))),
+                      ("apprentice_robot", (("scrap_walker", "9a8a7a"), ("combat_mech_bot", "f0c040"), ("chitin_golem", "b09040"))),
+                      ("apprentice_aircraft", (("scrap_copter", "9a8a7a"), ("strike_gunship", "80a060"), ("xeno_bomber", "c090ff"))),
                       ("apprentice_riot_shield", (("scrap_riot_shield", "9a9a9a"), ("legion_shield", "f0f0f4"), ("chitin_bulwark", "b09040")))):
         for iid, col in ids:
             out[iid] = T(base, col)
@@ -4488,13 +4524,16 @@ def main():
         "energy_barrier": ("shield_gen", "stance"), "pulse_wave": ("shield_gen", "around"), "overshield": ("shield_gen", "stance"), "deflector_dome": ("shield_gen", "stance"),
     })
     SK.update({"carbine": hexc("f25a4d"), "shotgun": hexc("e6b373"), "minigun": hexc("cccfd9"),
-               "flamer": hexc("ff8c26"), "wrench": hexc("f2cc4d"), "riot_shield": hexc("8099bf")})
+               "flamer": hexc("ff8c26"), "riot_shield": hexc("8099bf"),
+               "drone": hexc("80e6ff"), "robot": hexc("f2cc4d"), "aircraft": hexc("b3e680")})
     skills.update({
         "blaster_burst": ("carbine", "multi"), "stun_round": ("carbine", "throw"), "piercing_bolt": ("carbine", "line"), "carbine_barrage": ("carbine", "around"),
         "buckshot": ("shotgun", "arc"), "slug": ("shotgun", "throw"), "dragon_breath": ("shotgun", "arc"), "double_barrel": ("shotgun", "multi"),
         "spin_up": ("minigun", "stance"), "bullet_hose": ("minigun", "multi"), "suppress": ("minigun", "arc"), "lead_wall": ("minigun", "around"),
         "flame_burst": ("flamer", "arc"), "fire_wall": ("flamer", "line"), "napalm_lob": ("flamer", "launch"), "inferno": ("flamer", "around"),
-        "wrench_whack": ("wrench", "arc"), "repair_pulse": ("wrench", "around"), "shock_wrench": ("wrench", "arc"), "overcharge_bots": ("wrench", "stance"),
+        "drone_laser": ("drone", "line"), "drone_shield": ("drone", "stance"), "missile_pods": ("drone", "multi"), "drone_overload": ("drone", "around"),
+        "robot_smash": ("robot", "around"), "robot_taunt": ("robot", "stance"), "rocket_fists": ("robot", "throw"), "robot_overdrive": ("robot", "passive"),
+        "strafing_run": ("aircraft", "line"), "carpet_bomb": ("aircraft", "multi"), "napalm_drop": ("aircraft", "launch"), "airstrike": ("aircraft", "around"),
         "riot_block": ("riot_shield", "stance"), "riot_bash": ("riot_shield", "arc"), "riot_charge": ("riot_shield", "dash"), "phalanx": ("riot_shield", "stance"),
     })
     for cls in SK:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nrundr5tmdg2"
-path="res://.godot/imported/overcharge_bots.png-b5bca887c1714fc62dec4188ab2de433.ctex"
+uid="uid://dhmx4g4038f2e"
+path="res://.godot/imported/apprentice_robot.png-b99c619c83b5a680c44eda4962769cc0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/skills/overcharge_bots.png"
-dest_files=["res://.godot/imported/overcharge_bots.png-b5bca887c1714fc62dec4188ab2de433.ctex"]
+source_file="res://assets/items/apprentice_robot.png"
+dest_files=["res://.godot/imported/apprentice_robot.png-b99c619c83b5a680c44eda4962769cc0.ctex"]
 
 [params]
 

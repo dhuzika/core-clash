@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cuoh5nk4va2bs"
-path="res://.godot/imported/apprentice_wrench.png-7ea6b0de567e4a2c58e7a9d68423adc4.ctex"
+uid="uid://bvqir2fitn2tc"
+path="res://.godot/imported/drone_laser.png-94f6be7e435931fadcf2597e0e1e206c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/items/apprentice_wrench.png"
-dest_files=["res://.godot/imported/apprentice_wrench.png-7ea6b0de567e4a2c58e7a9d68423adc4.ctex"]
+source_file="res://assets/skills/drone_laser.png"
+dest_files=["res://.godot/imported/drone_laser.png-94f6be7e435931fadcf2597e0e1e206c.ctex"]
 
 [params]
 

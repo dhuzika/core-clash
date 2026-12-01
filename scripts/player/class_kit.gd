@@ -53,3 +53,5 @@ func extra_pellets() -> int: return 0      # shotguns
 func shot_mult() -> int: return 1          # every basic shot fires this many times
 func spin_mult() -> float: return 1.0      # minigun spin-up speed
 func basic_bounce() -> bool: return false
+func kit_skill(_id: String, _d: Dictionary, _aim: Vector2) -> bool: return false   # skills of kind "kit"
+func machine_attack(_t: Creature, _mult: float) -> bool: return false   # the engineer's machine attacks instead of you

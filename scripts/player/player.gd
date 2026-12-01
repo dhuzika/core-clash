@@ -188,7 +188,8 @@ const APPRENTICE := {"sword": "apprentice_sword", "spear": "apprentice_spear", "
 	"blade": "apprentice_mono_blade", "fist": "apprentice_power_fist", "rifle": "apprentice_rail_rifle", "smg": "apprentice_pulse_smg",
 	"launcher": "apprentice_rocket_launcher", "shield_gen": "apprentice_shield_gen",
 	"carbine": "apprentice_carbine", "shotgun": "apprentice_shotgun", "minigun": "apprentice_minigun", "flamer": "apprentice_flamethrower",
-	"wrench": "apprentice_wrench", "riot_shield": "apprentice_riot_shield"}
+	"riot_shield": "apprentice_riot_shield",
+	"drone": "apprentice_drone", "robot": "apprentice_robot", "aircraft": "apprentice_aircraft"}
 const DEFAULT_START := {"knight": "sword", "archer": "shortbow", "mage": "wand", "alien": "claws", "android": "blade", "human": "carbine"}
 # which world each class lives in (picking a class from another world swaps the map)
 const CLASS_WORLD := {"knight": "medieval", "archer": "medieval", "mage": "medieval", "alien": "scifi", "android": "scifi", "human": "scifi"}
@@ -1245,6 +1246,9 @@ func fire_arrow(t: Creature, mult: float) -> void:
 	_last_shot_t = Game.time
 	if wd.get("spin", false):
 		_spin = minf(SPIN_MAX, _spin + float(wd.get("spin_rate", 0.12)) * (kit.spin_mult() if kit != null else 1.0))
+	if wd.has("machine") and kit != null and kit.machine_attack(t, mult):
+		face_toward(t.global_position)
+		return
 	if wd.get("flame", false):
 		_flame_cone(t, mult)
 		return

@@ -21,7 +21,8 @@ const MAGE_CLASSES := ["staff", "wand", "scepter", "ritual", "runes", "tome"]
 const ALIEN_CLASSES := ["claws", "glaive", "blaster", "psi", "lash", "carapace"]
 const ANDROID_CLASSES := ["blade", "fist", "rifle", "smg", "launcher", "shield_gen"]
 const MEDIEVAL_CLASSES := CLASSES + ARCHER_CLASSES + MAGE_CLASSES
-const HUMAN_CLASSES := ["carbine", "shotgun", "minigun", "flamer", "wrench", "riot_shield"]
+const HUMAN_CLASSES := ["carbine", "shotgun", "minigun", "flamer", "riot_shield", "drone", "robot", "aircraft"]
+const MACHINE_CLASSES := ["drone", "robot", "aircraft"]   # the engineer's machines: the item IS the machine
 const SCIFI_CLASSES := ALIEN_CLASSES + ANDROID_CLASSES + HUMAN_CLASSES
 const ALL_CLASSES := MEDIEVAL_CLASSES + SCIFI_CLASSES
 const CLASS_NAMES := {"sword": "Sword", "spear": "Spear", "club": "Club", "axe": "Axe", "dagger": "Dagger & Claws", "shield": "Shield",
@@ -29,7 +30,8 @@ const CLASS_NAMES := {"sword": "Sword", "spear": "Spear", "club": "Club", "axe":
 	"staff": "Staff", "wand": "Wand", "scepter": "Scepter", "ritual": "Ritual Dagger", "runes": "Rune Stones", "tome": "Tome",
 	"claws": "Bio-Claws", "glaive": "Plasma Glaive", "blaster": "Plasma Blaster", "psi": "Psi Focus", "lash": "Tendril Lash", "carapace": "Carapace",
 	"blade": "Mono-Blade", "fist": "Power Fist", "rifle": "Rail Rifle", "smg": "Pulse SMG", "launcher": "Rocket Launcher", "shield_gen": "Shield Generator",
-	"carbine": "Blaster Carbine", "shotgun": "Shotgun", "minigun": "Minigun", "flamer": "Flamethrower", "wrench": "Wrench", "riot_shield": "Riot Shield"}
+	"carbine": "Carbine", "shotgun": "Shotgun", "minigun": "Minigun", "flamer": "Flamethrower", "riot_shield": "Riot Shield",
+	"drone": "Drone", "robot": "Battle Robot", "aircraft": "Aircraft"}
 const CLASS_COLORS := {"sword": Color(0.75, 0.8, 0.95), "spear": Color(0.95, 0.85, 0.5), "club": Color(0.75, 0.55, 0.35),
 	"axe": Color(0.9, 0.45, 0.35), "dagger": Color(0.6, 0.9, 0.6), "shield": Color(0.55, 0.7, 1.0),
 	"shortbow": Color(0.6, 0.9, 0.5), "longbow": Color(0.95, 0.8, 0.45), "crossbow": Color(0.75, 0.75, 0.85),
@@ -41,7 +43,8 @@ const CLASS_COLORS := {"sword": Color(0.75, 0.8, 0.95), "spear": Color(0.95, 0.8
 	"blade": Color(0.55, 0.95, 1.0), "fist": Color(1.0, 0.65, 0.3), "rifle": Color(0.6, 0.75, 1.0),
 	"smg": Color(1.0, 0.9, 0.4), "launcher": Color(1.0, 0.45, 0.35), "shield_gen": Color(0.45, 0.85, 1.0),
 	"carbine": Color(0.95, 0.35, 0.3), "shotgun": Color(0.9, 0.7, 0.45), "minigun": Color(0.8, 0.8, 0.85),
-	"flamer": Color(1.0, 0.55, 0.15), "wrench": Color(0.95, 0.8, 0.3), "riot_shield": Color(0.5, 0.6, 0.75)}
+	"flamer": Color(1.0, 0.55, 0.15), "riot_shield": Color(0.5, 0.6, 0.75),
+	"drone": Color(0.5, 0.9, 1.0), "robot": Color(0.95, 0.8, 0.3), "aircraft": Color(0.7, 0.9, 0.5)}
 
 
 static func classes_for(char_class: String) -> Array:
@@ -495,17 +498,39 @@ const DEFS := {
 		"radius": 100.0, "mult": 2.0, "poison": 5.0, "desc": "A ring of fire all around you."},
 	"fl_hot": {"class": "flamer", "tier": 2, "kind": "passive", "name": "Hotter Fuel", "desc": "Your burns deal 30% more damage while you hold a Flamethrower."},
 	"fl_proof": {"class": "flamer", "tier": 3, "kind": "passive", "name": "Fireproof Suit", "desc": "15% less damage taken while holding a Flamethrower."},
-	# ================================================================ HUMAN: WRENCH — the engineer's tool
-	"wrench_whack": {"class": "wrench", "tier": 1, "kind": "arc", "name": "Whack", "cd": 4.0,
-		"radius": 42.0, "angle": 60.0, "mult": 1.4, "stun": 0.3, "desc": "A solid whack with the wrench."},
-	"repair_pulse": {"class": "wrench", "tier": 2, "kind": "around", "name": "Repair Pulse", "cd": 10.0,
-		"radius": 90.0, "mult": 0.5, "desc": "A burst of repair nanites: heals your robots 25% and you 10%, and jolts enemies nearby."},
-	"shock_wrench": {"class": "wrench", "tier": 3, "kind": "arc", "name": "Shock Wrench", "cd": 9.0,
-		"radius": 44.0, "angle": 50.0, "mult": 1.8, "stun": 1.0, "desc": "An electrified strike that stuns."},
-	"overcharge_bots": {"class": "wrench", "tier": 4, "kind": "stance", "name": "Overcharge Bots", "cd": 16.0, "time": 6.0,
-		"desc": "Overcharge your robots: +50% damage for 6s."},
-	"wr_tinker": {"class": "wrench", "tier": 2, "kind": "passive", "name": "Tinkerer", "desc": "Your robots have 20% more health."},
-	"wr_heavy": {"class": "wrench", "tier": 3, "kind": "passive", "name": "Heavy Wrench", "desc": "+3 defense with a Wrench."},
+	# ================================================================ HUMAN: DRONE (engineer machine) — "kit" skills: the drone does them
+	"drone_laser": {"class": "drone", "tier": 1, "kind": "kit", "name": "Drone Laser", "cd": 4.5,
+		"length": 280.0, "width": 14.0, "mult": 1.6, "desc": "Your drone fires a piercing laser beam toward the mouse."},
+	"drone_shield": {"class": "drone", "tier": 2, "kind": "kit", "name": "Shield Projector", "cd": 14.0,
+		"desc": "Your drone projects a shield on you that absorbs 20% of your max health."},
+	"missile_pods": {"class": "drone", "tier": 3, "kind": "kit", "name": "Missile Pods", "cd": 9.0,
+		"mult": 1.0, "desc": "Your drone launches 4 missiles at the nearest enemies. Each explodes."},
+	"drone_overload": {"class": "drone", "tier": 4, "kind": "kit", "name": "Overload", "cd": 14.0,
+		"mult": 3.0, "desc": "Your drone dives at the mouse and explodes (it's rebuilt 3s later)."},
+	"dr_optics": {"class": "drone", "tier": 2, "kind": "passive", "name": "Targeting Optics", "desc": "Your drone's shots deal 20% more damage."},
+	"dr_twin": {"class": "drone", "tier": 3, "kind": "passive", "name": "Twin Drones", "desc": "A second drone flies with you and fires too (60% damage)."},
+	# ================================================================ HUMAN: BATTLE ROBOT (engineer machine)
+	"robot_smash": {"class": "robot", "tier": 1, "kind": "kit", "name": "Robot Smash", "cd": 5.0,
+		"radius": 60.0, "mult": 1.5, "stun": 0.5, "desc": "Your robot leaps to the mouse and smashes the ground, stunning."},
+	"robot_taunt": {"class": "robot", "tier": 2, "kind": "kit", "name": "Taunt Protocol", "cd": 12.0,
+		"desc": "Your robot blares a siren: enemies nearby attack it instead of you for 5s, and it repairs 50% of its health."},
+	"rocket_fists": {"class": "robot", "tier": 3, "kind": "kit", "name": "Rocket Fists", "cd": 9.0,
+		"mult": 1.4, "desc": "Your robot launches both fists at the mouse. They explode."},
+	"robot_overdrive": {"class": "robot", "tier": 4, "kind": "kit", "name": "Overdrive", "cd": 16.0,
+		"desc": "Your robot grows, fully repairs and hits twice as hard for 8s."},
+	"rb_armor": {"class": "robot", "tier": 2, "kind": "passive", "name": "Heavy Plating", "desc": "Your robot has 50% more health."},
+	"rb_servos": {"class": "robot", "tier": 3, "kind": "passive", "name": "Fast Servos", "desc": "+15% attack speed with a Battle Robot."},
+	# ================================================================ HUMAN: AIRCRAFT (engineer machine)
+	"strafing_run": {"class": "aircraft", "tier": 1, "kind": "kit", "name": "Strafing Run", "cd": 5.0,
+		"length": 300.0, "width": 30.0, "mult": 1.2, "desc": "Your aircraft dives and strafes a long line toward the mouse."},
+	"carpet_bomb": {"class": "aircraft", "tier": 2, "kind": "rain", "name": "Carpet Bomb", "cd": 9.0,
+		"count": 10, "radius": 90.0, "time": 1.2, "mult": 0.6, "range": 300.0, "desc": "Your aircraft carpet-bombs an area."},
+	"napalm_drop": {"class": "aircraft", "tier": 3, "kind": "rain", "name": "Napalm Drop", "cd": 10.0,
+		"count": 1, "radius": 72.0, "mult": 1.3, "poison": 5.0, "range": 300.0, "color": [1.0, 0.5, 0.15], "desc": "Your aircraft drops a napalm canister."},
+	"airstrike": {"class": "aircraft", "tier": 4, "kind": "kit", "name": "Airstrike", "cd": 15.0,
+		"mult": 4.0, "desc": "Your aircraft drops its heaviest bomb at the mouse: a huge explosion that stuns."},
+	"ac_payload": {"class": "aircraft", "tier": 2, "kind": "passive", "name": "Bigger Payload", "desc": "+20% skill damage with an Aircraft."},
+	"ac_wingman": {"class": "aircraft", "tier": 3, "kind": "passive", "name": "Wingman", "desc": "A second aircraft: every attack drops two bombs."},
 	# ================================================================ HUMAN: RIOT SHIELD (off-hand)
 	"riot_block": {"class": "riot_shield", "tier": 1, "kind": "stance", "name": "Riot Block", "cd": 7.0, "time": 2.5,
 		"desc": "Plant the shield for 2.5s: take 60% less damage."},
@@ -581,7 +606,8 @@ const STARTERS := {"sword": "cleave", "spear": "thrust", "club": "smash", "axe":
 	"staff": "arcane_burst", "wand": "magic_missiles", "scepter": "arcane_slash", "ritual": "siphon", "runes": "explosive_rune", "tome": "mana_shield",
 	"claws": "lacerate", "glaive": "plasma_sweep", "blaster": "charged_shot", "psi": "mind_spike", "lash": "tendril_whip", "carapace": "harden",
 	"blade": "mono_slash", "fist": "piston_punch", "rifle": "rail_shot", "smg": "burst_fire", "launcher": "rocket", "shield_gen": "energy_barrier",
-	"carbine": "blaster_burst", "shotgun": "buckshot", "minigun": "spin_up", "flamer": "flame_burst", "wrench": "wrench_whack", "riot_shield": "riot_block"}
+	"carbine": "blaster_burst", "shotgun": "buckshot", "minigun": "spin_up", "flamer": "flame_burst", "riot_shield": "riot_block",
+	"drone": "drone_laser", "robot": "robot_smash", "aircraft": "strafing_run"}
 
 
 static func xp_to_next(lvl: int) -> int:
@@ -780,6 +806,8 @@ static func execute(p: Player, id: String, aim: Vector2) -> bool:
 			p.vault_to(land)
 		"stance":
 			p.start_stance(id, float(d.time))
+		"kit":   # done by the class kit (e.g. the engineer's machines act from where they are)
+			return p.kit != null and p.kit.kit_skill(id, d, aim)
 		"teleport":
 			var w := Game.world
 			var land := p.global_position + dir * minf(float(d.distance), maxf(40.0, aim.distance_to(p.global_position)))

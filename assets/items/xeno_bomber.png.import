@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da6ji44nxsi7f"
-path="res://.godot/imported/power_wrench.png-ad9cd0f34d8a22cc4e342a7906fd8c95.ctex"
+uid="uid://5cl0p0albkvc"
+path="res://.godot/imported/xeno_bomber.png-bef3974245b7d08185aa3d2ebe3fdb16.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/items/power_wrench.png"
-dest_files=["res://.godot/imported/power_wrench.png-ad9cd0f34d8a22cc4e342a7906fd8c95.ctex"]
+source_file="res://assets/items/xeno_bomber.png"
+dest_files=["res://.godot/imported/xeno_bomber.png-bef3974245b7d08185aa3d2ebe3fdb16.ctex"]
 
 [params]
 

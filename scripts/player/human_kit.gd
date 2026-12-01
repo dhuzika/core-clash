@@ -4,7 +4,9 @@ extends ClassKit
 ##   Engineer: robots that follow and fight (Ally), repairs, sentries; Deploy Sentry / Assemble Titan Bot / Robot Army
 ##   Trooper:  armor, grenades, a squad of troopers (Ally); Suppressive Volley / Drop Pod / Legion Assault
 ##   Soldier:  fun guns (explosive / incendiary / ricochet rounds, more pellets, spin-up); Lead Storm / Grenade Spam / Doomsday Cannon
-##   weapon-tree passives for Blaster Carbine / Shotgun / Minigun / Flamethrower / Wrench / Riot Shield
+##   weapon-tree passives for Carbine / Shotgun / Minigun / Flamethrower / Riot Shield
+##   the engineer's machine weapons (Drone / Battle Robot / Aircraft): the item in your hand is a machine that flies
+##   or walks with you; your basic attacks and its "kit" skills are things the machine does
 
 # engineer
 var bots := {}                 # role ("scrap" / "gunner" / "heavy") -> Ally
@@ -18,6 +20,17 @@ var squad := {}                # slot -> Ally
 var _squad_cd := {}
 var _grenade_t := 0.0
 var legion_t := 0.0
+# machines (the weapon in your hand)
+var machines: Array = []        # Ally: 1, or 2 with Twin Drones / Wingman
+var _machine_key := ""
+var _machine_cd := 0.0
+var overdrive_t := 0.0
+var _taunt_t := 0.0
+const MACHINE := {
+	"drone": {"sheet": "scuttle_drone", "hp": 0.4, "speed": 210.0, "scale": 0.9, "fly": true},
+	"robot": {"sheet": "security_android", "hp": 0.9, "speed": 150.0, "scale": 1.1},
+	"aircraft": {"sheet": "gunship", "hp": 0.5, "speed": 230.0, "scale": 1.2, "fly": true},
+}
 # soldier
 var _shots := 0
 var storm_t := 0.0
@@ -95,6 +108,10 @@ func damage_mult() -> float:
 	return m
 
 
+func class_mult(cls: String, skill: bool) -> float:
+	return 1.2 if skill and cls == "aircraft" and _owns("ac_payload") else 1.0
+
+
 func target_mult(e: Creature) -> float:
 	if _has("ap_rounds") and e is Enemy and (e.def.get("traits", {}).has("armored") or e.def.get("traits", {}).has("shielded")):
 		return 1.25
@@ -117,6 +134,8 @@ func arrow_speed_mult() -> float:
 
 func atk_speed_mult() -> float:
 	var m := 1.0
+	if _wc() == "robot" and _owns("rb_servos"):
+		m *= 1.15
 	if _wc() == "carbine" and _owns("cb_steady"):
 		m *= 1.1
 	if _has("extended_mag"):
@@ -147,8 +166,6 @@ func defense_bonus() -> float:
 		t += 5.0
 	if _wc() == "minigun" and _owns("mg_heavy"):
 		t += 4.0
-	if _wc() == "wrench" and _owns("wr_heavy"):
-		t += 3.0
 	if p.holds_class("riot_shield") and _owns("rs_heavy"):
 		t += 5.0
 	return t
@@ -188,8 +205,6 @@ func summon_mult() -> float:
 		m *= 1.4
 	if army_t > 0.0:
 		m *= 1.5
-	if p.stances.has("overcharge_bots"):
-		m *= 1.5
 	return m
 
 
@@ -226,10 +241,6 @@ func on_skill_cast(id: String, _aim: Vector2) -> void:
 		"spin_up":
 			p._spin = Player.SPIN_MAX
 			p._last_shot_t = Game.time
-		"repair_pulse":
-			p.heal(p.max_hp * 0.1)
-			for a in robots():
-				a.heal(a.max_hp * 0.25)
 
 
 # ================================================================ hits
@@ -339,7 +350,7 @@ func _spawn(def: Dictionary, at: Vector2, life: float, tag: String) -> Ally:
 	var d := def.duplicate()
 	d[tag] = true
 	if tag == "robot":
-		var hk := 1.0 + (0.4 if _has("reinforced_bots") else 0.0) + (0.2 if _owns("wr_tinker") else 0.0)
+		var hk := 1.0 + (0.4 if _has("reinforced_bots") else 0.0)
 		d.hp = float(d.hp) * hk
 	if d.get("fly", false):
 		d["orbit"] = randf() * TAU
@@ -381,6 +392,221 @@ func _keep_up(slots: Dictionary, cds: Dictionary, wanted: Dictionary, tag: Strin
 		if float(cds[k]) <= 0.0 and Game.world != null:
 			slots[k] = _spawn(wanted[k], p.global_position + Vector2(randf_range(-24, 24), randf_range(-24, 24)), 0.0, tag)
 			cds[k] = 0.0
+
+
+# ================================================================ machines
+func machine_type() -> String:
+	return String(p.weapon_def().get("machine", ""))
+
+
+func _machine_ready() -> Ally:
+	machines = machines.filter(func(a): return _alive(a))
+	return machines[0] if not machines.is_empty() else null
+
+
+func _keep_machines(delta: float) -> void:
+	var mt := machine_type()
+	var want := 0
+	if mt != "":
+		want = 2 if (mt == "drone" and _owns("dr_twin")) or (mt == "aircraft" and _owns("ac_wingman")) else 1
+	var w = p.inventory.slots[Player.SLOT_WEAPON]
+	var key := "%s:%d" % [String(w["id"]) if w != null and mt != "" else "", want]
+	if key != _machine_key:   # weapon changed: the old machines go back in the bag
+		for a in machines:
+			if _alive(a):
+				a.queue_free()
+		machines.clear()
+		_machine_key = key
+		_machine_cd = 0.0
+	machines = machines.filter(func(a): return _alive(a))
+	if machines.size() >= want:
+		return
+	_machine_cd -= delta
+	if _machine_cd > 0.0 or Game.world == null:
+		return
+	var wd := p.weapon_def()
+	var d: Dictionary = MACHINE[mt].duplicate()
+	d["name"] = Items.name_of(String(w["id"]))
+	d["dmg"] = 0.0          # it doesn't fight on its own: your attacks and skills are what it does
+	d["range"] = 0.0
+	d["machine"] = true
+	if wd.has("color"):
+		d["tint"] = [float(wd.color[0]) * 0.5 + 0.5, float(wd.color[1]) * 0.5 + 0.5, float(wd.color[2]) * 0.5 + 0.5]
+	if mt == "robot" and _owns("rb_armor"):
+		d.hp = float(d.hp) * 1.5
+	if d.get("fly", false):
+		d["orbit"] = PI * machines.size()
+	var a := Ally.new()
+	a.kind = "machine"
+	a.custom_def = d
+	a.owner_player = p
+	a.permanent = true
+	a.position = p.global_position + Vector2(randf_range(-20, 20), -24)
+	Game.world.ysort.add_child(a)
+	machines.append(a)
+	_machine_cd = 0.4 if machines.size() < want else 5.0   # a destroyed machine is rebuilt in 5s
+
+
+func machine_attack(t: Creature, mult: float) -> bool:
+	## Basic attacks with a machine weapon: the machine does them (drone shots, robot leaps, aircraft bombs).
+	var m0 := _machine_ready()
+	if m0 == null or not is_instance_valid(t):
+		return false
+	match machine_type():
+		"drone":
+			var k := 1.2 if _owns("dr_optics") else 1.0
+			for i in machines.size():
+				_machine_shot(machines[i], t, mult * k * (1.0 if i == 0 else 0.6))
+		"robot":
+			var dir: Vector2 = (t.global_position - m0.global_position).normalized()
+			var land: Vector2 = t.global_position - dir * (t.radius + 14.0)
+			if Game.world.is_walkable_static(Game.world.world_to_cell(land)):
+				m0.global_position = land
+			Effect.burst(t.global_position, Skills.CLASS_COLORS.robot, 18.0)
+			p._basic_hit(t, true, mult * (2.0 if overdrive_t > 0.0 else 1.0))
+		"aircraft":
+			for i in machines.size():
+				var spot := t.global_position + (Vector2.ZERO if i == 0 else Vector2.from_angle(randf() * TAU) * 22.0)
+				_drop_bomb(spot, mult)
+		_:
+			return false
+	return true
+
+
+func _machine_shot(from: Ally, t: Creature, mult: float) -> void:
+	var dir := (t.global_position - from.global_position).normalized()
+	var pr := Projectile.new()
+	pr.team = p.team
+	pr.owner_creature = p
+	pr.style = "orb"
+	pr.color = Skills.CLASS_COLORS.drone
+	pr.position = from.global_position + dir * 8.0
+	pr.vel = dir * 680.0
+	pr.max_range = p.reach() + 80.0
+	pr.hit_radius = 5.0
+	var me := p
+	pr.on_hit = func(cr: Creature):
+		if cr is Creature and cr.team != me.team and is_instance_valid(me):
+			me._basic_hit(cr, true, mult)
+	Game.world.overlay.add_child(pr)
+
+
+func _drop_bomb(spot: Vector2, mult: float) -> void:
+	Effect.telegraph(spot, Skills.CLASS_COLORS.aircraft, 40.0, 0.25)
+	var me := p
+	get_tree().create_timer(0.25).timeout.connect(func():
+		if not is_instance_valid(me):
+			return
+		Effect.burst(spot, Color(1.0, 0.6, 0.25), 40.0)
+		for e in Skills.in_circle(spot, 40.0, me.team):
+			me._basic_hit(e, true, mult * 0.8))
+
+
+func kit_skill(id: String, d: Dictionary, aim: Vector2) -> bool:
+	var m0 := _machine_ready()
+	if m0 == null:
+		p.msg("Your machine isn't ready yet.", Skills.CLASS_COLORS.get(String(d.get("class", "")), Color.WHITE))
+		return false
+	var col: Color = Skills.CLASS_COLORS[d.class]
+	var from: Vector2 = m0.global_position
+	var dir := (aim - from).normalized()
+	if dir == Vector2.ZERO:
+		dir = p.facing
+	match id:
+		"drone_laser", "strafing_run":
+			Effect.lane(from, dir, float(d.length), float(d.width), col)
+			for e in Skills.in_line(from, dir, float(d.length), float(d.width), p.team):
+				Skills.hit(p, e, float(d.mult), d)
+		"drone_shield":
+			p.barrier = maxf(p.barrier, p.max_hp * 0.2)
+			Effect.lane(from, (p.global_position - from).normalized(), from.distance_to(p.global_position), 4.0, col)
+			Game.float_text(p.global_position + Vector2(0, -46), "Shielded", col)
+		"missile_pods":
+			var near := Skills.in_circle(from, 320.0, p.team)
+			near.sort_custom(func(a, b): return a.global_position.distance_squared_to(from) < b.global_position.distance_squared_to(from))
+			if near.is_empty():
+				near = []
+			for k in 4:
+				var spot: Vector2 = near[k % near.size()].global_position if not near.is_empty() else aim + Vector2.from_angle(TAU * k / 4.0) * 30.0
+				get_tree().create_timer(0.1 * k).timeout.connect(_missile.bind(from, spot, d))
+		"drone_overload":
+			var spot := p.global_position + (aim - p.global_position).limit_length(260.0)
+			Effect.lane(from, (spot - from).normalized(), from.distance_to(spot), 4.0, col)
+			Effect.burst(spot, Color(1.0, 0.6, 0.3), 80.0)
+			for e in Skills.in_circle(spot, 80.0, p.team):
+				Skills.hit(p, e, float(d.mult), d)
+			m0.queue_free()
+			machines.erase(m0)
+			_machine_cd = 3.0
+		"robot_smash":
+			var land := p.global_position + (aim - p.global_position).limit_length(220.0)
+			if Game.world.is_walkable_static(Game.world.world_to_cell(land)):
+				m0.global_position = land
+			Effect.ring(m0.global_position, col, float(d.radius), 0.35)
+			for e in Skills.in_circle(m0.global_position, float(d.radius), p.team):
+				Skills.hit(p, e, float(d.mult) * (2.0 if overdrive_t > 0.0 else 1.0), d)
+		"robot_taunt":
+			m0.taunt = true
+			m0.heal(m0.max_hp * 0.5)
+			_taunt_t = 5.0
+			Effect.ring(m0.global_position, col, 170.0, 0.5)   # enemies within 170 go after a taunting ally
+		"rocket_fists":
+			if from.distance_to(aim) < 40.0:   # point blank: both fists hit right away
+				_fist_boom(p, aim, d)
+				_fist_boom(p, aim, d)
+				return true
+			for k in 2:
+				var pr := Projectile.new()
+				pr.team = p.team
+				pr.owner_creature = p
+				pr.style = "orb"
+				pr.color = Color(1.0, 0.55, 0.25)
+				var dd := dir.rotated(-0.12 + 0.24 * k)
+				pr.position = from + dd * 10.0
+				pr.vel = dd * 480.0
+				pr.max_range = 300.0
+				pr.hit_radius = 8.0
+				var me := p
+				var dc := d
+				pr.on_hit = func(cr: Creature): _fist_boom(me, cr.global_position, dc)
+				pr.on_impact = func(at: Vector2): _fist_boom(me, at, dc)
+				Game.world.overlay.add_child(pr)
+		"robot_overdrive":
+			overdrive_t = 8.0
+			m0.hp = m0.max_hp
+			m0.set_sprite_scale(float(m0.custom_def.get("scale", 1.0)) * 1.5)
+		"airstrike":
+			var spot := p.global_position + (aim - p.global_position).limit_length(320.0)
+			Effect.telegraph(spot, col, 110.0, 1.0)
+			var me := p
+			get_tree().create_timer(1.0).timeout.connect(func():
+				if not is_instance_valid(me):
+					return
+				Effect.burst(spot, Color(1.0, 0.7, 0.3), 110.0)
+				for e in Skills.in_circle(spot, 110.0, me.team):
+					Skills.hit(me, e, float(d.mult), d)
+					if is_instance_valid(e) and not e.dead:
+						e.add_status("stun", 1.0))
+		_:
+			return false
+	return true
+
+
+func _missile(from: Vector2, spot: Vector2, d: Dictionary) -> void:
+	if not is_instance_valid(p):
+		return
+	Effect.lane(from, (spot - from).normalized(), from.distance_to(spot), 3.0, Color(1.0, 0.6, 0.3))
+	Effect.burst(spot, Color(1.0, 0.6, 0.3), 32.0)
+	for e in Skills.in_circle(spot, 32.0, p.team):
+		Skills.hit(p, e, float(d.mult), d)
+
+
+func _fist_boom(me: Player, at: Vector2, d: Dictionary) -> void:
+	if not is_instance_valid(me):
+		return
+	Effect.burst(at, Color(1.0, 0.55, 0.25), 40.0)
+	for e in Skills.in_circle(at, 40.0, me.team):
+		Skills.hit(me, e, float(d.mult) * (2.0 if overdrive_t > 0.0 else 1.0), d)
 
 
 # ================================================================ ultimates
@@ -472,6 +698,19 @@ func _process(delta: float) -> void:
 		return
 	for v in ["storm_t", "doom_t", "legion_t", "army_t", "_grenade_t", "_die_hard_cd", "_untouchable_t", "_rebuild_cd"]:
 		set(v, maxf(0.0, float(get(v)) - delta))
+	_keep_machines(delta)
+	if overdrive_t > 0.0:
+		overdrive_t -= delta
+		if overdrive_t <= 0.0:
+			for a in machines:
+				if _alive(a):
+					a.set_sprite_scale(float(a.custom_def.get("scale", 1.0)))
+	if _taunt_t > 0.0:
+		_taunt_t -= delta
+		if _taunt_t <= 0.0:
+			for a in machines:
+				if _alive(a):
+					a.taunt = false
 	if _has("field_repair"):
 		if p.hp < p.max_hp:
 			p.heal_quiet(p.max_hp * 0.01 * delta)

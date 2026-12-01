@@ -316,9 +316,6 @@
   {"result": "scrap_flamer", "count": 1, "ingredients": {"scrap_metal": 7, "bio_gel": 2}, "station": "workbench"},
   {"result": "napalm_projector", "count": 1, "ingredients": {"power_cell": 1, "bio_gel": 4, "servo_motor": 1}, "station": "workbench"},
   {"result": "spore_torch", "count": 1, "ingredients": {"spore_sac": 3, "acid_gland": 2, "chitin_plate": 2}, "station": "workbench"},
-  {"result": "heavy_wrench", "count": 1, "ingredients": {"scrap_metal": 8}, "station": "workbench"},
-  {"result": "power_wrench", "count": 1, "ingredients": {"servo_motor": 2, "power_cell": 1, "scrap_metal": 4}, "station": "workbench"},
-  {"result": "crystal_spanner", "count": 1, "ingredients": {"xeno_crystal": 3, "chitin_plate": 2, "servo_motor": 1}, "station": "workbench"},
   {"result": "scrap_riot_shield", "count": 1, "ingredients": {"scrap_metal": 8}, "station": "workbench"},
   {"result": "legion_shield", "count": 1, "ingredients": {"synth_fiber": 3, "scrap_metal": 6, "servo_motor": 1}, "station": "workbench"},
   {"result": "chitin_bulwark", "count": 1, "ingredients": {"chitin_plate": 6, "xeno_hide": 2}, "station": "workbench"},
@@ -330,5 +327,14 @@
   {"result": "medal_of_valor", "count": 1, "ingredients": {"power_cell": 3, "circuit_board": 3, "xeno_crystal": 2}, "station": "workbench"},
   {"result": "frag_grenade", "count": 2, "ingredients": {"scrap_metal": 2, "power_cell": 1}, "station": "workbench"},
   {"result": "field_medkit", "count": 1, "ingredients": {"bio_gel": 2, "synth_fiber": 2}, "station": "workbench"},
-  {"result": "combat_stim", "count": 1, "ingredients": {"stim_pack": 1, "glow_spore": 1}, "station": "workbench"}
+  {"result": "combat_stim", "count": 1, "ingredients": {"stim_pack": 1, "glow_spore": 1}, "station": "workbench"},
+  {"result": "scrap_drone", "count": 1, "ingredients": {"scrap_metal": 5, "circuit_board": 2}, "station": "workbench"},
+  {"result": "assault_drone", "count": 1, "ingredients": {"power_cell": 2, "circuit_board": 3, "servo_motor": 1}, "station": "workbench"},
+  {"result": "hive_drone_rig", "count": 1, "ingredients": {"chitin_plate": 3, "acid_gland": 2, "power_cell": 1}, "station": "workbench"},
+  {"result": "scrap_walker", "count": 1, "ingredients": {"scrap_metal": 9, "servo_motor": 1}, "station": "workbench"},
+  {"result": "combat_mech_bot", "count": 1, "ingredients": {"servo_motor": 3, "power_cell": 1, "scrap_metal": 6}, "station": "workbench"},
+  {"result": "chitin_golem", "count": 1, "ingredients": {"chitin_plate": 5, "servo_motor": 2, "xeno_crystal": 1}, "station": "workbench"},
+  {"result": "scrap_copter", "count": 1, "ingredients": {"scrap_metal": 7, "circuit_board": 1, "synth_fiber": 1}, "station": "workbench"},
+  {"result": "strike_gunship", "count": 1, "ingredients": {"power_cell": 2, "servo_motor": 2, "scrap_metal": 5}, "station": "workbench"},
+  {"result": "xeno_bomber", "count": 1, "ingredients": {"xeno_crystal": 3, "spore_sac": 2, "power_cell": 1}, "station": "workbench"}
 ]

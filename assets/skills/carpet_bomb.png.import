@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0rw8ckvnlp7y"
-path="res://.godot/imported/passive_wrench.png-76e4ef30cc63370cfa7e2dc521add07e.ctex"
+uid="uid://t36rvxqlhtah"
+path="res://.godot/imported/carpet_bomb.png-56bd220ffcf0c5763ea14105208d453d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/skills/passive_wrench.png"
-dest_files=["res://.godot/imported/passive_wrench.png-76e4ef30cc63370cfa7e2dc521add07e.ctex"]
+source_file="res://assets/skills/carpet_bomb.png"
+dest_files=["res://.godot/imported/carpet_bomb.png-56bd220ffcf0c5763ea14105208d453d.ctex"]
 
 [params]
 

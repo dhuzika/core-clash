@@ -7,6 +7,7 @@ extends Node
 ##   --base           build a little test base next to the player
 ##   --enemies        spawn a few monsters nearby
 ##   --selftest       run the automated gameplay checks and quit
+##   --duelsim        bot-vs-bot PvP duels between random builds (--duels=N --seed=S --out=file)
 
 var _shot := ""
 var _frames := 90
@@ -18,7 +19,7 @@ func _ready() -> void:
 	_args = OS.get_cmdline_user_args()
 	process_mode = Node.PROCESS_MODE_ALWAYS  # screenshots work even on paused screens
 	for a in _args:
-		if a == "--selftest" or a.begins_with("--shot") or a == "--census" or a.begins_with("--preview") or a == "--skip-class":
+		if a == "--selftest" or a == "--duelsim" or a.begins_with("--shot") or a == "--census" or a.begins_with("--preview") or a == "--skip-class":
 			Game.skip_class_select = true
 	if "--creative" in _args:
 		Game.creative = true
@@ -36,6 +37,9 @@ func _ready() -> void:
 	for a in _args:
 		if a.begins_with("--nettest="):
 			add_child(load("res://scripts/tests/nettest.gd").new())
+	if "--duelsim" in _args:   # PvP balance lab (scripts/tests/duel_sim.gd)
+		add_child(load("res://scripts/tests/duel_sim.gd").new())
+		return
 	if "--selftest" in _args:
 		var script: GDScript = load("res://scripts/tests/selftest.gd")
 		if script == null or not script.can_instantiate():

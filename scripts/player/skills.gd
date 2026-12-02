@@ -991,6 +991,8 @@ static func fire_shot(p: Player, d: Dictionary, dir: Vector2, col: Color, from: 
 
 
 static func shot_hit(pr: Projectile, e: Creature) -> void:
+	if not is_instance_valid(pr.owner_creature):
+		return
 	var p := pr.owner_creature as Player
 	var d: Dictionary = pr.shot
 	if p == null or not is_instance_valid(p) or not e is Creature or e.team == p.team:
@@ -1020,9 +1022,11 @@ static func shot_hit(pr: Projectile, e: Creature) -> void:
 
 
 static func shot_impact(pr: Projectile, at: Vector2) -> void:
+	if not is_instance_valid(pr.owner_creature):   # the shooter is gone (left the game) while it flew
+		return
 	var p := pr.owner_creature as Player
 	var d: Dictionary = pr.shot
-	if p == null or not is_instance_valid(p):
+	if p == null:
 		return
 	if d.has("explode"):
 		_explode(p, d, at, pr.color)

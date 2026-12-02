@@ -612,9 +612,9 @@ func attack_damage() -> float:
 	if has_milestone("deaths_door"):
 		d *= 1.0 + 0.6 * (1.0 - hp_k)
 	if _bloodlet_t > 0.0:
-		d *= 1.5
+		d *= 1.65
 	if _avatar_t > 0.0:
-		d *= 1.6
+		d *= 1.78
 	if has_milestone("night_sky") and Game.is_night():
 		d *= 1.15
 	if has_milestone("constellation_link") and _companion_count() >= 3:
@@ -669,14 +669,14 @@ func ult_buffs() -> Array:
 	if _invuln_t > 0.0:
 		out.append(["skill:retribution", "Invulnerable", _invuln_t])
 	if _citadel_t > 0.0:
-		out.append(["skill:citadel", "Citadel: 70% less damage, reflect 50% of hits", _citadel_t])
+		out.append(["skill:citadel", "Citadel: 70% less damage, reflect 65% of hits", _citadel_t])
 	if _fortress_t > 0.0:
 		out.append(["skill:citadel", "Living Fortress: 80% less damage, rooted", _fortress_t])
 	if _bloodlet_t > 0.0:
-		out.append(["skill:bloodletting", "Bloodletting: +50% damage, hits bleed, double lifesteal", _bloodlet_t])
+		out.append(["skill:bloodletting", "Bloodletting: +65% damage, hits bleed, double lifesteal", _bloodlet_t])
 	if _avatar_t > 0.0:
 		var immortal := _avatar_t - (AVATAR_LEN - AVATAR_IMMORTAL)
-		var txt := "Crimson Avatar: +60% damage, cleave, 30% lifesteal"
+		var txt := "Crimson Avatar: +78% damage, cleave, 39% lifesteal"
 		if immortal > 0.0:
 			txt += " (can't die for %ds more)" % ceili(immortal)
 		out.append(["skill:crimson_avatar", txt, _avatar_t])
@@ -1493,7 +1493,7 @@ func on_dealt_damage(e: Creature, dmg: float, cls: String) -> void:
 	if _bloodlet_t > 0.0:
 		ls *= 2.0
 	if _avatar_t > 0.0:
-		ls += 0.3
+		ls += 0.39
 	if ls > 0.0:
 		heal_quiet(dmg * ls)
 	if e != _pound_target:
@@ -1690,30 +1690,30 @@ func _cast_ultimate(m: Vector2) -> bool:
 		"rampart":
 			var center := global_position + dir * 44.0
 			var perp := dir.orthogonal()
-			for k in range(-3, 4):
-				Game.world.place_temp(Game.world.world_to_cell(center + perp * 32.0 * k), Defs.O_STONE_WALL, 20.0)
+			for k in range(-4, 5):   # 9 tiles for 26s
+				Game.world.place_temp(Game.world.world_to_cell(center + perp * 32.0 * k), Defs.O_STONE_WALL, 26.0)
 		"retribution":
-			var dmg := attack_damage() * (3.0 + resolve / 10.0)
+			var dmg := attack_damage() * (3.0 + resolve / 10.0) * 1.3
 			Effect.ring(global_position, col, 140.0, 0.5)
 			for e in Skills.in_circle(global_position, 140.0, team):
 				e.take_damage(dmg, self)
 				if is_instance_valid(e) and not e.dead:
 					e.add_status("stun", 2.5)
 			resolve = 0.0
-			_invuln_t = 3.0
+			_invuln_t = 3.9
 		"citadel":
-			_citadel_t = 14.0
+			_citadel_t = 18.0
 			resolve = 100.0
 		"bloodletting":
 			var cost := hp * 0.1
 			hp -= cost
 			_blood_spent.append([Game.time, cost])
-			_bloodlet_t = 10.0
+			_bloodlet_t = 13.0
 		"exsanguinate":
 			Effect.ring(global_position, col, 170.0, 0.5)
 			var total := 0.0
 			for e in Skills.in_circle(global_position, 170.0, team):
-				var dmg: float = (e.max_hp - e.hp) * 0.4 + attack_damage() * 2.0
+				var dmg: float = (e.max_hp - e.hp) * 0.52 + attack_damage() * 2.6
 				e.take_damage(dmg, self)
 				total += dmg
 			heal(total)
@@ -2968,7 +2968,7 @@ func _take_damage(amount: float, attacker: Creature = null, melee: bool = false)
 		if _fortress_t > 0.0:
 			amount *= 0.2
 		if _citadel_t > 0.0:
-			attacker.take_damage(amount * 0.5, self)
+			attacker.take_damage(amount * 0.65, self)
 			amount *= 0.3
 		amount = armor_reduce(amount, attacker is Player and attacker != self)
 		if not blocked:

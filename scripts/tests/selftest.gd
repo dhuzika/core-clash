@@ -94,6 +94,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_KNIGHT") != "":
+		await _knight_checks(Game.world, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_KITE") != "":
 		await _kite_checks(p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -2507,7 +2512,7 @@ func _knight_checks(w: World, p: Player) -> void:
 		for x in range(0, 4):
 			if w.get_object(p.cell() + Vector2i(x, y)) == Defs.O_STONE_WALL:
 				walls += 1
-	_check("Rampart raises a wall", walls >= 3, str(walls))
+	_check("Rampart raises a 9-tile wall", walls >= 8, str(walls))
 	# blood knight: pay with health
 	p.orders = {"bastion": 0, "blood": 30, "constellation": 0}
 	p._apply_level_stats()
@@ -2526,7 +2531,7 @@ func _knight_checks(w: World, p: Player) -> void:
 	p.hp = p.max_hp
 	p._ult_cd = 0.0
 	p.hp = p.max_hp
-	_check("Bloodletting costs health and empowers you", p.cast(3, p.global_position) and p.hp < p.max_hp and p._bloodlet_t > 0.0)
+	_check("Bloodletting costs health and empowers you for 13s", p.cast(3, p.global_position) and p.hp < p.max_hp and is_equal_approx(p._bloodlet_t, 13.0))
 	# constellation: companions
 	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
 	p.knight_points()

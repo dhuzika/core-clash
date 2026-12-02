@@ -29,9 +29,11 @@ static func build(w: World, center: Vector2i, size: String, rng: RandomNumberGen
 	_put(w, center, "core", used)
 	# inner ring: stone (iron on large), one door
 	var inner := _ring(INNER_R, round_rings)
-	var door_i: Vector2i = inner[rng.randi() % inner.size()]
+	var spots_i := _door_spots(inner)
+	var door_i: Vector2i = spots_i[rng.randi() % spots_i.size()]
 	for d in inner:
 		_put(w, center + d, "door" if d == door_i else ("iron_wall" if size == "large" and rng.randf() < 0.5 else "stone_wall"), used)
+	_keep_clear(door_i, center, used)
 	var inside := []
 	for y in range(-INNER_R + 1, INNER_R):
 		for x in range(-INNER_R + 1, INNER_R):
@@ -57,8 +59,9 @@ static func build(w: World, center: Vector2i, size: String, rng: RandomNumberGen
 	if out_r > 0:
 		var outer := _ring(out_r, round_rings)
 		var doors := []
+		var spots_o := _door_spots(outer)
 		while doors.size() < 2:
-			var d: Vector2i = outer[rng.randi() % outer.size()]
+			var d: Vector2i = spots_o[rng.randi() % spots_o.size()]
 			if not d in doors:
 				doors.append(d)
 		var mat: String = ["wood_wall", "stone_wall", "palisade"][rng.randi() % 3]
@@ -69,6 +72,8 @@ static func build(w: World, center: Vector2i, size: String, rng: RandomNumberGen
 			elif size == "large" and rng.randf() < 0.35:
 				id = "iron_wall"
 			_put(w, center + d, id, used)
+		for d in doors:
+			_keep_clear(d, center, used)
 		# the rest of the towers between the rings
 		var ring_gap := []
 		for y in range(-out_r + 1, out_r):
@@ -94,12 +99,38 @@ static func build(w: World, center: Vector2i, size: String, rng: RandomNumberGen
 		var c := center + Vector2i(Vector2.from_angle(ang) * float(edge + rng.randi_range(0, 2)))
 		if not used.has(c):
 			_put(w, c, ["spike_trap", "bear_trap", "tar_pit"][rng.randi() % 3], used)
-	return {"core": center, "radius": maxi(out_r, INNER_R), "inside": inside.filter(func(c): return not used.has(c))}
+	var door_cells := []
+	for c in used:
+		if Defs.obj(w.get_object(c)).has("use"):
+			door_cells.append(c)
+	return {"core": center, "radius": maxi(out_r, INNER_R), "inside": inside.filter(func(c): return not used.has(c)), "doors": door_cells}
 
 
 static func _put(w: World, c: Vector2i, id: String, used: Dictionary) -> void:
 	w.place(c, Items.get_def(id))
 	used[c] = true
+
+
+static func _door_spots(ring: Array) -> Array:
+	## Ring cells a door can go in: a straight piece of wall, walkable in and out without squeezing
+	## past a corner (a door on a corner can only be reached diagonally, so nobody gets through).
+	var have := {}
+	for d in ring:
+		have[d] = true
+	var out := []
+	for d in ring:
+		for a in [Vector2i(1, 0), Vector2i(0, 1)]:
+			if not have.has(d + a) and not have.has(d - a) and have.has(d + Vector2i(a.y, a.x)) and have.has(d - Vector2i(a.y, a.x)):
+				out.append(d)
+				break
+	return out if not out.is_empty() else ring
+
+
+static func _keep_clear(door: Vector2i, center: Vector2i, used: Dictionary) -> void:
+	## No tower or trap right in front of or behind a door.
+	for a in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if not used.has(center + door + a):
+			used[center + door + a] = true
 
 
 static func _inside(d: Vector2i, r: int, round_ring: bool) -> bool:

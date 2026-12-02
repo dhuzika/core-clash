@@ -38,6 +38,7 @@ var floor_items: Node2D
 var overlay: Overlay
 
 var astar := AStarGrid2D.new()
+var pass_doors: Array = []   # closed doors the current path may go through (a bot opens its own doors)
 var _astar_rect := Rect2i()
 var minimap_image: Image
 var minimap_texture: ImageTexture
@@ -84,6 +85,9 @@ func structure_hp(c: Vector2i) -> float:
 
 func can_damage_structure(c: Vector2i, team: String) -> bool:
 	## The 1v1 core can't be hit: the raider breaks it by right-clicking it (MatchManager.core_break_tick).
+	## Nothing breaks during the Raid vs Bot prep.
+	if RaidMode.current != null and RaidMode.current.phase != "raid":
+		return false
 	return structure_max(c) > 0.0 and owner_of(c) != team and not Defs.obj(get_object(c)).get("core", false)
 
 
@@ -508,6 +512,11 @@ func find_path(from: Vector2i, to: Vector2i, adjacent_ok: bool = false) -> Array
 			goals = goals.slice(0, 1)
 	else:
 		goals.append(to)
+	var opened: Array[Vector2i] = []
+	for dc in pass_doors:
+		if _astar_rect.has_point(dc) and astar.is_point_solid(dc) and Defs.obj(get_object(dc)).has("use"):
+			astar.set_point_solid(dc, false)
+			opened.append(dc)
 	var was_solid := astar.is_point_solid(from)
 	astar.set_point_solid(from, false)
 	for g in goals:
@@ -517,6 +526,8 @@ func find_path(from: Vector2i, to: Vector2i, adjacent_ok: bool = false) -> Array
 			for k in range(1, p.size()):
 				result.append(p[k])
 	astar.set_point_solid(from, was_solid)
+	for dc in opened:
+		astar.set_point_solid(dc, true)
 	return result
 
 

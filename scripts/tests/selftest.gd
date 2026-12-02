@@ -94,6 +94,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_RAIDDEF") != "":
+		await _raid_defense_checks(p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_HOTKEY") != "":
 		await _pvp_hotkey_checks(p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -430,6 +435,101 @@ func _core_break_checks(w: World, p: Player) -> void:
 	await _wait(2)
 
 
+func _raid_defense_checks(p: Player) -> void:
+	## Raid vs Bot: nothing breaks in the prep, every tower shoots you, the bot leaves through its door.
+	await _clear_enemies()
+	var setup := ArenaSetup.new()
+	setup.mode = "raid"
+	get_tree().current_scene.add_child(setup)
+	await get_tree().process_frame
+	setup._size.select(ArenaSetup.SIZE_CHOICES.find("large"))
+	setup._fight()
+	await _wait(5)
+	var rm := RaidMode.current
+	if rm == null:
+		_check("raiddef: a raid starts", false)
+		return
+	var w := Game.world
+	var wall := rm.core_cell + Vector2i(3, 0)
+	_check("raiddef: walls can't be broken in the prep", not w.can_damage_structure(wall, "raider") and not w.damage_structure(wall, 9999.0, p))
+	var bi := p.inventory.slots.find_custom(func(s): return s != null and s["id"] == "siege_bomb")
+	p.selected = bi
+	var thrown := p.use_at(w.cell_pos(wall))
+	_check("raiddef: no Siege Bombs in the prep", not thrown and p.inventory.count_of("siege_bomb") == RaidMode.BOMBS)
+	_check("raiddef: the base knows its doors", rm.bot.own_doors.size() >= 3, str(rm.bot.own_doors))
+	rm.start_now()
+	Game.cheats["god"] = true
+	rm.bot._respawn_t = 999.0
+	rm.bot._invuln_t = 0.0
+	rm.bot.take_damage(1e7, p)   # out of the way while the towers are probed
+	await _wait(3)
+	var silent := []
+	var n := 0
+	for y in range(-14, 15):
+		for x in range(-14, 15):
+			var c: Vector2i = rm.core_cell + Vector2i(x, y)
+			var d: Dictionary = Defs.obj(w.get_object(c)).get("defense", {})
+			if d.is_empty() or not String(d.type) in ["arrow", "frost", "venom", "zap", "flame"]:
+				continue
+			n += 1
+			var out := Vector2(c - rm.core_cell).normalized()
+			var spot := w.cell_pos(c) + out * minf(float(d.range) * 0.6, 150.0)
+			p.teleport(spot, true)
+			var fired := false
+			var last := float(w.defenses.get(c, 0.0))
+			for f in 60 * 4:
+				await get_tree().physics_frame
+				var now := float(w.defenses.get(c, 0.0))
+				if now > last + 0.2:
+					fired = true
+					break
+				last = now
+			if not fired:
+				silent.append("%s at %s (you %d px away)" % [Defs.obj(w.get_object(c)).name, str(c - rm.core_cell), int(spot.distance_to(w.cell_pos(c)))])
+	_check("raiddef: every tower shoots a raider in range (%d towers)" % n, silent.is_empty() and n > 0, ", ".join(silent))
+	# a raider walking past an arrow tower still gets hit (the towers lead their shots)
+	var tower := Vector2i(-99999, 0)
+	for y in range(-14, 15):
+		for x in range(-14, 15):
+			if w.get_object(rm.core_cell + Vector2i(x, y)) == Defs.O_ARROW_TOWER:
+				tower = rm.core_cell + Vector2i(x, y)
+	if tower.x > -9999:
+		Game.cheats.erase("god")
+		var out2 := Vector2(tower - rm.core_cell).normalized()
+		var at := w.cell_pos(tower) + out2 * 190.0
+		p.teleport(at, true)
+		p.hp = p.max_hp
+		await _wait(2)
+		p.hp = p.max_hp
+		var hits := 0
+		var last_hp := p.hp
+		for k in 6:   # walk back and forth across its line of fire
+			p.move_to(at + out2.orthogonal() * (110.0 if k % 2 == 0 else -110.0))
+			for f in 50:
+				await get_tree().physics_frame
+				if p.hp < last_hp - 1.0:
+					hits += 1
+				if p.hp < p.max_hp * 0.5:   # it's about the hits, not dying here
+					p.hp = p.max_hp
+				last_hp = p.hp
+		p.hp = p.max_hp
+		Game.cheats["god"] = true
+		_check("raiddef: a tower hits a raider walking past it", hits >= 2, "%d hits in 5s" % hits)
+	# the bot comes out through its door after you
+	rm.bot._respawn_t = 0.01
+	await _wait(30)
+	var r_out := (float(RaidBase.OUTER_R["large"]) + 1.5) * World.TS
+	var core_pos := w.cell_pos(rm.core_cell)
+	p.teleport(core_pos + Vector2(r_out + 10.0, 0), true)
+	var bot := rm.bot
+	var got_out := await _until(func(): return is_instance_valid(bot) and not bot.dead and (bot.global_position.distance_to(core_pos) > r_out - 10.0
+		or (bot.is_ranged() and bot.in_reach(p, bot.reach()) and bot._sight_clear(p))), 60 * 15)
+	_check("raiddef: the bot gets out through its own door (or shoots out of an open one)", got_out and not p.dead, "bot %d px from the core (ring %d)" % [int(rm.bot.global_position.distance_to(core_pos)), int(r_out)])
+	Game.cheats.erase("god")
+	rm.queue_free()
+	await _wait(2)
+
+
 func _raid_checks(p: Player) -> void:
 	await _clear_enemies()
 	if ArenaMode.current != null:   # the full run did the arena first
@@ -461,8 +561,8 @@ func _raid_checks(p: Player) -> void:
 	_check("raid: you raid (team raider) from your camp with 4 Siege Bombs", p.team == "raider" and p.inventory.count_of("siege_bomb") == RaidMode.BOMBS
 		and p.global_position.distance_to(w.cell_pos(rm.core_cell)) > 20 * World.TS, "%s, %d bombs" % [p.team, p.inventory.count_of("siege_bomb")])
 	_check("raid: the bot defends inside its walls", rm.bot.team == "player" and rm.bot.global_position.distance_to(w.cell_pos(rm.core_cell)) < RaidBase.INNER_R * World.TS)
-	_check("raid: you can break its walls", w.can_damage_structure(rm.core_cell + Vector2i(3, 0), "raider") and not w.can_damage_structure(rm.core_cell, "raider"))
 	rm.start_now()
+	_check("raid: you can break its walls once the raid starts", w.can_damage_structure(rm.core_cell + Vector2i(3, 0), "raider") and not w.can_damage_structure(rm.core_cell, "raider"))
 	await _wait(60 * 3)
 	_check("raid: the bot stays home while you're away", rm.phase == "raid" and rm.bot.global_position.distance_to(w.cell_pos(rm.core_cell)) < rm._guard_r)
 	# break the core: the bot down, you inside

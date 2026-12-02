@@ -194,6 +194,7 @@ func _new_raid() -> void:
 	Game.world.ysort.add_child(bot)
 	DuelKit.apply(bot, foe, bot_loadout(rng), rng)
 	bot.display_name = "Bot"
+	bot.own_doors = info.doors
 	bot.respawn_point = at
 	var brain := DuelBot.new()
 	brain.foe = p

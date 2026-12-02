@@ -134,6 +134,7 @@ var _action: Dictionary = {}
 var _attack_cd := 0.0
 var _windup := -1.0
 var _repath_t := 0.0
+var own_doors: Array = []   # Raid vs Bot: the defender bot's doors (it paths through them and opens them)
 var _regen_t := 0.0
 var _respawn_t := 0.0
 var _progress: Node2D
@@ -1603,7 +1604,12 @@ func move_to(p: Vector2) -> bool:
 		_waypoints = [p]
 		_stuck_t = 0.0
 		return true
-	return super(p)
+	if own_doors.is_empty():
+		return super(p)
+	Game.world.pass_doors = own_doors   # a bot walks through its own doors (it opens them on the way)
+	var ok := super(p)
+	Game.world.pass_doors = []
+	return ok
 
 
 func blood_price_cost() -> float:
@@ -2574,6 +2580,9 @@ func use_at(m: Vector2) -> bool:
 	var d := Items.get_def(id)
 	var dir := (m - global_position).normalized()
 	if dir == Vector2.ZERO:
+		return false
+	if d.has("throw") and RaidMode.current != null and RaidMode.current.phase == "prep":
+		msg("Not during the prep: wait for the raid to start.", Color(1, 0.6, 0.4))
 		return false
 	face_toward(m)
 	if d.has("throw"):

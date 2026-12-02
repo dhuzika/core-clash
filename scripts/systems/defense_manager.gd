@@ -215,8 +215,12 @@ func _fire(c: Vector2i, d: Dictionary) -> bool:
 			var siege := Vector2i(-99999, -99999)
 			if _manual_aim != Vector2.INF:   # ridden: shoots where the rider aims
 				aim = _manual_aim
-			elif not ts.is_empty():
+			elif not ts.is_empty():   # lead a moving target, so walking doesn't dodge every shot
+				var spd := 560.0 if d.type == "bolt" else 460.0
+				var tv: Vector2 = ts[0].velocity
 				aim = ts[0].global_position
+				for k in 2:
+					aim = ts[0].global_position + tv * (pos.distance_to(aim) / spd)
 			elif d.type == "bolt":   # a ballista with nobody to shoot fires at enemy buildings
 				siege = _nearest_structure(pos, float(d.range), 0.0)
 				if siege.x < -9999:

@@ -38,6 +38,7 @@ var _think := 0.0
 var _cast := 0.0
 var _retreat := 0.0
 var _pay := 0.0
+var _opened := {}   # doors it opened (closed again behind it)
 
 
 func _ready() -> void:
@@ -58,6 +59,7 @@ func _physics_process(dt: float) -> void:
 	if _think > 0.0:
 		return
 	_think = think_time
+	_doors()
 	if p.hp < p.max_hp * 0.4 and p._heal_cd <= 0.0 and not p.has_status("blind"):   # drinks like a player would
 		var before := p.hp
 		p.quick_potion()
@@ -105,6 +107,26 @@ func _physics_process(dt: float) -> void:
 		if p.cast(3, foe.global_position):
 			ults += 1
 			_cast = cast_gap
+
+
+func _doors() -> void:
+	## Raid vs Bot: opens its own door when it walks into it, and closes it again behind itself.
+	if p.own_doors.is_empty():
+		return
+	var w := Game.world
+	var here := w.world_to_cell(p.global_position)
+	for c in p.own_doors:
+		var od := Defs.obj(w.get_object(c))
+		var near: bool = maxi(absi(c.x - here.x), absi(c.y - here.y)) <= 1
+		if near and p.is_moving() and od.get("block", false) and od.has("use"):
+			w.set_object(c, int(od.use))
+			_opened[c] = true
+		elif _opened.has(c) and not near and maxi(absi(c.x - here.x), absi(c.y - here.y)) >= 3:
+			if od.has("use") and not od.get("block", false) and Defs.obj(int(od.use)).get("block", false):
+				if w.creatures_overlapping(Rect2(Vector2(c * World.TS), Vector2(World.TS, World.TS))):
+					continue
+				w.set_object(c, int(od.use))
+			_opened.erase(c)
 
 
 static func _range_of(d: Dictionary, fallback: float) -> float:

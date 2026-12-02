@@ -23,6 +23,8 @@ var foe: Player
 var think_time := 0.15    # THINK: reaction time
 var cast_gap := 0.35      # CAST_GAP: at most one skill this often
 var delay := 0.0          # seconds to wait before it starts (arena countdown)
+var guard_point := Vector2.INF   # Raid vs Bot: the defender stays home; it only fights a foe within
+var guard_radius := 0.0          # guard_radius of this point, and walks back to it otherwise
 var rng := RandomNumberGenerator.new()
 
 # what it did (the balance lab reads these)
@@ -56,6 +58,11 @@ func _physics_process(dt: float) -> void:
 		return
 	_think = think_time
 	var dist := p.global_position.distance_to(foe.global_position)
+	if guard_point != Vector2.INF and foe.global_position.distance_to(guard_point) > guard_radius:
+		p.target = null   # the raider is outside: back to the core
+		if p.global_position.distance_to(guard_point) > 28.0 and not p.is_moving():
+			p.move_to(guard_point)
+		return
 	# --- movement
 	if p.is_ranged() and not foe.is_ranged() and dist < p.reach() * 0.45 and _retreat <= -0.4 and p.can_move():
 		p.target = null

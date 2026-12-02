@@ -74,6 +74,11 @@ func _main() -> void:
 	_button("Arena vs Bot  (practice 1v1, level 30 maxed)", func():
 		queue_free()
 		get_parent().add_child(ArenaSetup.new()))
+	_button("Raid vs Bot  (raid a random bot base)", func():
+		queue_free()
+		var rs := ArenaSetup.new()
+		rs.mode = "raid"
+		get_parent().add_child(rs))
 	_button("Host 1v1  (you defend)", _host)
 	_button("Join 1v1  (you attack)", _join)
 	_button("Quit", func(): get_tree().quit())

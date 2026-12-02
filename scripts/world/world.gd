@@ -759,6 +759,16 @@ func has_drops(c: Vector2i) -> bool:
 
 # ---------------------------------------------------------------- traps + lures
 func trigger_trap(c: Vector2i, cr: Creature) -> void:
+	var od := Defs.obj(get_object(c))
+	if not od.has("trap"):   # most steps: nothing here
+		_trigger_trap(c, cr)
+		return
+	var prev := CombatLog.push(String(od.get("name", "trap")).capitalize(), null)   # the arena / raid report
+	_trigger_trap(c, cr)
+	CombatLog.pop(prev)
+
+
+func _trigger_trap(c: Vector2i, cr: Creature) -> void:
 	var o := get_object(c)
 	var d := Defs.obj(o)
 	if d.get("web", false):  # natural spider webs catch anyone without good boots
@@ -775,7 +785,7 @@ func trigger_trap(c: Vector2i, cr: Creature) -> void:
 	if cr.team == owner_of(c) or (cr is Ally and cr.team == owner_of(c)):
 		return
 	var t: Dictionary = d.trap
-	var p := Game.player
+	var p := RaidMode.owner_player(owner_of(c))   # whose trap it is (its level and trap bonuses count)
 	var tk := 1.0 + (p.order_minor("trap_dmg") if p else 0.0) + (0.4 if p and p.has_milestone("hidden_traps") else 0.0)
 	if p and p.has_milestone("rigged"):
 		var dmg_r := (12.0 + p.level * 2.0) * tk

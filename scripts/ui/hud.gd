@@ -484,6 +484,8 @@ func _process(delta: float) -> void:
 		_death.text = "You are dead\nrespawning in %d" % ceili(p._respawn_t)
 		if ArenaMode.current != null:
 			_death.text = "You are dead\nthe next round is coming"
+		elif RaidMode.current != null and RaidMode.current.phase == "raid":
+			_death.text = "You are dead\nback at your camp in %d   (%d %s left)" % [ceili(p._respawn_t), RaidMode.current.lives, "life" if RaidMode.current.lives == 1 else "lives"]
 		elif Game.in_match() and Game.match_mgr.is_host and Game.match_mgr.phase == "raid":
 			_death.text = "You are dead\nrespawning %s in %d\n(C: respawn %s instead)" % ["at your core" if Game.match_mgr.respawn_at_core else "outside your base",
 				ceili(p._respawn_t), "outside your base" if Game.match_mgr.respawn_at_core else "at your core"]

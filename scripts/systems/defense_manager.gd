@@ -61,6 +61,8 @@ func fire_manned(c: Vector2i, aim: Vector2) -> float:
 func _process(delta: float) -> void:
 	if Game.net and Game.net.in_raid_view:
 		return
+	if RaidMode.current != null and RaidMode.current.phase != "raid":   # Raid vs Bot prep: look at the base safely
+		return
 	var w := Game.world
 	var p := Game.player
 	if w == null or p == null:
@@ -123,6 +125,13 @@ func _nearest_structure(pos: Vector2, rng: float, min_rng: float) -> Vector2i:
 
 
 func fire(c: Vector2i, d: Dictionary) -> bool:
+	var prev := CombatLog.push(String(Defs.obj(Game.world.get_object(c)).name).capitalize(), null)   # the arena / raid report
+	var ok := _fire(c, d)
+	CombatLog.pop(prev)
+	return ok
+
+
+func _fire(c: Vector2i, d: Dictionary) -> bool:
 	var w := Game.world
 	var pos := w.cell_pos(c)
 	_team = w.owner_of(c)
@@ -230,6 +239,7 @@ func fire(c: Vector2i, d: Dictionary) -> bool:
 			pr.over_walls = _team == "player"   # the defender's towers shoot over their own walls
 			pr.pierce = d.type == "bolt"
 			pr.color = Color(0.85, 0.75, 0.5)
+			pr.source_name = CombatLog.source
 			if d.type == "frost":
 				pr.style = "orb"
 				pr.color = Color(0.6, 0.85, 1.0)

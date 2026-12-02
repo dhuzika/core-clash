@@ -9,6 +9,7 @@ var bot: Player
 var title := ""
 var fight_time := 0.0
 var on_next: Callable
+var next_text := "Next round  (Enter)"
 
 
 func _ready() -> void:
@@ -40,7 +41,7 @@ func _ready() -> void:
 	var took_total := _total(took)
 	var dealt_total := _total(dealt)
 	var sub := Label.new()
-	sub.text = "Fight time %.1fs   ·   You dealt %d   ·   You took %d   ·   Your health left: %d%%" % [fight_time, int(dealt_total), int(took_total),
+	sub.text = "Time %.1fs   ·   You dealt %d   ·   You took %d   ·   Your health left: %d%%" % [fight_time, int(dealt_total), int(took_total),
 		int(100.0 * maxf(0.0, you.hp) / you.max_hp) if not you.dead else 0]
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 16)
@@ -52,7 +53,7 @@ func _ready() -> void:
 	buttons.add_theme_constant_override("separation", 16)
 	vb.add_child(buttons)
 	var nb := Button.new()
-	nb.text = "Next round  (Enter)"
+	nb.text = next_text
 	nb.custom_minimum_size = Vector2(220, 44)
 	nb.pressed.connect(_next)
 	buttons.add_child(nb)

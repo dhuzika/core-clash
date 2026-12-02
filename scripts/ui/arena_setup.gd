@@ -1,15 +1,20 @@
 class_name ArenaSetup
 extends CanvasLayer
-## Arena vs Bot setup: pick your build and the bot's (class, sub-class, weapon, off-hand,
-## element; and the bot's Q/W/E or random). Both are level 30 with everything maxed.
-## Opened from the main menu, and with F2 during the arena.
+## Arena vs Bot / Raid vs Bot setup: pick your build and the bot's (class, sub-class, weapon,
+## off-hand, element; and the bot's Q/W/E or random). Both are level 30 with everything maxed.
+## Raid also picks the base size. Opened from the main menu, and with F2 during the mode.
 
+var mode := "arena"   # arena / raid (a running Raid vs Bot opens it in raid mode)
 var _sides := {}   # "you" / "bot" -> {char, order, main, off, element, skills: [OptionButton x3], ...}
+var _size: OptionButton
+const SIZE_CHOICES := ["random", "small", "medium", "large"]
 
 
 func _ready() -> void:
 	layer = 56
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if RaidMode.current != null:
+		mode = "raid"
 	get_tree().paused = true
 	var bg := ColorRect.new()
 	bg.color = Color(0.04, 0.04, 0.06, 0.96)
@@ -22,12 +27,14 @@ func _ready() -> void:
 	vb.add_theme_constant_override("separation", 14)
 	add_child(vb)
 	var title := Label.new()
-	title.text = "Arena vs Bot"
+	title.text = "Raid vs Bot" if mode == "raid" else "Arena vs Bot"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 34)
 	vb.add_child(title)
 	var info := Label.new()
 	info.text = "A 1v1 on a flat field. Both fighters are level 30 with every skill learned and maxed, all 30 points in the sub-class, the best common weapon of its class and iron armor."
+	if mode == "raid":
+		info.text = "Raid a random bot base like the raider in a 1v1: 6 minutes, 3 lives, 4 Siege Bombs. Break in, then right click the core and hold still 2 × 15s. The bot defends inside. Both are level 30 with everything maxed."
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(info)
@@ -35,17 +42,30 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 40)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(row)
-	var am := ArenaMode.current
+	var am = RaidMode.current if mode == "raid" else ArenaMode.current
 	_column(row, "you", "YOU", am.you if am != null else {"char": "knight", "order": "bastion", "main": "sword", "off": "shield"})
 	_column(row, "bot", "BOT", am.foe if am != null else {"char": "mage", "order": "elemental", "main": "staff", "off": ""})
 	if am != null:
 		for i in 3:
 			_select_skill("bot", i, String(am.bot_slots[i]))
+	if mode == "raid":
+		var srow := HBoxContainer.new()
+		srow.alignment = BoxContainer.ALIGNMENT_CENTER
+		var sl := Label.new()
+		sl.text = "Base size:  "
+		srow.add_child(sl)
+		_size = OptionButton.new()
+		_size.custom_minimum_size = Vector2(200, 32)
+		for k in SIZE_CHOICES:
+			_size.add_item(k.capitalize())
+		_size.select(maxi(0, SIZE_CHOICES.find(am.base_size if am != null else "random")))
+		srow.add_child(_size)
+		vb.add_child(srow)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
 	vb.add_child(buttons)
-	_button(buttons, "Fight!", _fight)
+	_button(buttons, "Raid!" if mode == "raid" else "Fight!", _fight)
 	_button(buttons, "Random bot", _random_bot)
 	if am != null:
 		_button(buttons, "Resume", _close)
@@ -219,6 +239,15 @@ func _fight() -> void:
 	var slots := []
 	for ob in _sides["bot"].skills:
 		slots.append(String(ob.get_item_metadata(ob.selected)))
+	if mode == "raid":
+		var rm := RaidMode.current
+		if rm == null:
+			rm = RaidMode.new()
+			get_tree().current_scene.add_child(rm)
+		get_tree().paused = false
+		rm.begin(build("you"), build("bot"), slots, SIZE_CHOICES[maxi(0, _size.selected)])
+		queue_free()
+		return
 	var am := ArenaMode.current
 	var first := am == null
 	if first:

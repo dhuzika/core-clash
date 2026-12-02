@@ -89,6 +89,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_RAID") != "":
+		await _raid_checks(p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_CORE") != "":
 		await _core_break_checks(w, p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -282,7 +287,8 @@ func _run() -> void:
 	await _core_break_checks(w, p)
 	await _misc_checks(w, p)
 	await _scifi_checks(w, p)   # it swaps the map
-	await _arena_checks(p)      # last: it makes you a level 30 arena fighter
+	await _arena_checks(p)      # it makes you a level 30 arena fighter
+	await _raid_checks(p)       # last: Raid vs Bot
 
 	print("SELFTEST DONE: %d failure(s)" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -362,6 +368,99 @@ func _core_break_checks(w: World, p: Player) -> void:
 	mm.core_phase = 0
 	mm.core_break_t = 0.0
 	await _wait(2)
+
+
+func _raid_checks(p: Player) -> void:
+	await _clear_enemies()
+	if ArenaMode.current != null:   # the full run did the arena first
+		ArenaMode.current.queue_free()
+		await _wait(2)
+	var setup := ArenaSetup.new()
+	setup.mode = "raid"
+	get_tree().current_scene.add_child(setup)
+	await get_tree().process_frame
+	setup._size.select(ArenaSetup.SIZE_CHOICES.find("medium"))
+	setup._fight()
+	await _wait(5)
+	var rm := RaidMode.current
+	_check("raid: Raid! starts a raid with a prep", rm != null and rm.phase == "prep" and is_instance_valid(rm.bot) and not get_tree().paused)
+	if rm == null:
+		return
+	var w := Game.world
+	var counts := {}
+	for y in range(-12, 13):
+		for x in range(-12, 13):
+			var o := w.get_object(rm.core_cell + Vector2i(x, y))
+			if o > 0:
+				counts[Defs.obj(o).name] = int(counts.get(Defs.obj(o).name, 0)) + 1
+	var ring_ok := true
+	for d in [Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3), Vector2i(0, -3)]:
+		ring_ok = ring_ok and Defs.obj(w.get_object(rm.core_cell + d)).has("build")
+	_check("raid: a base with the core inside a wall ring, towers within the 1v1 limits", w.get_object(rm.core_cell) == Defs.O_CORE and ring_ok
+		and int(counts.get("arrow tower", 0)) <= 2 and int(counts.get("arrow tower", 0)) >= 1 and int(counts.get("frost tower", 0)) <= 2, str(counts))
+	_check("raid: you raid (team raider) from your camp with 4 Siege Bombs", p.team == "raider" and p.inventory.count_of("siege_bomb") == RaidMode.BOMBS
+		and p.global_position.distance_to(w.cell_pos(rm.core_cell)) > 20 * World.TS, "%s, %d bombs" % [p.team, p.inventory.count_of("siege_bomb")])
+	_check("raid: the bot defends inside its walls", rm.bot.team == "player" and rm.bot.global_position.distance_to(w.cell_pos(rm.core_cell)) < RaidBase.INNER_R * World.TS)
+	_check("raid: you can break its walls", w.can_damage_structure(rm.core_cell + Vector2i(3, 0), "raider") and not w.can_damage_structure(rm.core_cell, "raider"))
+	rm.start_now()
+	await _wait(60 * 3)
+	_check("raid: the bot stays home while you're away", rm.phase == "raid" and rm.bot.global_position.distance_to(w.cell_pos(rm.core_cell)) < rm._guard_r)
+	# break the core: the bot down, you inside
+	Game.cheats["god"] = true
+	rm.bot._invuln_t = 0.0
+	rm.bot.take_damage(1e7, p)
+	await _wait(3)
+	_check("raid: the bot respawns at its core, longer each time", rm.bot_deaths == 1 and rm.bot.dead and rm.bot._respawn_t > 8.0, "deaths %d, wait %.1f" % [rm.bot_deaths, rm.bot._respawn_t])
+	rm.bot._respawn_t = 999.0   # keep it down: a defender back at its core would (rightly) stun you off it
+	var spot: Vector2i = rm.core_cell + Vector2i(1, 0)
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1)]:
+		if w.get_object(rm.core_cell + d) == 0:
+			spot = rm.core_cell + d
+			break
+	p.teleport(w.cell_pos(spot), true)
+	await _wait(2)
+	p.right_click(w.cell_pos(rm.core_cell), false)
+	await _until(func(): return rm.phase == "over", 60 * 35)
+	_check("raid: holding still 2 x 15s at the core wins the raid", rm.phase == "over" and rm.wins == 1 and w.get_object(rm.core_cell) != Defs.O_CORE,
+		"phase %s, core %s" % [rm.phase, rm.core_state_text()])
+	await _until(func(): return _arena_report() != null, 60 * 3)
+	_check("raid: the report opens after the raid", _arena_report() != null and get_tree().paused)
+	if _arena_report() != null:
+		_arena_report()._next()
+	await _wait(5)
+	_check("raid: the next raid builds a new base, lives and time reset", rm.raid_no == 2 and rm.phase == "prep" and rm.lives == RaidMode.LIVES
+		and w.get_object(rm.core_cell) == Defs.O_CORE and is_instance_valid(rm.bot) and not rm.bot.dead, "raid %d, %s" % [rm.raid_no, rm.phase])
+	# losing: 3 deaths
+	Game.cheats.erase("god")
+	rm.start_now()
+	await _wait(3)
+	for i in 3:
+		p._invuln_t = 0.0
+		p.take_damage(1e7, null)
+		await _wait(3)
+		if rm.phase != "over":
+			p._respawn()
+			await _wait(3)
+	_check("raid: dying 3 times loses the raid", rm.phase == "over" and rm.losses == 1, "phase %s, lives %d" % [rm.phase, rm.lives])
+	await _until(func(): return _arena_report() != null, 60 * 3)
+	if _arena_report() != null:
+		_arena_report()._next()
+	await _wait(5)
+	if p.dead:
+		p._respawn()
+	rm.start_now()
+	rm.time_left = 0.05
+	await _wait(5)
+	_check("raid: running out of time loses the raid", rm.phase == "over" and rm.losses == 2, "phase %s" % rm.phase)
+	await _until(func(): return _arena_report() != null, 60 * 3)
+	if _arena_report() != null:
+		_arena_report().queue_free()
+	get_tree().paused = false
+	rm.queue_free()
+	await _wait(2)
+	if p.dead:
+		p._respawn()
+	p.team = "player"
 
 
 func _arena_report() -> ArenaReport:

@@ -1854,7 +1854,7 @@ func _do_action(delta: float) -> void:
 			_action = {}
 			_dungeon_use(c)
 		"break_core":
-			var mm = Game.match_mgr
+			var mm = RaidMode.core_rules()
 			if mm == null or not mm.can_break_core(self, c):
 				_action = {}
 				return
@@ -2777,7 +2777,8 @@ func right_click(m: Vector2, shift: bool) -> void:
 	struct_target = NO_CELL
 	var c := w.world_to_cell(m)
 	var o := Defs.obj(w.get_object(c))
-	if Game.match_mgr and Game.match_mgr.can_break_core(self, c):   # the 1v1 core: hold still next to it to break it
+	var rules = RaidMode.core_rules()
+	if rules != null and rules.can_break_core(self, c):   # the raid core: hold still next to it to break it
 		_start_action("break_core", c, MatchManager.CORE_BREAK_PHASE)
 		return
 	if w.can_damage_structure(c, team):

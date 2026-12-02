@@ -658,7 +658,7 @@ static func in_line(origin: Vector2, dir: Vector2, length: float, width: float, 
 
 # Skill hits on the other PLAYER (PvE is unchanged), on top of Player.PVP_DAMAGE_MULT: the weapon
 # classes listed here deal this much (knight melee: closing the gap was a one-shot combo).
-const PVP_SKILL_MULT := {"sword": 0.85, "spear": 0.85, "club": 0.85, "axe": 0.85, "dagger": 0.85, "shield": 0.85}
+const PVP_SKILL_MULT := {"sword": 0.935, "spear": 0.935, "club": 0.935, "axe": 0.935, "dagger": 0.935, "shield": 0.935}
 const MELEE_KINDS := ["arc", "multi_arc", "dash", "around", "launch", "blink", "line"]   # count as melee hits on players
 
 

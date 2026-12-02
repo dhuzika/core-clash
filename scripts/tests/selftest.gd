@@ -4099,8 +4099,8 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p._poison_dps = 0.0
 	p.hp = p.max_hp
 	# knight weapon skills deal less to players (closing the gap was a one-shot combo); others unchanged
-	_check("pvp: knight weapon skills deal 85% to players, other classes 100%", is_equal_approx(Skills.pvp_skill_damage(100.0, "club"), 85.0)
-		and is_equal_approx(Skills.pvp_skill_damage(100.0, "shield"), 85.0) and is_equal_approx(Skills.pvp_skill_damage(100.0, "longbow"), 100.0)
+	_check("pvp: knight weapon skills deal 93.5% to players, other classes 100%", is_equal_approx(Skills.pvp_skill_damage(100.0, "club"), 93.5)
+		and is_equal_approx(Skills.pvp_skill_damage(100.0, "shield"), 93.5) and is_equal_approx(Skills.pvp_skill_damage(100.0, "longbow"), 100.0)
 		and is_equal_approx(Skills.pvp_skill_damage(100.0, "staff"), 100.0))
 	var thrown := Projectile.new()
 	thrown.team = "raider"
@@ -4116,8 +4116,8 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p._invuln_t = 0.0
 	var wr_thrown: WeakRef = weakref(thrown)
 	await _until(func(): return wr_thrown.get_ref() == null, 60)
-	var want := maxf(1.0, 100.0 * 0.85 * Player.PVP_DAMAGE_MULT - p.defense())
-	_check("pvp: a thrown knight skill (Hurl Axe / Javelin) gets the same 85%", absf((before_throw - p.hp) - want) < 0.6 or p.hp == before_throw,
+	var want := p.armor_reduce(100.0 * float(Skills.PVP_SKILL_MULT.axe) * Player.PVP_DAMAGE_MULT, true)
+	_check("pvp: a thrown knight skill (Hurl Axe / Javelin) gets the same knight PvP factor", absf((before_throw - p.hp) - want) < 0.6,
 		"took %.1f, expected %.1f" % [before_throw - p.hp, want])
 	p.hp = p.max_hp
 	# Parry answers the other player's melee hits (it only worked on monsters before)

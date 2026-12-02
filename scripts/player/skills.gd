@@ -97,7 +97,7 @@ const DEFS := {
 	"shockwave": {"class": "club", "tier": 2, "kind": "line", "name": "Shockwave", "cd": 9.0,
 		"length": 150.0, "width": 30.0, "mult": 1.1, "stun": 1.0, "desc": "Slam the ground: a stunning wave rolls forward."},
 	"wall_breaker": {"class": "club", "tier": 3, "kind": "arc", "name": "Wall Breaker", "cd": 14.0,
-		"radius": 40.0, "angle": 35.0, "mult": 2.5, "breaker": true, "desc": "A crushing blow that wrecks enemy buildings: 6x damage to walls, doors, defenses and the core in front of you."},
+		"radius": 40.0, "angle": 35.0, "mult": 2.5, "breaker": true, "desc": "A crushing blow that wrecks enemy buildings: 3.5x your attack damage to enemy walls, doors and defenses in front of you (not the core)."},
 	"earthquake": {"class": "club", "tier": 3, "kind": "around", "name": "Earthquake", "cd": 13.0,
 		"radius": 80.0, "mult": 1.0, "slow": 2.5, "desc": "The ground shakes: everything around you is hurt and slowed."},
 	"launch": {"class": "club", "tier": 4, "kind": "launch", "name": "Launch", "cd": 11.0,

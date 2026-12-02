@@ -165,7 +165,7 @@ func _after_physics(delta: float) -> void:
 					pr.damage = damage()
 					pr.hit_radius = 5.0
 					if _def.get("heal", false) and p.has_milestone("will_o_wisp"):
-						pr.effect = {"blind": 2.0}
+						pr.effect = {"wisp": 1.0}
 					if _def.get("undead", false):
 						pr.color = Color(0.5, 1.0, 0.6)
 						if p.has_milestone("grave_chill"):
@@ -368,7 +368,7 @@ func _fairy_tick(p: Player, delta: float) -> void:
 	pr.hit_radius = 5.0
 	pr.over_walls = true
 	if p.has_milestone("will_o_wisp"):
-		pr.effect = {"blind": 2.0}
+		pr.effect = {"wisp": 1.0}
 	Game.world.overlay.add_child(pr)
 
 

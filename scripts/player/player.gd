@@ -1853,6 +1853,14 @@ func _do_action(delta: float) -> void:
 				return
 			_action = {}
 			_dungeon_use(c)
+		"break_core":
+			var mm = Game.match_mgr
+			if mm == null or not mm.can_break_core(self, c):
+				_action = {}
+				return
+			mm.core_break_tick(self, delta)
+			if not _action.is_empty():   # the core may have just broken (the action is over)
+				_action.t = mm.core_break_t
 		"ufo":
 			_action = {}
 			if not UfoEvent.start(c):
@@ -2769,6 +2777,9 @@ func right_click(m: Vector2, shift: bool) -> void:
 	struct_target = NO_CELL
 	var c := w.world_to_cell(m)
 	var o := Defs.obj(w.get_object(c))
+	if Game.match_mgr and Game.match_mgr.can_break_core(self, c):   # the 1v1 core: hold still next to it to break it
+		_start_action("break_core", c, MatchManager.CORE_BREAK_PHASE)
+		return
 	if w.can_damage_structure(c, team):
 		struct_target = c
 		_action = {}
@@ -2815,7 +2826,7 @@ func _start_action(type: String, c: Vector2i, dur: float) -> void:
 
 
 func action_progress() -> float:
-	if _action.is_empty() or _action.type != "harvest" or _action.t <= 0.0:
+	if _action.is_empty() or not _action.type in ["harvest", "break_core"] or _action.t <= 0.0:
 		return -1.0
 	return clampf(_action.t / maxf(0.01, _action.dur), 0.0, 1.0)
 

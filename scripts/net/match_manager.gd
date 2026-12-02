@@ -5,13 +5,20 @@ extends Node
 ##   STAGING   5 min  the attacker arrives in the defender's world, in a build zone near the base.
 ##                    The attacker can't leave the zone, the defender can't leave the base.
 ##   RAID      6 min  break the core and the attacker wins. Survive and the defender wins.
-##                    The attacker has 3 lives. The defender always respawns, but waits longer each time.
+##                    The core can't be damaged: the raider breaks it by right-clicking it and holding
+##                    still, in 2 phases of 15s (like a spike defuse). A finished phase stays done; an
+##                    interrupted one (moving, attacking, a skill, stunned, dying) starts over.
+##                    The attacker has 3 lives. The defender always respawns, but waits longer each time,
+##                    outside the base (so they aren't walled in), or at the core if they press C.
 ## The defender's computer is the host and runs the rules; the attacker's screen mirrors them.
 
 const BASE_RADIUS := 14      # tiles around the core
 const ZONE_RADIUS := 9       # attacker's build zone
 const ZONE_DISTANCE := 26    # how far from the core the zone is (siege built at its edge reaches the outer base)
 const ATTACKER_LIVES := 3
+const CORE_BREAK_PHASE := 15.0   # seconds of holding still per phase
+const CORE_BREAK_PHASES := 2
+const RESPAWN_OUTSIDE := 4       # the defender respawns this many tiles outside the base ring
 # 1v1 build limits per player (attack is otherwise hopeless against a fully towered base)
 const BUILD_LIMITS := {Defs.O_ARROW_TOWER: 2, Defs.O_FROST_TOWER: 2, Defs.O_VENOM_TOWER: 2, Defs.O_STORM_SPIRE: 1, Defs.O_MENDING_TOTEM: 1}
 # Level cap per battle: nobody can pass this level until that battle ends.
@@ -32,6 +39,11 @@ var lives := ATTACKER_LIVES
 var defender_deaths := 0
 var core_hp := 0.0
 var core_max := 0.0
+var core_phase := 0          # core-break phases done (2 = broken)
+var core_break_t := 0.0      # progress in the current phase
+var respawn_at_core := false # the defender's choice (C while dead): core instead of outside the base
+var _breaker: Player = null
+var _break_frame := -100
 var _info_t := 0.0
 var _ui: CanvasLayer
 var _label: Label
@@ -85,10 +97,62 @@ func phase_text() -> String:
 		"staging":
 			return "STAGING  %s   ·   %s" % [t, "build your siege inside the orange zone" if role == "attacker" else "the raider is setting up nearby — stay in your base"]
 		"raid":
-			return "RAID  %s   ·   Core %d / %d   ·   raider lives %d" % [t, int(core_hp), int(core_max), lives]
+			return "RAID  %s   ·   Core: %s   ·   raider lives %d" % [t, core_state_text(), lives]
 		"over":
 			return ""
 	return ""
+
+
+func core_state_text() -> String:
+	var phase_txt := "" if core_phase == 0 else "half broken, "
+	if core_break_t > 0.0:
+		return "%sBREAKING %d / %ds (phase %d of %d)" % [phase_txt, ceili(core_break_t), int(CORE_BREAK_PHASE), core_phase + 1, CORE_BREAK_PHASES]
+	if core_phase >= CORE_BREAK_PHASES:
+		return "broken"
+	return "half broken (one more phase)" if core_phase > 0 else "intact"
+
+
+# ================================================================ breaking the core (host)
+func can_break_core(p: Player, c: Vector2i) -> bool:
+	var w := Game.world
+	return phase == "raid" and c == core_cell and w != null and w.get_object(c) == Defs.O_CORE and w.owner_of(c) != p.team
+
+
+func core_break_tick(p: Player, delta: float) -> void:
+	## The breaker's "break_core" action calls this every physics frame while it stands at the core.
+	if not is_host or phase != "raid" or p.has_status("stun") or p.has_status("frozen"):
+		return   # no tick this frame: the current phase is interrupted
+	if _breaker != p:
+		_breaker = p
+		core_break_t = 0.0
+		Game.message("THE RAIDER IS BREAKING YOUR CORE! (phase %d of %d) Stop them!" % [core_phase + 1, CORE_BREAK_PHASES], Color(1, 0.35, 0.3))
+		p.msg("Breaking the core: stay still for %ds (phase %d of %d)." % [int(CORE_BREAK_PHASE), core_phase + 1, CORE_BREAK_PHASES], Color(1, 0.8, 0.4))
+	_break_frame = Engine.get_physics_frames()
+	core_break_t += delta
+	if core_break_t < CORE_BREAK_PHASE:
+		return
+	core_phase += 1
+	core_break_t = 0.0
+	if core_phase >= CORE_BREAK_PHASES:
+		_breaker = null
+		p._action = {}
+		Game.world.break_core(core_cell, p)
+		return
+	Game.message("Your core is HALF BROKEN! One more %ds phase and it falls." % int(CORE_BREAK_PHASE), Color(1, 0.35, 0.3))
+	p.msg("Phase 1 done: it stays done. %ds more to break the core." % int(CORE_BREAK_PHASE), Color(1, 0.8, 0.4))
+
+
+func _check_break() -> void:
+	## A breaker that stopped (moved, attacked, used a skill, was stunned, died): the phase starts over.
+	if _breaker == null:
+		return
+	if not is_instance_valid(_breaker) or _breaker.dead or Engine.get_physics_frames() - _break_frame > 3:
+		if core_break_t > 0.0:
+			Game.message("The core break was interrupted!", Color(0.6, 1, 0.6))
+			if is_instance_valid(_breaker):
+				_breaker.msg("Interrupted! Phase %d starts over (finished phases stay done)." % (core_phase + 1), Color(1, 0.6, 0.4))
+		core_break_t = 0.0
+		_breaker = null
 
 
 # ================================================================ tick
@@ -96,6 +160,7 @@ func _process(delta: float) -> void:
 	if phase == "lobby" or phase == "over":
 		return
 	if is_host:
+		_check_break()
 		time_left -= delta
 		if core_cell.x > -9999 and Game.world:
 			core_max = Game.world.structure_max(core_cell) if Game.world.get_object(core_cell) == Defs.O_CORE else core_max
@@ -136,6 +201,7 @@ func _confine(p: Player, center: Vector2, r: float) -> void:
 
 func get_info() -> Dictionary:
 	return {"phase": phase, "t": time_left, "core_hp": core_hp, "core_max": core_max, "lives": lives,
+		"core_phase": core_phase, "core_break_t": core_break_t,
 		"zone": zone_center, "base": base_center}
 
 
@@ -146,6 +212,8 @@ func apply_info(info: Dictionary) -> void:
 	time_left = float(info.t)
 	core_hp = float(info.core_hp)
 	core_max = float(info.core_max)
+	core_phase = int(info.get("core_phase", 0))
+	core_break_t = float(info.get("core_break_t", 0.0))
 	lives = int(info.lives)
 	zone_center = info.zone
 	base_center = info.base
@@ -402,10 +470,44 @@ func on_player_died(p: Player) -> void:
 		defender_deaths += 1
 		var wait := 10.0 * defender_deaths
 		p._respawn_t = wait
-		p.respawn_point = base_center + Vector2(0, 40)
-		Game.message("You'll respawn at your core in %ds (longer every death)." % int(wait), Color(1, 0.6, 0.5))
+		p.respawn_point = defender_respawn_point()
+		Game.message("You'll respawn %s in %ds (longer every death). Press C to switch between outside the base and your core." % [
+			"at your core" if respawn_at_core else "outside your base", int(wait)], Color(1, 0.6, 0.5))
 		if raider:
 			raider.msg("The defender fell! Back in %ds — go for the core!" % int(wait), Color(0.6, 1, 0.6))
+
+
+func defender_respawn_point() -> Vector2:
+	## Outside the base ring (so the defender isn't walled in by their own buildings), on the side away
+	## from the raider's zone; or at the core if they chose it.
+	var w := Game.world
+	if respawn_at_core or base_center == Vector2.INF or w == null:
+		return base_center + Vector2(0, 40)
+	var away := 0.0
+	if zone_center != Vector2.INF:
+		away = (base_center - zone_center).angle()
+	var r := float(BASE_RADIUS + RESPAWN_OUTSIDE) * World.TS
+	for k in 24:   # try the far side first, then sweep around
+		var ang := away + (k + 1) / 2 * (PI / 12.0) * (1.0 if k % 2 == 0 else -1.0)
+		var at := base_center + Vector2.from_angle(ang) * r
+		if w.is_walkable_static(w.world_to_cell(at)):
+			return at
+	return base_center + Vector2.from_angle(away) * r
+
+
+func toggle_respawn_spot() -> void:
+	respawn_at_core = not respawn_at_core
+	var p := Game.player
+	if p.dead:
+		p.respawn_point = defender_respawn_point()
+	Game.message("You'll respawn %s." % ("at your core" if respawn_at_core else "outside your base"), Color(0.7, 0.9, 1))
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if is_host and phase == "raid" and Game.player.dead and event is InputEventKey and event.pressed and not event.echo \
+			and event.physical_keycode == KEY_C:
+		get_viewport().set_input_as_handled()
+		toggle_respawn_spot()
 
 
 func on_core_destroyed(_by: Creature) -> void:

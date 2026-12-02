@@ -15,6 +15,11 @@ var owner_creature: Creature
 var boomerang := false
 var weapon_class := ""
 var poison := false
+# Will-o'-Wisp: a fairy sparkle blinds 25% of the time. A blind player can't use skills and misses
+# half their attacks, so it's short on players.
+const WISP_CHANCE := 0.25
+const WISP_BLIND_PLAYER := 1.0
+const WISP_BLIND_MONSTER := 2.0
 var source_name := ""    # the skill it belongs to (arena report)
 var skill_shot := false  # a player's skill (thrown axe / javelin / knife): PvP skill factor on players
 var pierce := false      # keeps flying through creatures (ballista bolts)
@@ -104,7 +109,11 @@ func _physics_process(delta: float) -> void:
 			if poison and not cr.dead:
 				cr.poison(3.0 + (owner_creature.level if is_instance_valid(owner_creature) else 1) * 0.4, 4.0)
 			for k in effect:
-				cr.add_status(k, float(effect[k]))
+				if k == "wisp":   # Will-o'-Wisp (Sylph fairies): sometimes blinds
+					if randf() < WISP_CHANCE:
+						cr.add_status("blind", WISP_BLIND_PLAYER if cr is Player else WISP_BLIND_MONSTER)
+				else:
+					cr.add_status(k, float(effect[k]))
 			CombatLog.pop(prev)
 			if boomerang or pierce:
 				_hit_list.append(cr)

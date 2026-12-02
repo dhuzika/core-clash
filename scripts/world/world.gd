@@ -83,7 +83,21 @@ func structure_hp(c: Vector2i) -> float:
 
 
 func can_damage_structure(c: Vector2i, team: String) -> bool:
-	return structure_max(c) > 0.0 and owner_of(c) != team
+	## The 1v1 core can't be hit: the raider breaks it by right-clicking it (MatchManager.core_break_tick).
+	return structure_max(c) > 0.0 and owner_of(c) != team and not Defs.obj(get_object(c)).get("core", false)
+
+
+func break_core(c: Vector2i, by: Creature = null) -> void:
+	## The raider finished breaking the core.
+	var od := Defs.obj(get_object(c))
+	struct_hp.erase(c)
+	owners.erase(c)
+	Effect.burst(cell_pos(c), od.get("color", Color(0.4, 0.9, 1.0)), 40.0)
+	Effect.ring(cell_pos(c), Color(0.4, 0.9, 1.0), 90.0, 0.8)
+	set_object(c, Defs.O_RUBBLE)
+	structure_hit.emit(c)
+	if Game.match_mgr:
+		Game.match_mgr.on_core_destroyed(by)
 
 
 func damage_structure(c: Vector2i, dmg: float, attacker: Creature = null, by_team: String = "") -> bool:

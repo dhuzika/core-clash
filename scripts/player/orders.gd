@@ -97,7 +97,7 @@ const ORDERS := {
 			15: {"id": "gust_shot", "name": "Gust Shot", "desc": "Every 4th basic arrow knocks the target back."},
 			20: {"id": "featherfall", "name": "Featherfall", "desc": "After a movement skill: 1.5s immune to slows, roots and traps."},
 			25: {"id": "cyclone", "name": "Cyclone", "ult": true, "cd": 18.0, "desc": "ULTIMATE: a big tornado that pulls enemies in, spins and hurts them for 4s, then flings them away."},
-			30: {"id": "will_o_wisp", "name": "Will-o'-Wisp", "desc": "Fairy sparkles blind enemies for 2s (blinded monsters lose track of you)."},
+			30: {"id": "will_o_wisp", "name": "Will-o'-Wisp", "desc": "Fairy sparkles have a 25% chance to blind: players for 1s (no skills, half their attacks miss), monsters for 2s (they lose track of you)."},
 			35: {"id": "updraft", "name": "Updraft", "desc": "+15% damage while your Tailwind is full."},
 			40: {"id": "second_fairy", "name": "Second Fairy", "desc": "A second fairy joins you."},
 			45: {"id": "eye_of_storm", "name": "Eye of the Storm", "desc": "25% of enemy projectiles are blown aside before they hit you."},

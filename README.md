@@ -99,14 +99,17 @@ Rebuild: `godot --headless --path . --export-release "Windows" build/windows/Cor
 Rules (light version, one raid decides): PREP 30 min (host can change it) each in your own world; the defender gets a
 Core to place. STAGING 5 min: attacker is sent near the defender's base into an orange zone (can't leave, can only build
 there); defender can't leave the blue ring (14 tiles around the core). RAID 6 min (defender can only place traps now: no walls, doors,
-towers or anything else that blocks the way): destroy the core = attacker wins;
-otherwise defender wins. Attacker has 3 lives; defender always respawns but waits 10s, 20s, 30s...
+towers or anything else that blocks the way): break the core = attacker wins; otherwise defender wins.
+Breaking the core works like a spike defuse: it can't be damaged, the attacker right-clicks it and stays still for
+2 phases of 15s. A finished phase stays done; an interrupted one (moving, attacking, a skill, stunned, dying) starts over.
+Attacker has 3 lives; defender always respawns but waits 10s, 20s, 30s..., outside the base so they aren't walled in by
+their own buildings (press C while dead to respawn at the core instead).
 Level cap: in a 1v1 nobody can pass level 30 until the first (early-game) battle ends; extra xp is saved and turns into
 levels afterwards (MatchManager.BATTLE_LEVEL_CAPS — mid- and late-game battles will add their own caps).
 Attacker's prep: Siege Bombs (500 damage to buildings), Mercenary Contracts bought with coins (Goblin Brute, Bandit
 Archer, Goblin Sapper — they come with you when the raid starts), and a Spyglass that shows a scout report of the
 defender's base (every 2 min during prep). Building health bars show over damaged walls, the core, and on hover.
-Buildings have health now: the attacker breaks walls / defenses / the core (right click; clubs, bombs, area skills and
+Buildings have health now: the attacker breaks walls and defenses (right click; clubs, bombs, area skills and
 Wall Breaker hit harder). Monsters attack both players. The defender's computer runs the match (scripts/net/).
 Dev test: `godot --headless --path . -- --skip-class --nettest=host` + `... --nettest=client` (add `--ntmode=deaths|timeout`).
 

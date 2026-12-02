@@ -1,6 +1,6 @@
 extends Node
 ## Automated 1v1 test: run one copy with --nettest=host and one with --nettest=client.
-## The host defends a core with an arrow tower; the client's raider walks over and breaks it.
+## The host defends a core with an arrow tower; the client's raider walks over and breaks it (right click, 2 x 15s).
 
 const PORT := 7788
 var side := ""
@@ -120,10 +120,10 @@ func _host_tick(mm: MatchManager) -> void:
 			Game.cheats["god"] = true
 			_ok["defender_waits"] = [w1, w2]
 	if mm.raider != null and is_instance_valid(mm.raider):
-		if mm.raider.struct_target == mm.core_cell:
-			_ok["raider_attacks_core"] = true
-		if w.structure_hp(mm.core_cell) < w.structure_max(mm.core_cell):
-			_ok["core_damaged"] = true
+		if mm.raider._action.get("type", "") == "break_core":
+			_ok["raider_breaks_core"] = true
+		if mm.core_break_t > 0.0 or mm.core_phase > 0:
+			_ok["core_break_progress"] = maxf(float(_ok.get("core_break_progress", 0.0)), mm.core_phase * MatchManager.CORE_BREAK_PHASE + mm.core_break_t)
 
 
 var _click_t := 0.0

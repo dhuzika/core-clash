@@ -89,8 +89,14 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_CORE") != "":
+		await _core_break_checks(w, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_PVP") != "":
 		await _pvp_checks(w, p)
+		await _core_break_checks(w, p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
@@ -273,12 +279,89 @@ func _run() -> void:
 	await _mage_checks(w, p)
 	await _siege_checks(w, p)
 	await _pvp_checks(w, p)
+	await _core_break_checks(w, p)
 	await _misc_checks(w, p)
 	await _scifi_checks(w, p)   # it swaps the map
 	await _arena_checks(p)      # last: it makes you a level 30 arena fighter
 
 	print("SELFTEST DONE: %d failure(s)" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _core_break_checks(w: World, p: Player) -> void:
+	await _clear_enemies()
+	_clear_area(p.cell(), 12)
+	var mm: MatchManager = Game.match_mgr
+	var saved := {"phase": mm.phase, "host": mm.is_host, "core": mm.core_cell, "base": mm.base_center, "zone": mm.zone_center, "battle": mm.battle,
+		"t": mm.time_left}
+	mm.time_left = 600.0
+	var c := p.cell() + Vector2i(4, 0)
+	w.place(c, Items.get_def("core"))
+	mm.core_cell = c
+	mm.core_phase = 0
+	mm.core_break_t = 0.0
+	mm.is_host = true
+	mm.phase = "raid"
+	mm.base_center = w.cell_pos(c)
+	mm.zone_center = w.cell_pos(c) + Vector2(-26 * World.TS, 0)
+	var r := Player.new()
+	r.team = "raider"
+	r.remote = true
+	r.global_position = w.cell_pos(c) + Vector2(20, 0)
+	w.ysort.add_child(r)
+	await _wait(3)
+	# the core can't be hit any more
+	w.damage_structure(c, 5000.0, r)
+	_check("core: hits don't hurt it (it's broken by right-clicking it)", w.get_object(c) == Defs.O_CORE and not w.can_damage_structure(c, "raider")
+		and w.structure_hp(c) == w.structure_max(c))
+	r.right_click(w.cell_pos(c), false)
+	_check("core: the raider's right click starts breaking it", r._action.get("type", "") == "break_core", str(r._action))
+	await _wait(60 * 6)
+	_check("core: holding still fills phase 1", mm.core_phase == 0 and mm.core_break_t > 4.5, "phase %d, %.1fs" % [mm.core_phase, mm.core_break_t])
+	r.right_click(r.global_position + Vector2(40, 30), false)   # walks away
+	await _wait(6)
+	_check("core: moving away interrupts: the phase starts over", mm.core_phase == 0 and mm.core_break_t == 0.0, "phase %d, %.1fs" % [mm.core_phase, mm.core_break_t])
+	r.right_click(w.cell_pos(c), false)
+	await _until(func(): return mm.core_phase == 1, 60 * 20)
+	_check("core: 15s finishes phase 1", mm.core_phase == 1 and w.get_object(c) == Defs.O_CORE, "phase %d" % mm.core_phase)
+	await _wait(60 * 3)
+	r.add_status("stun", 1.0)   # the defender stuns them during phase 2
+	await _wait(8)
+	_check("core: a stun interrupts phase 2, but phase 1 stays done", mm.core_phase == 1 and mm.core_break_t == 0.0, "phase %d, %.1fs" % [mm.core_phase, mm.core_break_t])
+	r.status.erase("stun")
+	await _wait(2)
+	r.right_click(w.cell_pos(c), false)
+	await _until(func(): return w.get_object(c) != Defs.O_CORE, 60 * 20)
+	_check("core: the second phase breaks it and the raider wins", w.get_object(c) == Defs.O_RUBBLE and mm.phase == "over" and mm.core_phase == 2,
+		"object %d, phase %s" % [w.get_object(c), mm.phase])
+	# undo the game-over screen
+	for n in mm.get_children():
+		if n is CanvasLayer and n != mm._ui:
+			n.queue_free()
+	get_tree().paused = false
+	mm._label.visible = true
+	mm.phase = "raid"
+	# the defender respawns outside the base (or at the core with C)
+	mm.respawn_at_core = false
+	var out := mm.defender_respawn_point()
+	_check("core: the defender respawns outside the base, away from the raider's zone", out.distance_to(mm.base_center) > MatchManager.BASE_RADIUS * World.TS
+		and out.distance_to(mm.zone_center) > mm.base_center.distance_to(mm.zone_center), "%d px from the core" % out.distance_to(mm.base_center))
+	mm.toggle_respawn_spot()
+	_check("core: ...or at the core if they choose it (C)", mm.defender_respawn_point().distance_to(mm.base_center) < 60.0)
+	mm.respawn_at_core = false
+	# put everything back
+	r.queue_free()
+	w.set_object(c, 0)
+	mm.phase = saved.phase
+	mm.is_host = saved.host
+	mm.core_cell = saved.core
+	mm.base_center = saved.base
+	mm.zone_center = saved.zone
+	mm.battle = saved.battle
+	mm.time_left = saved.t
+	mm.core_phase = 0
+	mm.core_break_t = 0.0
+	await _wait(2)
 
 
 func _arena_report() -> ArenaReport:
@@ -3675,7 +3758,8 @@ func _pvp_checks(w: World, p: Player) -> void:
 	w.overlay.add_child(thrown)
 	var before_throw := p.hp
 	p._invuln_t = 0.0
-	await _until(func(): return not is_instance_valid(thrown), 60)
+	var wr_thrown: WeakRef = weakref(thrown)
+	await _until(func(): return wr_thrown.get_ref() == null, 60)
 	var want := maxf(1.0, 100.0 * 0.75 * Player.PVP_DAMAGE_MULT - p.defense())
 	_check("pvp: a thrown knight skill (Hurl Axe / Javelin) gets the same 75%", absf((before_throw - p.hp) - want) < 0.6 or p.hp == before_throw,
 		"took %.1f, expected %.1f" % [before_throw - p.hp, want])
@@ -3698,8 +3782,30 @@ func _pvp_checks(w: World, p: Player) -> void:
 	gone_shooter.free()
 	var hp_orphan := p.hp
 	p._invuln_t = 0.0
-	await _until(func(): return not is_instance_valid(orphan), 90)
-	_check("pvp: an arrow whose shooter is gone vanishes harmlessly", not is_instance_valid(orphan) and p.hp == hp_orphan, "%d -> %d" % [hp_orphan, p.hp])
+	var wr_orphan: WeakRef = weakref(orphan)
+	await _until(func(): return wr_orphan.get_ref() == null, 90)
+	_check("pvp: an arrow whose shooter is gone vanishes harmlessly", wr_orphan.get_ref() == null and p.hp == hp_orphan, "%d -> %d" % [hp_orphan, p.hp])
+	# Sylph's Will-o'-Wisp: 25% chance, 1s on players
+	var blinds := 0
+	var longest := 0.0
+	for i in 40:
+		p.status.erase("blind")
+		var sp := Projectile.new()
+		sp.team = "raider"
+		sp.effect = {"wisp": 1.0}
+		sp.damage = 0.0
+		sp.max_range = 60.0
+		sp.vel = Vector2(-400, 0)
+		sp.position = p.global_position + Vector2(20, -6)
+		w.overlay.add_child(sp)
+		var wr_sp: WeakRef = weakref(sp)
+		await _until(func(): return wr_sp.get_ref() == null, 30)
+		if p.has_status("blind"):
+			blinds += 1
+			longest = maxf(longest, float(p.status.blind))
+	p.status.erase("blind")
+	_check("pvp: Will-o'-Wisp blinds players only sometimes (25%) and for 1s", blinds >= 2 and blinds <= 20 and longest <= 1.0,
+		"%d / 40 blinded, longest %.2fs" % [blinds, longest])
 	# every weapon's basic attack and every damaging skill, attacker -> defender
 	p.level = 60
 	p._apply_level_stats()

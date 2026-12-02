@@ -7,6 +7,7 @@ extends Node
 ##   --base           build a little test base next to the player
 ##   --enemies        spawn a few monsters nearby
 ##   --selftest       run the automated gameplay checks and quit
+##   --arena          open Arena vs Bot (add --arena-fight to start the default fight)
 ##   --duelsim        bot-vs-bot PvP duels between random builds (--duels=N --seed=S --out=file)
 
 var _shot := ""
@@ -19,7 +20,7 @@ func _ready() -> void:
 	_args = OS.get_cmdline_user_args()
 	process_mode = Node.PROCESS_MODE_ALWAYS  # screenshots work even on paused screens
 	for a in _args:
-		if a == "--selftest" or a == "--duelsim" or a.begins_with("--shot") or a == "--census" or a.begins_with("--preview") or a == "--skip-class":
+		if a == "--selftest" or a == "--duelsim" or a == "--arena" or a.begins_with("--shot") or a == "--census" or a.begins_with("--preview") or a == "--skip-class":
 			Game.skip_class_select = true
 	if "--creative" in _args:
 		Game.creative = true
@@ -66,6 +67,11 @@ func _apply_setup() -> void:
 	for a in _args:
 		if a.begins_with("--class="):
 			p.become_class(a.substr(8))
+	if "--arena" in _args:   # straight to the Arena vs Bot setup (--arena-fight: start the default fight)
+		var setup := ArenaSetup.new()
+		get_tree().current_scene.add_child(setup)
+		if "--arena-fight" in _args:
+			setup._fight.call_deferred()
 	var w := Game.world
 	if "--give" in _args:
 		for it in [["wood", 60], ["stone", 40], ["gel", 10], ["wood_wall", 20], ["door", 2], ["campfire", 1], ["raw_meat", 3]]:

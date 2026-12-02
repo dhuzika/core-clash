@@ -1,0 +1,176 @@
+class_name ArenaMode
+extends Node
+## Arena vs Bot: you 1v1 a bot. Both are level 30 with everything maxed (DuelKit), on a flat
+## empty clearing at the map's spawn: no monsters, always midday, PvP damage rules.
+## Rounds restart on their own 3s after someone falls. F2 opens the setup to change the builds.
+## The bot is DuelBot, the same one the PvP balance lab uses.
+
+const START_GAP := 210.0     # px between you and the bot at the start of a round (both on screen)
+const ARENA_R := 40          # tiles of cleared ground around the centre
+const ROUND_DELAY := 3.0     # seconds after a kill before the next round
+const COUNTDOWN := 2.0       # the bot waits this long at the start of a round
+
+static var current: ArenaMode = null
+
+var you: Dictionary = {}     # your build (DuelKit)
+var foe: Dictionary = {}     # the bot's build
+var bot_slots: Array = ["", "", ""]   # the bot's Q/W/E: a skill id, or "" = random each round
+var score := [0, 0]          # you, bot
+var draws := 0
+var round_no := 0
+var bot: Player = null
+
+var _center := Vector2.ZERO
+var _next_t := -1.0          # > 0: seconds until the next round
+var _countdown := 0.0
+var _last_build := {}        # your build last round: your Q/W/E are kept while it stays the same
+var _label: Label
+
+
+func _ready() -> void:
+	current = self
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	add_child(layer)
+	_label = Label.new()
+	_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_label.position = Vector2(-420, 8)
+	_label.custom_minimum_size = Vector2(840, 0)
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.add_theme_font_size_override("font_size", 15)
+	_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override("outline_size", 4)
+	layer.add_child(_label)
+
+
+func _exit_tree() -> void:
+	if current == self:
+		current = null
+
+
+func begin(you_build: Dictionary, foe_build: Dictionary, slots: Array) -> void:
+	## (Re)start the arena with these builds. The score resets when a build changes.
+	if you_build != you or foe_build != foe:
+		score = [0, 0]
+		draws = 0
+		round_no = 0
+	you = you_build.duplicate()
+	foe = foe_build.duplicate()
+	bot_slots = slots.duplicate()
+	if _center == Vector2.ZERO:
+		_setup_world()
+	_new_round()
+
+
+func _setup_world() -> void:
+	Game.swap_world("medieval")
+	Game.cheats["no_spawns"] = true
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	_center = Game.world.cell_pos(Game.world.spawn_cell)
+
+
+func _clear_arena() -> void:
+	var w := Game.world
+	var cc := w.world_to_cell(_center)
+	for y in range(cc.y - ARENA_R, cc.y + ARENA_R + 1):
+		for x in range(cc.x - ARENA_R, cc.x + ARENA_R + 1):
+			w.set_ground(Vector2i(x, y), Defs.G_GRASS)
+			w.set_object(Vector2i(x, y), 0)
+
+
+func bot_loadout(rng: RandomNumberGenerator) -> Array:
+	## The bot's Q/W/E: the skills you picked, the "random" slots filled from what's left.
+	var pool := DuelKit.skill_pool(foe)
+	var chosen := []
+	for s in bot_slots:
+		chosen.append(String(s) if String(s) in pool and not String(s) in chosen else "")
+	var left := pool.filter(func(id): return not id in chosen)
+	for i in 3:
+		if chosen[i] == "" and not left.is_empty():
+			chosen[i] = left.pop_at(rng.randi() % left.size())
+	return chosen
+
+
+func _new_round() -> void:
+	_next_t = -1.0
+	round_no += 1
+	for g in ["allies", "undead_minions", "enemies"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.queue_free()
+	if is_instance_valid(bot):
+		bot.queue_free()
+	_clear_arena()
+	Game.time = Game.DAY_LENGTH * 0.5
+	var p := Game.player
+	if p.dead:
+		p.dead = false
+		p.visible = true
+		p.collision_layer = 2
+	p.companions.clear()   # the old ones are being deleted: summon fresh ones
+	p._comp_respawn.clear()
+	p.teleport(_center + Vector2(-START_GAP / 2.0, 0), true)
+	DuelKit.apply(p, you, p.loadout if _last_build == you else [])
+	_last_build = you.duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	bot = Player.new()
+	bot.team = "raider"
+	bot.remote = true
+	bot.global_position = _center + Vector2(START_GAP / 2.0, 0)
+	Game.world.ysort.add_child(bot)
+	DuelKit.apply(bot, foe, bot_loadout(rng), rng)
+	bot.display_name = "Bot"
+	bot.face_toward(p.global_position)
+	var brain := DuelBot.new()
+	brain.foe = p
+	brain.delay = COUNTDOWN
+	bot.add_child(brain)
+	_countdown = COUNTDOWN
+	Game.message("Round %d: you (%s) vs the bot (%s)." % [round_no, DuelKit.describe(you), DuelKit.describe(foe)], Color(1, 0.9, 0.5))
+	Game.message("Bot skills: %s.  Ultimate: %s." % [", ".join(bot.loadout.slice(0, 3).filter(func(s): return s != "").map(
+		func(s): return Skills.DEFS[s].name)), String(bot.current_ultimate().get("name", "-"))], Color(1, 0.75, 0.6))
+
+
+func _process(delta: float) -> void:
+	if you.is_empty():
+		return
+	Game.time = Game.DAY_LENGTH * 0.5
+	var p := Game.player
+	if p.dead:
+		p._respawn_t = 999.0   # the arena brings you back for the next round, not the normal respawn
+	_countdown -= delta
+	if _next_t > 0.0:
+		_next_t -= delta
+		if _next_t <= 0.0:
+			_new_round()
+	elif is_instance_valid(bot) and (p.dead or bot.dead):
+		if p.dead and bot.dead:
+			draws += 1
+			Game.message("Both fell: a draw.", Color(0.9, 0.9, 0.9))
+		elif bot.dead:
+			score[0] += 1
+			Game.message("You win the round!", Color(0.5, 1, 0.5))
+		else:
+			score[1] += 1
+			Game.message("The bot wins the round.", Color(1, 0.5, 0.45))
+		_next_t = ROUND_DELAY
+	_update_label()
+
+
+func _update_label() -> void:
+	var top := "ARENA   You %d  –  %d Bot%s   ·   Round %d" % [score[0], score[1], "   (%d draws)" % draws if draws > 0 else "", round_no]
+	if _countdown > 0.0 and _next_t <= 0.0:
+		top += "   ·   the bot starts in %d..." % ceili(_countdown)
+	elif _next_t > 0.0:
+		top += "   ·   next round in %d..." % ceili(_next_t)
+	var bot_hp := ""
+	if is_instance_valid(bot) and not bot.dead:
+		bot_hp = "  (%d / %d hp)" % [int(bot.hp), int(bot.max_hp)]
+	_label.text = "%s\nYou: %s   vs   Bot: %s%s\nF2: change builds   ·   Tab: your skills (Q/W/E)" % [top, DuelKit.describe(you), DuelKit.describe(foe), bot_hp]
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
+		get_viewport().set_input_as_handled()
+		get_tree().current_scene.add_child(ArenaSetup.new())

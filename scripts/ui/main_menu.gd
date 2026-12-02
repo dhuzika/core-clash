@@ -71,6 +71,9 @@ func _main() -> void:
 	_button("Single player", func():
 		queue_free()
 		get_parent().add_child(ClassSelect.new()))
+	_button("Arena vs Bot  (practice 1v1, level 30 maxed)", func():
+		queue_free()
+		get_parent().add_child(ArenaSetup.new()))
 	_button("Host 1v1  (you defend)", _host)
 	_button("Join 1v1  (you attack)", _join)
 	_button("Quit", func(): get_tree().quit())

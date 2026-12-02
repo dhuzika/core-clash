@@ -84,6 +84,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_ARENA") != "":
+		await _arena_checks(p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_PVP") != "":
 		await _pvp_checks(w, p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -269,10 +274,84 @@ func _run() -> void:
 	await _siege_checks(w, p)
 	await _pvp_checks(w, p)
 	await _misc_checks(w, p)
-	await _scifi_checks(w, p)   # last: it swaps the map
+	await _scifi_checks(w, p)   # it swaps the map
+	await _arena_checks(p)      # last: it makes you a level 30 arena fighter
 
 	print("SELFTEST DONE: %d failure(s)" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _arena_checks(p: Player) -> void:
+	await _clear_enemies()
+	# the setup screen
+	var setup := ArenaSetup.new()
+	get_tree().current_scene.add_child(setup)
+	await get_tree().process_frame
+	var yb := setup.build("you")
+	var bb := setup.build("bot")
+	_check("arena: setup starts with a build for you and the bot", yb.char == "knight" and yb.off == "shield" and bb.order == "elemental" and bb.off == "",
+		"%s / %s" % [yb, bb])
+	_check("arena: the setup pauses the game", get_tree().paused)
+	setup._sides.you.main.select(1)   # spear: two-handed
+	setup._refill_off("you", true)
+	_check("arena: a spear can't have a shield", setup.build("you").off == "", str(setup.build("you")))
+	setup._sides.you.main.select(0)   # back to the sword, with the shield
+	setup._refill_off("you", true)
+	setup._sides.bot.char.select(1)   # archer
+	setup._refill("bot", {})
+	_check("arena: picking another class refills sub-class, weapon and off-hand", setup.build("bot").char == "archer" and setup.build("bot").order == "sylph"
+		and setup.build("bot").off == "quiver", str(setup.build("bot")))
+	setup._sides.bot.char.select(2)   # mage, Elemental, staff
+	setup._refill("bot", {"order": "elemental", "main": "staff"})
+	setup._select_skill("bot", 0, "frost_nova")
+	setup._fight()
+	await _wait(5)
+	var am := ArenaMode.current
+	_check("arena: Fight! starts a round", am != null and is_instance_valid(am.bot) and not get_tree().paused and am.round_no == 1)
+	if am == null or not is_instance_valid(am.bot):
+		return
+	var bot := am.bot
+	_check("arena: you are level 30 with every skill maxed and the build's gear", p.level == 30 and p.char_class == "knight" and p.has_milestone("unbreakable")
+		and p.skill_rank("cleave") == Skills.MAX_RANK and p.inventory.slots[Player.SLOT_WEAPON]["id"] == DuelKit.weapon_item("sword", true)
+		and p.has_shield() and p.hp == p.max_hp, "lvl %d, %s, hp %d/%d" % [p.level, p.inventory.slots[Player.SLOT_WEAPON], p.hp, p.max_hp])
+	_check("arena: the bot is the build you picked, with the skill you picked on Q", bot.team == "raider" and bot.level == 30 and bot.char_class == "mage"
+		and bot.element != "" and bot.weapon_class() == "staff" and bot.loadout[0] == "frost_nova" and bot.get_child(bot.get_child_count() - 1) is DuelBot,
+		"%s %s %s" % [bot.char_class, bot.element, bot.loadout])
+	var bh := p.hp
+	var hurt := await _until(func(): return p.hp < bh, 60 * 15)
+	_check("arena: after the countdown the bot fights you", hurt, "%d -> %d" % [bh, p.hp])
+	# win a round
+	for i in 30:
+		if bot.dead:
+			break
+		bot._invuln_t = 0.0
+		bot.take_damage(1e6, p)
+		await _wait(1)
+	await _until(func(): return am.score[0] == 1, 60)
+	_check("arena: killing the bot wins the round", am.score == [1, 0], str(am.score))
+	await _until(func(): return am.round_no == 2, 60 * 5)
+	_check("arena: the next round starts by itself, everyone fresh", am.round_no == 2 and is_instance_valid(am.bot) and am.bot != bot and not am.bot.dead
+		and p.hp == p.max_hp and am.bot.loadout[0] == "frost_nova", "round %d, hp %d/%d" % [am.round_no, p.hp, p.max_hp])
+	# lose a round: you don't respawn the normal way, the next round brings you back
+	await _wait(10)
+	for i in 30:
+		if p.dead:
+			break
+		p._invuln_t = 0.0
+		p.take_damage(1e6, am.bot)
+		await _wait(1)
+	await _until(func(): return am.score[1] == 1, 60)
+	_check("arena: dying loses the round", p.dead and am.score == [1, 1], str(am.score))
+	await _until(func(): return am.round_no == 3, 60 * 8)
+	_check("arena: you're back for the next round, at your start", am.round_no == 3 and not p.dead and p.hp == p.max_hp
+		and p.global_position.distance_to(am.bot.global_position) > 180.0, "dead %s, dist %d" % [p.dead, p.global_position.distance_to(am.bot.global_position)])
+	# F2 again: the setup shows the current builds
+	var s2 := ArenaSetup.new()
+	get_tree().current_scene.add_child(s2)
+	await get_tree().process_frame
+	_check("arena: reopening the setup shows the current builds", s2.build("bot").order == "elemental" and s2.build("you").main == "sword", str(s2.build("bot")))
+	s2._close()
+	await _wait(2)
 
 
 func _scifi_checks(_w: World, p: Player) -> void:

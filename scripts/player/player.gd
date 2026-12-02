@@ -2370,6 +2370,28 @@ func attack_move(m: Vector2) -> void:
 		move_to(m)
 
 
+func swap_slots(a: int, b: int) -> void:
+	## Swap (or merge) two backpack slots. The raider's screen sends it to the host during staging.
+	if _net("swap_slots", [a, b]):
+		return
+	if a == b or a < 0 or b < 0 or a >= BAG or b >= BAG:
+		return
+	if remote and Game.match_mgr and Game.match_mgr.phase == "raid":
+		return   # rearranging is for the staging, not mid-raid
+	var sa = inventory.slots[a]
+	var sb = inventory.slots[b]
+	if sa != null and sb != null and sa["id"] == sb["id"] and Items.max_stack(sa["id"]) > 1:
+		var room := Items.max_stack(sa["id"]) - int(sb["count"])
+		var moved := mini(room, int(sa["count"]))
+		sb["count"] = int(sb["count"]) + moved
+		sa["count"] = int(sa["count"]) - moved
+		inventory.slots[a] = sa if int(sa["count"]) > 0 else null
+	else:
+		inventory.slots[a] = sb
+		inventory.slots[b] = sa
+	inventory.changed.emit()
+
+
 func select_item(i: int) -> void:
 	if _net("select_item", [i]):
 		return

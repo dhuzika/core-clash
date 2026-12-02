@@ -21,6 +21,7 @@ var _bag_shown: Array = []
 const BAG_CATS := [["All", "All"], ["Weapons & Tools", "Tools"], ["Armor", "Armor"], ["Building", "Build"],
 	["Traps & Defenses", "Defense"], ["Consumables", "Use"], ["Materials", "Mats"], ["PvP", "PvP"]]
 const PVP_FILE := "user://pvp_tab.cfg"
+var _swap_from := -1   # the raider's screen during staging: first slot clicked for a swap
 var pvp_items: Array = []   # item ids you Ctrl + left clicked into the PvP tab (kept between games)
 var creative: CreativePanel
 var _marks: Control
@@ -520,8 +521,10 @@ func _refresh_slots() -> void:
 	var idx := inv.bag_indices()
 	if _bag_cat != "All":   # filtered: only the matching items, no empty slots
 		var all_idx := idx
-		if _bag_cat == "PvP":   # your own pick of items for the fight
+		if _bag_cat == "PvP":   # your own pick of items for the fight, in hotkey order (1, 2, 3...)
 			idx = idx.filter(func(i): return inv.slots[i] != null and String(inv.slots[i]["id"]) in pvp_items)
+			idx.sort_custom(func(a, b): return pvp_items.find(String(inv.slots[a]["id"])) < pvp_items.find(String(inv.slots[b]["id"])) \
+				or (inv.slots[a]["id"] == inv.slots[b]["id"] and a < b))
 		else:
 			idx = idx.filter(func(i): return inv.slots[i] != null and craft_category(inv.slots[i]["id"]) == _bag_cat)
 		var empties := all_idx.filter(func(i): return inv.slots[i] == null)
@@ -560,6 +563,36 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("all_potions") and Game.player and not Game.player.dead:
 		Game.player.drink_all_potions()
 		get_viewport().set_input_as_handled()
+	elif event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_9 and Game.player and not Game.player.dead:
+		if pvp_hotkey(event.physical_keycode - KEY_1):
+			get_viewport().set_input_as_handled()
+
+
+func pvp_slot_of(n: int) -> int:
+	## The backpack slot hotkey n+1 uses: the first stack of the n-th item of your PvP tab (-1: none).
+	if n < 0 or n >= pvp_items.size():
+		return -1
+	var inv := Game.player.inventory
+	for i in inv.bag_indices():
+		if inv.slots[i] != null and String(inv.slots[i]["id"]) == String(pvp_items[n]):
+			return i
+	return -1
+
+
+func pvp_hotkey(n: int) -> bool:
+	## 1-9: use the PvP tab's items in order: drink / eat it, equip it, or select it to throw / place.
+	var i := pvp_slot_of(n)
+	if i < 0:
+		if n < pvp_items.size():
+			Game.message("No %s left." % Items.name_of(String(pvp_items[n])), Color(1, 0.7, 0.5))
+		return n < pvp_items.size()
+	var d := Items.get_def(Game.player.inventory.slots[i]["id"])
+	if d.has("place") or d.has("floor") or d.has("throw") or d.has("gear") or d.has("food") or d.has("heal") or d.has("buff") or d.has("use"):
+		Game.player.select_item(i)
+	else:
+		Game.player.use_slot(i)   # potions, elixirs, weapons, armor...
+	_refresh_slots()
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -652,8 +685,17 @@ func _on_slot_clicked(i: int, button: int) -> void:
 		toggle_pvp_item(String(s["id"]))
 		return
 	# left click: pick up / put down / swap / merge
-	if p.net_proxy:
-		Game.message("During the raid: right click items to use / equip them.", Color(0.9, 0.85, 0.7))
+	if p.net_proxy:   # the raider's screen mirrors the host: moving items goes through it
+		if Game.match_mgr and Game.match_mgr.phase == "staging" and i < Player.BAG:
+			if _swap_from < 0 or _swap_from == i:
+				_swap_from = -1 if _swap_from == i else i
+				if _swap_from >= 0:
+					Game.message("Now left click the slot to swap it with.", Color(0.9, 0.85, 0.7))
+			else:
+				p.swap_slots(_swap_from, i)
+				_swap_from = -1
+			return
+		Game.message("During the raid: right click items to use / equip them (rearrange them during staging).", Color(0.9, 0.85, 0.7))
 		return
 	if cursor_item == null:
 		cursor_item = s

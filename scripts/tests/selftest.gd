@@ -94,6 +94,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_HOTKEY") != "":
+		await _pvp_hotkey_checks(p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_CORE") != "":
 		await _core_break_checks(w, p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -285,6 +290,7 @@ func _run() -> void:
 	await _siege_checks(w, p)
 	await _pvp_checks(w, p)
 	await _core_break_checks(w, p)
+	await _pvp_hotkey_checks(p)
 	await _misc_checks(w, p)
 	await _scifi_checks(w, p)   # it swaps the map
 	await _arena_checks(p)      # it makes you a level 30 arena fighter
@@ -292,6 +298,41 @@ func _run() -> void:
 
 	print("SELFTEST DONE: %d failure(s)" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _pvp_hotkey_checks(p: Player) -> void:
+	var hud := Game.hud
+	var saved: Array = hud.pvp_items.duplicate()
+	hud.pvp_items = ["swiftness_potion", "siege_bomb", "spike_trap"]
+	for it in [["spike_trap", 3], ["siege_bomb", 2], ["swiftness_potion", 2]]:
+		p.inventory.add(it[0], it[1])
+	p.selected = -1
+	_check("pvp hotkeys: 1, 2, 3 find the PvP tab's items in order", hud.pvp_slot_of(0) >= 0 and p.inventory.slots[hud.pvp_slot_of(0)]["id"] == "swiftness_potion"
+		and p.inventory.slots[hud.pvp_slot_of(1)]["id"] == "siege_bomb" and p.inventory.slots[hud.pvp_slot_of(2)]["id"] == "spike_trap" and hud.pvp_slot_of(3) == -1)
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.physical_keycode = KEY_2
+	hud._input(key)
+	_check("pvp hotkeys: 2 selects the Siege Bomb to throw", p.selected >= 0 and p.inventory.slots[p.selected]["id"] == "siege_bomb", str(p.selected))
+	p.selected = -1
+	p.hp = p.max_hp * 0.5
+	var pots := p.inventory.count_of("swiftness_potion")
+	key.physical_keycode = KEY_1
+	hud._input(key)
+	_check("pvp hotkeys: 1 drinks the potion", p.inventory.count_of("swiftness_potion") == pots - 1, "%d -> %d" % [pots, p.inventory.count_of("swiftness_potion")])
+	# rearranging slots (what the raider's screen sends during staging)
+	var a := hud.pvp_slot_of(2)
+	var b := -1
+	for i in p.inventory.bag_indices():
+		if p.inventory.slots[i] == null:
+			b = i
+			break
+	p.swap_slots(a, b)
+	_check("swap_slots moves an item to another backpack slot", p.inventory.slots[a] == null and p.inventory.slots[b] != null and p.inventory.slots[b]["id"] == "spike_trap")
+	for id in ["spike_trap", "siege_bomb", "swiftness_potion"]:
+		p.inventory.remove(id, p.inventory.count_of(id))
+	hud.pvp_items = saved
+	p.hp = p.max_hp
 
 
 func _core_break_checks(w: World, p: Player) -> void:

@@ -6,7 +6,8 @@ extends Node
 ## How it plays:
 ##   - re-decides every THINK seconds (reaction time) and uses at most one skill every CAST_GAP
 ##   - melee walks in and attacks (the game's own right-click attack)
-##   - ranged stands at its range and shoots, and backs off when a melee fighter gets close
+##   - ranged kites: shoots, then steps between shots (sideways, back when too close, in when too
+##     far) so it's always moving; with a kit that shoots on the move (mounted, Kiting) it never stops
 ##   - attack skills only when the foe is inside that skill's range; projectiles lead a moving
 ##     target (perfect aim)
 ##   - Block / Evasion / Shield Wall / Reflect / Parry / Brace when the foe can hit it;
@@ -26,6 +27,9 @@ var delay := 0.0          # seconds to wait before it starts (arena countdown)
 var guard_point := Vector2.INF   # Raid vs Bot: the defender stays home; it only fights a foe within
 var guard_radius := 0.0          # guard_radius of this point, and walks back to it otherwise
 var rng := RandomNumberGenerator.new()
+var kite := true                 # ranged: step between shots (off = stand and shoot, the old bot)
+const KITE_KEEP := 0.75          # the distance it keeps: this share of its range
+const KITE_STEP := 70.0          # px per step
 
 # what it did (the balance lab reads these)
 var casts := {}           # skill id -> times cast
@@ -38,7 +42,9 @@ var _think := 0.0
 var _cast := 0.0
 var _retreat := 0.0
 var _pay := 0.0
-var _opened := {}   # doors it opened (closed again behind it)
+var _opened := {}
+var _strafe := 1.0       # which way it circles (flips now and then, and when blocked)
+var _flip_t := 0.0   # doors it opened (closed again behind it)
 
 
 func _ready() -> void:
@@ -72,10 +78,12 @@ func _physics_process(dt: float) -> void:
 			p.move_to(guard_point)
 		return
 	# --- movement
-	if p.is_ranged() and not foe.is_ranged() and dist < p.reach() * 0.45 and _retreat <= -0.4 and p.can_move():
+	if not kite and p.is_ranged() and not foe.is_ranged() and dist < p.reach() * 0.45 and _retreat <= -0.4 and p.can_move():
 		p.target = null
 		p.move_to(p.global_position + (p.global_position - foe.global_position).normalized() * 90.0)
 		_retreat = 0.5
+	elif _retreat <= 0.0 and _kite(dist):
+		pass
 	elif _retreat <= 0.0 and p.target != foe:
 		p.target = foe
 		p._windup = -1.0
@@ -107,6 +115,45 @@ func _physics_process(dt: float) -> void:
 		if p.cast(3, foe.global_position):
 			ults += 1
 			_cast = cast_gap
+
+
+func _kite(dist: float) -> bool:
+	## Ranged: shoot when the shot is ready, step in between. Returns false when it should just
+	## chase (out of range or no line of sight: the game's own walking takes it there).
+	if not kite or not p.is_ranged() or not p.can_move():
+		return false
+	var r := p.reach()
+	if dist > r * 0.95 or not p._sight_clear(foe):
+		return false
+	var on_move: bool = p.kit != null and p.kit.can_shoot_moving()
+	var ready: bool = p._attack_cd <= think_time or p._windup >= 0.0
+	if ready and not on_move:   # stand for the shot (the windup is short)
+		if p.target != foe:
+			p.target = foe
+			p._windup = -1.0
+		return true
+	_flip_t -= think_time
+	if _flip_t <= 0.0:
+		_flip_t = rng.randf_range(1.0, 2.5)
+		if rng.randf() < 0.5:
+			_strafe = -_strafe
+	var away := (p.global_position - foe.global_position).normalized()
+	var side := away.orthogonal() * _strafe
+	var keep := r * KITE_KEEP
+	var v := side
+	if dist < keep * 0.85:
+		v = (away * 1.3 + side * 0.5).normalized()
+	elif dist > keep * 1.15:
+		v = (-away * 0.6 + side).normalized()
+	if on_move:
+		if p.target != foe:
+			p.target = foe
+	else:
+		p.target = null
+	if not p.move_to(p.global_position + v * KITE_STEP):
+		_strafe = -_strafe   # a wall: the other way
+		p.move_to(p.global_position + (away * 0.5 - side).normalized() * KITE_STEP)
+	return true
 
 
 func _doors() -> void:

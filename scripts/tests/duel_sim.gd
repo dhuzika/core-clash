@@ -125,6 +125,7 @@ func _duel() -> Dictionary:
 		var bot := DuelBot.new()
 		bot.foe = pair[1]
 		bot.rng.seed = _rng.randi()
+		bot.kite = _arg("nokite", "") == ""
 		pair[0].add_child(bot)
 		bots.append(bot)
 	await _frames(2)

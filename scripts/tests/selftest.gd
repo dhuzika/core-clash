@@ -94,6 +94,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_KITE") != "":
+		await _kite_checks(p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_SCIFIARENA") != "":
 		await _scifi_arena_checks(p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -437,6 +442,54 @@ func _core_break_checks(w: World, p: Player) -> void:
 	mm.time_left = saved.t
 	mm.core_phase = 0
 	mm.core_break_t = 0.0
+	await _wait(2)
+
+
+func _kite_checks(p: Player) -> void:
+	## The duel bot kites with a ranged weapon: it keeps moving between shots and still lands them.
+	await _clear_enemies()
+	Game.cheats["god"] = true
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+	var c := p.global_position + Vector2(0, -400)
+	_clear_area(Game.world.world_to_cell(c), 14)
+	var fighters := []
+	for b in [{"char": "archer", "order": "sylph", "main": "longbow", "off": "quiver"},
+			{"char": "knight", "order": "bastion", "main": "sword", "off": "shield"}]:
+		var f := Player.new()
+		f.remote = true
+		f.global_position = c + Vector2(-120 if fighters.is_empty() else 120, 0)
+		f.team = "player" if fighters.is_empty() else "raider"
+		Game.world.ysort.add_child(f)
+		DuelKit.apply(f, b, ["", "", ""])   # no skills: only the walking and the shots
+		fighters.append(f)
+	var archer: Player = fighters[0]
+	var knight: Player = fighters[1]
+	for pair in [[archer, knight], [knight, archer]]:
+		var bot := DuelBot.new()
+		bot.foe = pair[1]
+		pair[0].add_child(bot)
+	var moving := 0
+	var frames := 0
+	var dealt := 0.0
+	var last := knight.hp
+	for f in 60 * 8:
+		await get_tree().physics_frame
+		if archer.dead or knight.dead:
+			break
+		frames += 1
+		if archer.velocity.length() > 10.0:
+			moving += 1
+		dealt += maxf(0.0, last - knight.hp)
+		knight.hp = maxf(knight.hp, 50.0)   # keep the fight going
+		last = knight.hp
+		archer.hp = maxf(archer.hp, 50.0)
+	var share := float(moving) / maxf(1.0, frames)
+	_check("kite: a ranged bot keeps moving between shots", share > 0.5, "moving %d%% of the time" % int(share * 100.0))
+	_check("kite: ...and still shoots", dealt > 60.0, "%d damage in 8s" % int(dealt))
+	for f in fighters:
+		f.queue_free()
+	p.process_mode = Node.PROCESS_MODE_INHERIT
+	Game.cheats.erase("god")
 	await _wait(2)
 
 

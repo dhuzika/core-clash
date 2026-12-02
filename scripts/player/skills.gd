@@ -656,6 +656,11 @@ static func in_line(origin: Vector2, dir: Vector2, length: float, width: float, 
 	return out
 
 
+# Skill hits on the other PLAYER (PvE is unchanged), on top of Player.PVP_DAMAGE_MULT: the weapon
+# classes listed here deal this much (knight melee: closing the gap was a one-shot combo).
+const PVP_SKILL_MULT := {"sword": 0.75, "spear": 0.75, "club": 0.75, "axe": 0.75, "dagger": 0.75, "shield": 0.75}
+
+
 static func hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool = true) -> void:
 	if not is_instance_valid(e) or e.dead:
 		return
@@ -667,6 +672,8 @@ static func hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool 
 	if d.has("behind") and p.is_behind(e):
 		dmg *= float(d.behind)
 		Game.float_text(e.global_position + Vector2(0, -44), "Backstab!", Color(1, 0.6, 0.3))
+	if skill and e is Player and e != p:
+		dmg = pvp_skill_damage(dmg, String(d.get("class", "")))
 	if d.get("pierce_armor", false):   # ignores all armor (players' defense, monsters' armor / shields)
 		e.status["pierced"] = 1.0
 	e.take_damage(dmg, p, not skill)
@@ -699,6 +706,11 @@ static func hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool 
 	if d.has("knock"):
 		var away: Vector2 = (e.global_position - p.global_position).normalized()
 		e.force_move(away * float(d.knock), 0.18)
+
+
+static func pvp_skill_damage(dmg: float, cls: String) -> float:
+	## A skill hit from the other player: scaled by the weapon class's PvP factor.
+	return dmg * float(PVP_SKILL_MULT.get(cls, 1.0))
 
 
 # ================================================================ execute an active
@@ -786,6 +798,7 @@ static func execute(p: Player, id: String, aim: Vector2) -> bool:
 			pr.color = col
 			pr.boomerang = d.get("boomerang", false)
 			pr.weapon_class = d.class
+			pr.skill_shot = true
 			if id == "javelin" and p.has_skill("spear_pin"):
 				pr.effect = {"root": 1.5}
 			if id == "throwing_knife" and p._coat_poison_t > 0.0:

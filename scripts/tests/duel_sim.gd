@@ -53,6 +53,11 @@ func _run() -> void:
 	me.process_mode = Node.PROCESS_MODE_DISABLED
 	me.visible = false
 	_builds = DuelKit.all_builds()
+	if _arg("skilldmg", "") != "":
+		await _skill_damage(_arg("char", ""))
+		_out.close()
+		get_tree().quit()
+		return
 	var started := Time.get_ticks_msec()
 	for i in duels:
 		var line := await _duel()
@@ -149,3 +154,51 @@ func _desc(build: Dictionary, p: Player, bot: DuelBot, taken: float) -> Dictiona
 		"weapon": p.inventory.slots[Player.SLOT_WEAPON]["id"], "element": p.element,
 		"loadout": p.loadout.slice(0, 3), "hp_left": snappedf(maxf(0.0, p.hp) / p.max_hp, 0.001), "max_hp": snappedf(p.max_hp, 0.1),
 		"dmg_taken": snappedf(taken, 0.1), "casts": bot.casts, "ults": bot.ults, "blood_price": bot.paid}
+
+
+const SKIP_KINDS := ["stance", "barrier", "vault", "teleport", "kickback"]
+
+func _skill_damage(char_filter: String) -> void:
+	## --skilldmg=1 [--char=knight]: how much ONE use of every skill (and one basic attack) deals to a
+	## standing level-30 player (a Trickster archer: no shields or barriers), per build. One JSON line each.
+	var target_b := {"char": "archer", "order": "trickster", "main": "longbow", "off": "quiver"}
+	for b in _builds:
+		if char_filter != "" and b.char != char_filter:
+			continue
+		for id in [""] + DuelKit.skill_pool(b):
+			var kind := "basic" if id == "" else String(Skills.DEFS[id].kind)
+			if kind in SKIP_KINDS:
+				continue
+			_clear_arena()
+			var gap := 30.0
+			match kind:
+				"line": gap = 60.0
+				"dash", "blink": gap = 100.0
+				"throw", "shot", "rain", "rune_trap": gap = 150.0
+			var t := _fighter(target_b, "raider", _center + Vector2(gap / 2.0, 0))
+			var a := _fighter(b, "player", _center + Vector2(-gap / 2.0, 0))
+			if kind == "basic" and a.is_ranged():
+				a.global_position = _center + Vector2(-75.0, 0)
+				t.global_position = _center + Vector2(75.0, 0)
+			await _frames(3)
+			var hp0 := t.hp
+			var low := t.hp
+			if id == "":
+				a.target = t
+				for f in 180:
+					await get_tree().physics_frame
+					if t.hp < hp0:
+						break
+				low = t.hp
+			else:
+				var lo: Array[String] = [id, "", "", ""]
+				a.loadout = lo
+				a.cooldowns = [0.0, 0.0, 0.0, 0.0]
+				a.cast(0, t.global_position)
+				for f in 120:   # 2s: the hit plus the start of any bleed / burn
+					await get_tree().physics_frame
+					low = minf(low, t.hp)
+			_out.store_line(JSON.stringify({"char": b.char, "order": b.order, "main": b.main, "off": b.off,
+				"skill": id if id != "" else "(basic attack)", "kind": kind,
+				"dmg": snappedf(hp0 - low, 0.1), "pct": snappedf((hp0 - low) / t.max_hp, 0.001), "target_hp": snappedf(t.max_hp, 0.1)}))
+			await _cleanup()

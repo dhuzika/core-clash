@@ -15,6 +15,7 @@ var owner_creature: Creature
 var boomerang := false
 var weapon_class := ""
 var poison := false
+var skill_shot := false  # a player's skill (thrown axe / javelin / knife): PvP skill factor on players
 var pierce := false      # keeps flying through creatures (ballista bolts)
 var over_walls := false  # flies over player-built walls (towers)
 var on_hit: Callable     # if set, called with the creature instead of the normal damage
@@ -23,6 +24,7 @@ var shot: Dictionary = {}   # archer skill data: Skills.shot_hit / shot_impact h
 var shot_bounces := 0
 var shot_skip: Array = []
 var _returning := false
+var _had_owner := false   # shot by someone: if they're deleted mid-flight, their hit code can't run
 var _hit_list: Array = []
 
 var _travelled := 0.0
@@ -31,6 +33,7 @@ var _trail: Array[Vector2] = []
 
 func _ready() -> void:
 	z_index = 20
+	_had_owner = owner_creature != null
 
 
 func _physics_process(delta: float) -> void:
@@ -77,6 +80,9 @@ func _physics_process(delta: float) -> void:
 				Game.float_text(cr.global_position + Vector2(0, -40), "blown aside", Color(0.8, 1, 0.9))
 				continue
 			if not shot.is_empty() or on_hit.is_valid():
+				if _had_owner and not is_instance_valid(owner_creature):
+					queue_free()   # its shooter is gone (left the game, arena round over): the hit code went with it
+					return
 				if not shot.is_empty():
 					Skills.shot_hit(self, cr)
 				else:
@@ -87,7 +93,10 @@ func _physics_process(delta: float) -> void:
 				_hit_list.append(cr)
 				queue_free()
 				return
-			cr.take_damage(damage, owner_creature if is_instance_valid(owner_creature) else null)   # the shooter may have died since
+			var dmg := damage
+			if skill_shot and cr is Player and cr != owner_creature:
+				dmg = Skills.pvp_skill_damage(dmg, weapon_class)
+			cr.take_damage(dmg, owner_creature if is_instance_valid(owner_creature) else null)   # the shooter may have died since
 			if is_instance_valid(owner_creature) and owner_creature is Player:
 				owner_creature.on_dealt_damage(cr, damage, weapon_class)
 			if poison and not cr.dead:
@@ -123,7 +132,7 @@ func _turn_back() -> void:
 func _land() -> void:
 	if not shot.is_empty():
 		Skills.shot_impact(self, position)
-	elif on_impact.is_valid():
+	elif on_impact.is_valid() and (not _had_owner or is_instance_valid(owner_creature)):
 		on_impact.call(position)
 
 

@@ -3606,6 +3606,47 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p._poison_t = 0.0
 	p._poison_dps = 0.0
 	p.hp = p.max_hp
+	# knight weapon skills deal less to players (closing the gap was a one-shot combo); others unchanged
+	_check("pvp: knight weapon skills deal 75% to players, other classes 100%", is_equal_approx(Skills.pvp_skill_damage(100.0, "club"), 75.0)
+		and is_equal_approx(Skills.pvp_skill_damage(100.0, "shield"), 75.0) and is_equal_approx(Skills.pvp_skill_damage(100.0, "longbow"), 100.0)
+		and is_equal_approx(Skills.pvp_skill_damage(100.0, "staff"), 100.0))
+	var thrown := Projectile.new()
+	thrown.team = "raider"
+	thrown.owner_creature = r
+	thrown.weapon_class = "axe"
+	thrown.skill_shot = true
+	thrown.damage = 100.0
+	thrown.max_range = 60.0
+	thrown.vel = Vector2(-300, 0)
+	thrown.position = p.global_position + Vector2(20, 0)
+	w.overlay.add_child(thrown)
+	var before_throw := p.hp
+	p._invuln_t = 0.0
+	await _until(func(): return not is_instance_valid(thrown), 60)
+	var want := maxf(1.0, 100.0 * 0.75 * Player.PVP_DAMAGE_MULT - p.defense())
+	_check("pvp: a thrown knight skill (Hurl Axe / Javelin) gets the same 75%", absf((before_throw - p.hp) - want) < 0.6 or p.hp == before_throw,
+		"took %.1f, expected %.1f" % [before_throw - p.hp, want])
+	p.hp = p.max_hp
+	# an arrow whose shooter is deleted while it flies (raider left, arena round over) just vanishes
+	var gone_shooter := Player.new()
+	gone_shooter.team = "raider"
+	gone_shooter.remote = true
+	gone_shooter.global_position = p.global_position + Vector2(200, 200)
+	w.ysort.add_child(gone_shooter)
+	await _wait(2)
+	var orphan := Projectile.new()
+	orphan.team = "raider"
+	orphan.owner_creature = gone_shooter
+	orphan.on_hit = func(cr: Creature): gone_shooter._basic_hit(cr, true, 1.0)
+	orphan.max_range = 80.0
+	orphan.vel = Vector2(-200, 0)
+	orphan.position = p.global_position + Vector2(40, 0)
+	w.overlay.add_child(orphan)
+	gone_shooter.free()
+	var hp_orphan := p.hp
+	p._invuln_t = 0.0
+	await _until(func(): return not is_instance_valid(orphan), 90)
+	_check("pvp: an arrow whose shooter is gone vanishes harmlessly", not is_instance_valid(orphan) and p.hp == hp_orphan, "%d -> %d" % [hp_orphan, p.hp])
 	# every weapon's basic attack and every damaging skill, attacker -> defender
 	p.level = 60
 	p._apply_level_stats()

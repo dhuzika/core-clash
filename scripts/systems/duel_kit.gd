@@ -27,7 +27,8 @@ const WEAPON_LEVEL := 25
 const NECRO_SOULS := 60   # 3 raises: what the 5-minute staging would give
 const NECRO_KILLS := ["werewolf", "black_bear", "dire_wolf"]
 const AMMO := ["fire_arrows", "poison_arrows", "frost_arrows", "net_arrows", "tracer_arrows"]
-const RESET_TIMERS := ["_attack_cd", "_coat_poison_t", "_rage_t", "_invuln_t", "_fortress_t", "_fortress_cd", "_frenzy_t",
+const POTIONS := [["lesser_heal_potion", 25], ["greater_heal_potion", 2], ["unicorn_elixir", 2]]   # every arena / raid fighter
+const RESET_TIMERS := ["_heal_cd", "_attack_cd", "_coat_poison_t", "_rage_t", "_invuln_t", "_fortress_t", "_fortress_cd", "_frenzy_t",
 	"_frenzy_cd", "_unbreak_cd", "_bloodlet_t", "_avatar_t", "_citadel_t", "_hunt_t", "_starbound_t", "_ult_cd"]
 
 static var _weapons := {}
@@ -144,6 +145,8 @@ static func apply(p: Player, b: Dictionary, loadout: Array = [], rng: RandomNumb
 	p.inventory.slots[Player.SLOT_WEAPON] = {"id": weapon_item(String(b.main), off != ""), "count": 1}
 	p.inventory.slots[Player.SLOT_OFFHAND] = {"id": OFFHAND_ITEM[off], "count": 1} if off != "" else null
 	p.inventory.slots[Player.SLOT_ARMOR] = {"id": ARMOR, "count": 1}
+	for pot in POTIONS:
+		p.inventory.add(String(pot[0]), int(pot[1]))
 	if b.char == "archer":
 		for am in AMMO:
 			p.inventory.add(am, 99)

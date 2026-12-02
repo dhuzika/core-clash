@@ -658,7 +658,8 @@ static func in_line(origin: Vector2, dir: Vector2, length: float, width: float, 
 
 # Skill hits on the other PLAYER (PvE is unchanged), on top of Player.PVP_DAMAGE_MULT: the weapon
 # classes listed here deal this much (knight melee: closing the gap was a one-shot combo).
-const PVP_SKILL_MULT := {"sword": 0.75, "spear": 0.75, "club": 0.75, "axe": 0.75, "dagger": 0.75, "shield": 0.75}
+const PVP_SKILL_MULT := {"sword": 0.85, "spear": 0.85, "club": 0.85, "axe": 0.85, "dagger": 0.85, "shield": 0.85}
+const MELEE_KINDS := ["arc", "multi_arc", "dash", "around", "launch", "blink", "line"]   # count as melee hits on players
 
 
 static func hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool = true) -> void:
@@ -682,7 +683,8 @@ static func _hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool
 		dmg = pvp_skill_damage(dmg, String(d.get("class", "")))
 	if d.get("pierce_armor", false):   # ignores all armor (players' defense, monsters' armor / shields)
 		e.status["pierced"] = 1.0
-	e.take_damage(dmg, p, not skill)
+	# on a player, a melee skill is a melee hit (Parry / Brace / thorns answer it); monsters are unchanged
+	e.take_damage(dmg, p, not skill or (e is Player and String(d.get("kind", "")) in MELEE_KINDS))
 	if is_instance_valid(e):
 		e.status.erase("pierced")
 	p.on_dealt_damage(e, dmg, String(d.get("class", "")))

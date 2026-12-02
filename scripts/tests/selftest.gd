@@ -332,6 +332,25 @@ func _pvp_hotkey_checks(p: Player) -> void:
 	for id in ["spike_trap", "siege_bomb", "swiftness_potion"]:
 		p.inventory.remove(id, p.inventory.count_of(id))
 	hud.pvp_items = saved
+	# healing potions: a shared 3s cooldown
+	p.inventory.add("lesser_heal_potion", 3)
+	p._heal_cd = 0.0
+	p.hp = 10.0
+	var slot := -1
+	for i in p.inventory.bag_indices():
+		if p.inventory.slots[i] != null and p.inventory.slots[i]["id"] == "lesser_heal_potion":
+			slot = i
+	p.use_slot(slot)
+	var after_one := p.hp
+	p.use_slot(slot)
+	_check("healing potions: a second one within 3s doesn't work", after_one > 10.0 and p.hp == after_one and p.inventory.count_of("lesser_heal_potion") == 2,
+		"%d hp, %d left" % [p.hp, p.inventory.count_of("lesser_heal_potion")])
+	await _wait(int(60 * (Player.HEAL_POTION_CD + 0.2)))
+	p.use_slot(slot)
+	_check("...and after 3s it does", p.hp > after_one and p.inventory.count_of("lesser_heal_potion") == 1)
+	p.inventory.remove("lesser_heal_potion", p.inventory.count_of("lesser_heal_potion"))
+	p._heal_cd = 0.0
+	p.hp = p.max_hp
 	p.hp = p.max_hp
 
 
@@ -584,6 +603,8 @@ func _arena_checks(p: Player) -> void:
 	if not is_instance_valid(am.bot):
 		return
 	var bot := am.bot
+	_check("arena: both fighters bring 25 lesser, 2 greater healing potions and 2 unicorn elixirs", p.inventory.count_of("lesser_heal_potion") == 25
+		and p.inventory.count_of("greater_heal_potion") == 2 and p.inventory.count_of("unicorn_elixir") == 2 and am.bot.inventory.count_of("lesser_heal_potion") == 25)
 	_check("arena: you are level 30 with every skill maxed and the build's gear", p.level == 30 and p.char_class == "knight" and p.has_milestone("unbreakable")
 		and p.skill_rank("cleave") == Skills.MAX_RANK and p.inventory.slots[Player.SLOT_WEAPON]["id"] == DuelKit.weapon_item("sword", true)
 		and p.has_shield() and p.hp == p.max_hp, "lvl %d, %s, hp %d/%d" % [p.level, p.inventory.slots[Player.SLOT_WEAPON], p.hp, p.max_hp])
@@ -3883,8 +3904,8 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p._poison_dps = 0.0
 	p.hp = p.max_hp
 	# knight weapon skills deal less to players (closing the gap was a one-shot combo); others unchanged
-	_check("pvp: knight weapon skills deal 75% to players, other classes 100%", is_equal_approx(Skills.pvp_skill_damage(100.0, "club"), 75.0)
-		and is_equal_approx(Skills.pvp_skill_damage(100.0, "shield"), 75.0) and is_equal_approx(Skills.pvp_skill_damage(100.0, "longbow"), 100.0)
+	_check("pvp: knight weapon skills deal 85% to players, other classes 100%", is_equal_approx(Skills.pvp_skill_damage(100.0, "club"), 85.0)
+		and is_equal_approx(Skills.pvp_skill_damage(100.0, "shield"), 85.0) and is_equal_approx(Skills.pvp_skill_damage(100.0, "longbow"), 100.0)
 		and is_equal_approx(Skills.pvp_skill_damage(100.0, "staff"), 100.0))
 	var thrown := Projectile.new()
 	thrown.team = "raider"
@@ -3900,9 +3921,21 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p._invuln_t = 0.0
 	var wr_thrown: WeakRef = weakref(thrown)
 	await _until(func(): return wr_thrown.get_ref() == null, 60)
-	var want := maxf(1.0, 100.0 * 0.75 * Player.PVP_DAMAGE_MULT - p.defense())
-	_check("pvp: a thrown knight skill (Hurl Axe / Javelin) gets the same 75%", absf((before_throw - p.hp) - want) < 0.6 or p.hp == before_throw,
+	var want := maxf(1.0, 100.0 * 0.85 * Player.PVP_DAMAGE_MULT - p.defense())
+	_check("pvp: a thrown knight skill (Hurl Axe / Javelin) gets the same 85%", absf((before_throw - p.hp) - want) < 0.6 or p.hp == before_throw,
 		"took %.1f, expected %.1f" % [before_throw - p.hp, want])
+	p.hp = p.max_hp
+	# Parry answers the other player's melee hits (it only worked on monsters before)
+	p.stances["parry"] = 0.7
+	p._invuln_t = 0.0
+	var hp_parry := p.hp
+	r.status.erase("stun")
+	r.global_position = p.global_position + Vector2(30, 0)
+	p.take_damage(40.0, r, true)   # the raider's melee hit, point blank
+	_check("pvp: Parry blocks a player's melee hit and stuns them", p.hp == hp_parry and r.has_status("stun") and not p.stances.has("parry"),
+		"hp %d -> %d, stunned %s" % [hp_parry, p.hp, r.has_status("stun")])
+	r.status.erase("stun")
+	p.stances.erase("parry")
 	p.hp = p.max_hp
 	# an arrow whose shooter is deleted while it flies (raider left, arena round over) just vanishes
 	var gone_shooter := Player.new()

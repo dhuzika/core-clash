@@ -31,6 +31,7 @@ var rng := RandomNumberGenerator.new()
 var casts := {}           # skill id -> times cast
 var ults := 0
 var paid := 0             # Blood Price uses
+var potions := 0          # healing potions drunk
 
 var p: Player
 var _think := 0.0
@@ -57,6 +58,11 @@ func _physics_process(dt: float) -> void:
 	if _think > 0.0:
 		return
 	_think = think_time
+	if p.hp < p.max_hp * 0.4 and p._heal_cd <= 0.0 and not p.has_status("blind"):   # drinks like a player would
+		var before := p.hp
+		p.quick_potion()
+		if p.hp > before:
+			potions += 1
 	var dist := p.global_position.distance_to(foe.global_position)
 	if guard_point != Vector2.INF and foe.global_position.distance_to(guard_point) > guard_radius:
 		p.target = null   # the raider is outside: back to the core

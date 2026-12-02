@@ -59,6 +59,8 @@ var orders: Dictionary = {"bastion": 0, "blood": 0, "constellation": 0}
 var char_class := "knight"       # knight / archer / mage
 var kit: ClassKit = null         # class-only mechanics: ArcherKit (horse, tailwind...) / MageKit (undead, elements, time)
 var element := ""                # Elemental Mage: fire / water / air, chosen at 25 points (forever)
+const HEAL_POTION_CD := 3.0      # healing potions (and elixirs) share this cooldown
+var _heal_cd := 0.0
 const PVP_DAMAGE_MULT := 0.6     # every hit from the other player deals 60% (PvE damage is unchanged)
 var _pvp_hit_frame := -100        # frame of the last hit taken from the other player
 var _dot_src := ""                # the skill that poisoned / bled / burned us (arena report)
@@ -966,7 +968,7 @@ func _process(delta: float) -> void:
 		if not DefenseManager.mannable(Defs.obj(mw.get_object(manning))) or global_position.distance_to(mw.cell_pos(manning)) > INTERACT_RANGE + 40.0:
 			leave_machine()
 	for t in ["_attack_cd", "_coat_poison_t", "_rage_t", "_invuln_t", "_fortress_t", "_fortress_cd", "_frenzy_t", "_frenzy_cd",
-			"_unbreak_cd", "_bloodlet_t", "_avatar_t", "_citadel_t", "_hunt_t", "_starbound_t", "_ult_cd"]:
+			"_unbreak_cd", "_bloodlet_t", "_avatar_t", "_citadel_t", "_hunt_t", "_starbound_t", "_ult_cd", "_heal_cd"]:
 		set(t, get(t) - delta)
 	_since_combat += delta
 	if _rage_t <= 0.0:
@@ -2439,7 +2441,11 @@ func use_slot(i: int) -> void:
 		inventory.take_from_slot(i)
 		Game.float_text(global_position + Vector2(0, -40), Items.name_of(s["id"]), Color(0.8, 1, 0.9))
 		return
+	if (d.has("elixir") or (d.has("heal") and not d.has("food"))) and _heal_cd > 0.0:
+		msg("Healing potions are on cooldown (%.1fs)." % _heal_cd, Color(0.8, 0.9, 1))
+		return
 	if d.has("elixir"):
+		_heal_cd = HEAL_POTION_CD
 		hp = max_hp
 		status.clear()
 		_poison_t = 0.0
@@ -2508,6 +2514,8 @@ func use_slot(i: int) -> void:
 		inventory.take_from_slot(i)
 	elif d.has("heal"):
 		heal(float(d.heal))
+		if not d.has("food"):
+			_heal_cd = HEAL_POTION_CD
 		inventory.take_from_slot(i)
 	elif d.has("ring"):
 		var rs := SLOT_RING1 if inventory.slots[SLOT_RING1] == null else (SLOT_RING2 if inventory.slots[SLOT_RING2] == null else SLOT_RING1)
@@ -2864,6 +2872,16 @@ func take_damage(amount: float, attacker: Creature = null, melee: bool = false) 
 			_dot_by if is_instance_valid(_dot_by) else null)
 
 
+func _melee_from(attacker: Creature, melee: bool) -> bool:
+	## A melee hit (Parry, Brace, thorns, Shield Mastery react to these): a monster's swing or lunge,
+	## or the other player's melee attack or melee skill (Skills.hit passes melee for those).
+	if attacker == null or not is_instance_valid(attacker) or attacker.global_position.distance_to(global_position) >= 90.0:
+		return false
+	if attacker is Enemy:
+		return attacker.state in ["windup", "lunging", "recover"]
+	return attacker is Player and melee
+
+
 func _take_damage(amount: float, attacker: Creature = null, melee: bool = false) -> void:
 	if dead or _invuln_t > 0.0 or (Game.cheats.get("god", false) and not remote):
 		return
@@ -2873,16 +2891,15 @@ func _take_damage(amount: float, attacker: Creature = null, melee: bool = false)
 		amount *= PVP_DAMAGE_MULT
 		_pvp_hit_frame = Engine.get_process_frames()
 	if kit != null and amount > 0.0:
-		var melee_hit: bool = attacker is Enemy and attacker.state in ["windup", "lunging", "recover"] and attacker.global_position.distance_to(global_position) < 90.0
-		amount = kit.filter_damage(amount, attacker, melee_hit)
+		amount = kit.filter_damage(amount, attacker, _melee_from(attacker, melee))
 		if amount <= 0.0:
 			return
 	if attacker != null and amount > 0.0:
-		var is_melee: bool = attacker is Enemy and attacker.state in ["windup", "lunging", "recover"] and attacker.global_position.distance_to(global_position) < 90.0
+		var is_melee := _melee_from(attacker, melee)
 		if stances.has("evasion"):
 			Game.float_text(global_position + Vector2(0, -30), "dodge", Color(0.6, 1, 0.8))
 			return
-		if stances.has("brace") and attacker is Enemy and attacker.state == "lunging":
+		if stances.has("brace") and ((attacker is Enemy and attacker.state == "lunging") or (attacker is Player and is_melee)):
 			Skills.hit(self, attacker, float(Skills.ranked("brace", skill_rank("brace")).mult), {"stun": 2.0, "class": "spear"})
 			Game.float_text(global_position + Vector2(0, -44), "Impaled!", Color(1, 0.8, 0.4))
 			return

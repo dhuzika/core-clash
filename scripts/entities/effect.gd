@@ -90,6 +90,9 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, radius * k, Color(color, 0.25))
 			draw_arc(Vector2.ZERO, radius, 0, TAU, 40, Color(color, 0.9), 2.0)
 		"arc":
+			if angle >= 179.0 or radius <= 0.5:   # a full swing: a ring (a polygon that wide can't be drawn)
+				draw_circle(Vector2.ZERO, maxf(radius, 1.0) * (0.7 + k * 0.3), Color(color, 0.35 * (1.0 - k)))
+				return
 			var pts := PackedVector2Array([Vector2.ZERO])
 			var half := deg_to_rad(angle)
 			for i in 13:

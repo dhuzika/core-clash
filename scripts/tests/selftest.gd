@@ -94,6 +94,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_SCIFIARENA") != "":
+		await _scifi_arena_checks(p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_RAIDDEF") != "":
 		await _raid_defense_checks(p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -432,6 +437,37 @@ func _core_break_checks(w: World, p: Player) -> void:
 	mm.time_left = saved.t
 	mm.core_phase = 0
 	mm.core_break_t = 0.0
+	await _wait(2)
+
+
+func _scifi_arena_checks(p: Player) -> void:
+	## Arena / Raid vs Bot: the sci-fi characters (alien, android, human) as builds.
+	await _clear_enemies()
+	var bot := Player.new()
+	bot.remote = true
+	bot.global_position = p.global_position + Vector2(0, 3000)
+	Game.world.ysort.add_child(bot)
+	await _wait(2)
+	var bad := []
+	var n := 0
+	for b in DuelKit.all_builds(["alien", "android", "human"]):
+		n += 1
+		DuelKit.apply(bot, b)
+		var w = bot.inventory.slots[Player.SLOT_WEAPON]
+		var o = bot.inventory.slots[Player.SLOT_OFFHAND]
+		var pool := DuelKit.skill_pool(b)
+		var ok: bool = bot.char_class == b.char and bot.orders.get(b.order, 0) == DuelKit.ORDER_POINTS and w != null \
+			and Items.get_def(w.id).get("class", "") == b.main and (o == null) == (String(b.off) == "") and bot.kit != null \
+			and bot.loadout.slice(0, 3).all(func(id): return id in pool) and bot.inventory.count_of("lesser_heal_potion") == 25
+		if not ok:
+			bad.append(DuelKit.describe(b))
+		if OS.get_environment("SCIFI_STATS") != "" and String(b.off) == "":
+			print("STAT %s/%s weapon %s hit %.1f def %.1f hp %d" % [b.char, b.main, w.id if w else "-", bot.attack_damage(), bot.defense(), int(bot.max_hp)])
+	_check("scifi: every alien / android / human build gets its class, sub-class, weapon, off-hand, skills and potions (%d builds)" % n, bad.is_empty() and n > 30, ", ".join(bad))
+	_check("scifi: two-handed sci-fi weapons get no off-hand", not DuelKit.offhand_allowed("android", "rifle") and not DuelKit.offhand_allowed("human", "minigun")
+		and DuelKit.offhand_allowed("alien", "claws") and DuelKit.offhand_allowed("human", "drone"))
+	_check("scifi: the setup screen lists them", "alien" in DuelKit.CHARS and "android" in DuelKit.CHARS and "human" in DuelKit.CHARS)
+	bot.queue_free()
 	await _wait(2)
 
 

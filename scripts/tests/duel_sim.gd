@@ -52,7 +52,7 @@ func _run() -> void:
 	me.remove_from_group("creatures")   # the local player watches from the side, out of the fight
 	me.process_mode = Node.PROCESS_MODE_DISABLED
 	me.visible = false
-	_builds = DuelKit.all_builds()
+	_builds = DuelKit.all_builds(DuelKit.CHARS if _arg("all", "") != "" else (["alien", "android", "human"] if _arg("scifi", "") != "" else DuelKit.MEDIEVAL_CHARS))
 	if _arg("skilldmg", "") != "":
 		await _skill_damage(_arg("char", ""))
 		_out.close()

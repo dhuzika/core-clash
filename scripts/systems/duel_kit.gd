@@ -3,23 +3,30 @@ class_name DuelKit
 ## Used by Arena vs Bot (ArenaMode) and by the PvP balance lab (scripts/tests/duel_sim.gd).
 ##
 ## A build is a Dictionary: {char, order, main, off, element}
-##   char     knight / archer / mage
+##   char     knight / archer / mage (medieval), alien / android / human (sci-fi)
 ##   order    the sub-class (all 30 points go there: its 25-point ultimate + the 30-point milestone)
 ##   main     the weapon class in the main hand
-##   off      "shield" / "quiver" / "tome" or "" (no off-hand)
+##   off      the class's off-hand (shield / quiver / tome / carapace / shield_gen / riot_shield) or ""
 ##   element  Elemental Mage only: fire / water / air ("" = random)
 ## Everything else is the same for everyone: level 30, every weapon tree of the class at level 25
 ## (all skills learned and fully upgraded), the best common weapon of its class, iron armor.
 
-const CHARS := ["knight", "archer", "mage"]
-const CHAR_NAMES := {"knight": "Knight", "archer": "Archer", "mage": "Mage"}
+const MEDIEVAL_CHARS := ["knight", "archer", "mage"]
+const CHARS := ["knight", "archer", "mage", "alien", "android", "human"]
+const CHAR_NAMES := {"knight": "Knight", "archer": "Archer", "mage": "Mage", "alien": "Alien", "android": "Android", "human": "Human"}
 const MAINS := {"knight": ["sword", "spear", "club", "axe", "dagger"],
 	"archer": ["shortbow", "longbow", "crossbow", "sling", "knife"],
-	"mage": ["staff", "wand", "scepter", "ritual", "runes"]}
+	"mage": ["staff", "wand", "scepter", "ritual", "runes"],
+	"alien": ["claws", "glaive", "blaster", "psi", "lash"],
+	"android": ["blade", "fist", "rifle", "smg", "launcher"],
+	"human": ["carbine", "shotgun", "minigun", "flamer", "drone", "robot", "aircraft"]}
 const ORDERS_OF := {"knight": ["bastion", "blood", "constellation"], "archer": ["sylph", "outrider", "trickster"],
-	"mage": ["necromancer", "elemental", "chronomancer"]}
-const OFFHAND := {"knight": "shield", "archer": "quiver", "mage": "tome"}
-const OFFHAND_ITEM := {"shield": "iron_shield", "quiver": "feather_quiver", "tome": "jungle_codex"}
+	"mage": ["necromancer", "elemental", "chronomancer"], "alien": ["reptilian", "grey", "cephalid"],
+	"android": ["juggernaut", "infiltrator", "exterminator"], "human": ["engineer", "trooper", "soldier"]}
+const OFFHAND := {"knight": "shield", "archer": "quiver", "mage": "tome", "alien": "carapace", "android": "shield_gen", "human": "riot_shield"}
+# mid-tier off-hands (the sci-fi ones match the Iron Shield: 3 armor + 10 health vs 4 armor)
+const OFFHAND_ITEM := {"shield": "iron_shield", "quiver": "feather_quiver", "tome": "jungle_codex",
+	"carapace": "synth_shell", "shield_gen": "shield_emitter", "riot_shield": "legion_shield"}
 const ARMOR := "iron_armor"
 const LEVEL := 30
 const ORDER_POINTS := 30
@@ -35,15 +42,18 @@ static var _weapons := {}
 
 
 static func offhand_allowed(char_class: String, main: String) -> bool:
-	## Every spear and every staff is two-handed.
-	return not ((char_class == "knight" and main == "spear") or (char_class == "mage" and main == "staff"))
+	## Every spear and every staff is two-handed; so are the sci-fi weapons with no one-handed version
+	## (glaive, rifle, launcher, shotgun, minigun, flamethrower).
+	if (char_class == "knight" and main == "spear") or (char_class == "mage" and main == "staff"):
+		return false
+	return weapon_item(main, true) != ""
 
 
-static func all_builds() -> Array:
+static func all_builds(chars: Array = MEDIEVAL_CHARS) -> Array:
 	## The builds the balance lab plays: knights with and without a shield, archers with a quiver,
-	## mages with a tome (staff: none).
+	## mages with a tome (staff: none). Medieval only unless `chars` says otherwise.
 	var out := []
-	for c in CHARS:
+	for c in chars:
 		for o in ORDERS_OF[c]:
 			for m in MAINS[c]:
 				var allowed := offhand_allowed(c, m)
@@ -58,6 +68,7 @@ static func all_builds() -> Array:
 
 static func weapon_item(main: String, one_hand: bool) -> String:
 	## The best COMMON weapon of a class (no dungeon-only or rare drops), by damage per second.
+	## "" if there is none (e.g. no one-handed glaive).
 	var key := "%s|%s" % [main, one_hand]
 	if _weapons.has(key):
 		return _weapons[key]
@@ -66,7 +77,7 @@ static func weapon_item(main: String, one_hand: bool) -> String:
 	for id in Items.defs:
 		var d: Dictionary = Items.defs[id]
 		if not d.get("weapon", false) or String(d.get("class", "")) != main or d.get("dungeon", false) \
-				or d.has("rarity") or d.get("world", "") == "scifi":
+				or d.has("rarity") or (d.get("world", "") == "scifi") != (main in Skills.SCIFI_CLASSES):
 			continue
 		if one_hand and d.get("two_handed", false):
 			continue

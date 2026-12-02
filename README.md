@@ -113,7 +113,7 @@ Buildings have health now: the attacker breaks walls and defenses (right click; 
 Wall Breaker hit harder). Monsters attack both players. The defender's computer runs the match (scripts/net/).
 Practice modes (main menu): **Arena vs Bot** (1v1 a bot on a flat field) and **Raid vs Bot** (raid a random bot base:
 small / medium / large, 6 min, 3 lives, 4 Siege Bombs, the bot defends inside, core broken by right-click 2 × 15s).
-Both: pick any build for you and the bot, level 30 with everything maxed, a 20s prep, and a post-fight report of
+Both: pick any build for you and the bot (all six classes: Knight, Archer, Mage, Alien, Android, Human), level 30 with everything maxed, a 20s prep, and a post-fight report of
 damage and crowd control per skill. F2 changes the builds.
 Dev test: `godot --headless --path . -- --skip-class --nettest=host` + `... --nettest=client` (add `--ntmode=deaths|timeout`).
 

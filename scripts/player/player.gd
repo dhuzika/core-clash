@@ -59,6 +59,8 @@ var orders: Dictionary = {"bastion": 0, "blood": 0, "constellation": 0}
 var char_class := "knight"       # knight / archer / mage
 var kit: ClassKit = null         # class-only mechanics: ArcherKit (horse, tailwind...) / MageKit (undead, elements, time)
 var element := ""                # Elemental Mage: fire / water / air, chosen at 25 points (forever)
+const PVP_DAMAGE_MULT := 0.6     # every hit from the other player deals 60% (PvE damage is unchanged)
+var _pvp_hit_frame := -100        # frame of the last hit taken from the other player
 var remote := false              # 1v1 host: this Player is the raider, driven by the other computer
 var net_proxy := false           # 1v1 raider's own screen: a mirror of the host's copy; input goes to the host
 var peer_id := 0
@@ -868,6 +870,14 @@ func move_mult() -> float:
 	var fast_k := 2.5 if Game.cheats.get("fast", false) and not remote else 1.0
 	var kit_k := kit.speed_mult() if kit != null else 1.0
 	return slow_k * buff_mult * (1.0 + speed_bonus()) * fast_k * kit_k
+
+
+func poison(dps: float, t: float) -> void:
+	## Poison / burn / bleed has no attacker, but it lands in the same frame as the hit that
+	## applied it: if that hit came from the other player, the damage over time is PvP-scaled too.
+	if Engine.get_process_frames() - _pvp_hit_frame <= 1:
+		dps *= PVP_DAMAGE_MULT
+	super(dps, t)
 
 
 func add_status(n: String, t: float) -> void:
@@ -2797,6 +2807,9 @@ func take_damage(amount: float, attacker: Creature = null, melee: bool = false) 
 		return
 	if kit != null and kit.frozen():
 		return
+	if attacker is Player and attacker != self and amount > 0.0:   # player vs player: fights last longer
+		amount *= PVP_DAMAGE_MULT
+		_pvp_hit_frame = Engine.get_process_frames()
 	if kit != null and amount > 0.0:
 		var melee_hit: bool = attacker is Enemy and attacker.state in ["windup", "lunging", "recover"] and attacker.global_position.distance_to(global_position) < 90.0
 		amount = kit.filter_damage(amount, attacker, melee_hit)

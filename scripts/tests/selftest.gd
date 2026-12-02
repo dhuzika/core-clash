@@ -3480,6 +3480,39 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p.cast(0, r.global_position)
 	await _wait(10)
 	_check("pvp: defender's skill hurts the raider", r.hp < rh, "%d -> %d" % [rh, r.hp])
+	# PvP damage multiplier: the same hit hurts a player less when it comes from the other player
+	var bump := Enemy.new()
+	w.ysort.add_child(bump)
+	bump.global_position = p.global_position + Vector2(400, 400)
+	var from_pvp := 0.0
+	var from_pve := 0.0
+	for attempt in 20:   # dodges can eat a hit: retry until both land
+		p.hp = p.max_hp
+		p._invuln_t = 0.0
+		p.take_damage(50.0, r)
+		from_pvp = maxf(from_pvp, p.max_hp - p.hp)
+		p.hp = p.max_hp
+		p._invuln_t = 0.0
+		p.take_damage(50.0, bump)
+		from_pve = maxf(from_pve, p.max_hp - p.hp)
+	p._invuln_t = 0.0
+	bump.queue_free()
+	var pdef := p.defense()
+	_check("pvp: player hits deal %d%% (PvE unchanged)" % int(Player.PVP_DAMAGE_MULT * 100), absf(from_pvp - maxf(1.0, 50.0 * Player.PVP_DAMAGE_MULT - pdef)) < 0.5 and absf(from_pve - maxf(1.0, 50.0 - pdef)) < 0.5,
+		"pvp %.1f, pve %.1f, defense %.1f" % [from_pvp, from_pve, pdef])
+	p.hp = p.max_hp
+	p.take_damage(1.0, r)
+	p.poison(100.0, 3.0)
+	var pvp_poison: float = p._poison_dps
+	p._poison_t = 0.0
+	p._poison_dps = 0.0
+	await _wait(3)
+	p.poison(100.0, 3.0)
+	_check("pvp: poison from the other player's hit is scaled, creature poison isn't", absf(pvp_poison - 100.0 * Player.PVP_DAMAGE_MULT) < 0.01 and absf(p._poison_dps - 100.0) < 0.01,
+		"pvp %.1f, pve %.1f" % [pvp_poison, p._poison_dps])
+	p._poison_t = 0.0
+	p._poison_dps = 0.0
+	p.hp = p.max_hp
 	# every weapon's basic attack and every damaging skill, attacker -> defender
 	p.level = 60
 	p._apply_level_stats()
@@ -3497,9 +3530,12 @@ func _pvp_checks(w: World, p: Player) -> void:
 		p.hp = p.max_hp
 		r.target = p
 		r._attack_cd = 0.0
-		await _wait(70)
-		if p.hp >= p.max_hp:
-			basic_fail.append(cls)
+		var low := p.hp
+		for step in 14:   # watch the lowest hp: a small PvP hit can regen back before the end
+			await _wait(5)
+			low = minf(low, p.hp)
+		if low >= p.max_hp:
+			basic_fail.append("%s (dodge %.2f, def %.1f, dist %d, ammo %s)" % [cls, p.dodge_chance(), p.defense(), int(r.global_position.distance_to(p.global_position)), str(r.inventory.slots[Player.SLOT_WEAPON])])
 		r.target = null
 		r.stop()
 	_check("pvp: every weapon's basic attack hurts the other player", basic_fail.is_empty(), str(basic_fail))

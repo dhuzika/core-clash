@@ -62,6 +62,8 @@ var element := ""                # Elemental Mage: fire / water / air, chosen at
 const HEAL_POTION_CD := 3.0      # healing potions (and elixirs) share this cooldown
 var _heal_cd := 0.0
 const PVP_DAMAGE_MULT := 0.6     # every hit from the other player deals 60% (PvE damage is unchanged)
+const PVP_ARMOR_K := 40.0        # PvP: armor cuts a share, defense / (defense + 40), instead of a flat amount per hit
+                                 # (flat armor left fast weapons doing 1 damage a bullet): 7 def = 15%, 20 def = 33%
 var _pvp_hit_frame := -100        # frame of the last hit taken from the other player
 var _dot_src := ""                # the skill that poisoned / bled / burned us (arena report)
 var _dot_by: Player = null
@@ -2891,6 +2893,17 @@ func _melee_from(attacker: Creature, melee: bool) -> bool:
 	return attacker is Player and melee
 
 
+func armor_reduce(amount: float, pvp: bool) -> float:
+	## Monsters: armor takes a flat amount off every hit. The other player: armor takes a share
+	## (fast weapons with small hits stay useful against heavy armor).
+	if has_status("pierced"):
+		return maxf(1.0, amount)
+	var d := maxf(0.0, defense())
+	if pvp:
+		return maxf(1.0, amount * (1.0 - d / (d + PVP_ARMOR_K)))
+	return maxf(1.0, amount - d)
+
+
 func _take_damage(amount: float, attacker: Creature = null, melee: bool = false) -> void:
 	if dead or _invuln_t > 0.0 or (Game.cheats.get("god", false) and not remote):
 		return
@@ -2957,7 +2970,7 @@ func _take_damage(amount: float, attacker: Creature = null, melee: bool = false)
 		if _citadel_t > 0.0:
 			attacker.take_damage(amount * 0.5, self)
 			amount *= 0.3
-		amount = maxf(1.0, amount - (0.0 if has_status("pierced") else defense()))
+		amount = armor_reduce(amount, attacker is Player and attacker != self)
 		if not blocked:
 			_gain_resolve(amount)
 		if is_melee:

@@ -466,6 +466,12 @@ func _scifi_arena_checks(p: Player) -> void:
 	_check("scifi: every alien / android / human build gets its class, sub-class, weapon, off-hand, skills and potions (%d builds)" % n, bad.is_empty() and n > 30, ", ".join(bad))
 	_check("scifi: two-handed sci-fi weapons get no off-hand", not DuelKit.offhand_allowed("android", "rifle") and not DuelKit.offhand_allowed("human", "minigun")
 		and DuelKit.offhand_allowed("alien", "claws") and DuelKit.offhand_allowed("human", "drone"))
+	DuelKit.apply(bot, {"char": "human", "order": "trooper", "main": "carbine", "off": "riot_shield"})
+	var dd := bot.defense()
+	var pv := bot.armor_reduce(15.0, true)
+	var pve := bot.armor_reduce(15.0, false)
+	_check("armor: against a player it takes a share (a 15-damage bullet still hurts), against monsters a flat amount",
+		dd >= 10.0 and absf(pv - 15.0 * (1.0 - dd / (dd + Player.PVP_ARMOR_K))) < 0.01 and pv > 5.0 and pve == maxf(1.0, 15.0 - dd), "def %.1f: pvp %.1f, pve %.1f" % [dd, pv, pve])
 	_check("scifi: the setup screen lists them", "alien" in DuelKit.CHARS and "android" in DuelKit.CHARS and "human" in DuelKit.CHARS)
 	bot.queue_free()
 	await _wait(2)

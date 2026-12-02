@@ -307,8 +307,21 @@ func _arena_checks(p: Player) -> void:
 	setup._fight()
 	await _wait(5)
 	var am := ArenaMode.current
-	_check("arena: Fight! starts a round", am != null and is_instance_valid(am.bot) and not get_tree().paused and am.round_no == 1)
-	if am == null or not is_instance_valid(am.bot):
+	_check("arena: Fight! starts with a prep: no bot yet", am != null and am.bot == null and am._prep > 0.0 and not get_tree().paused and am.round_no == 1)
+	if am == null:
+		return
+	# during the prep you choose your skills (Tab -> set_loadout); they're kept for the fight
+	p.set_loadout(0, "parry")
+	p.set_loadout(1, "whirlwind")
+	p.global_position += Vector2(-60, 40)   # wander off during the prep
+	p.cooldowns[0] = 5.0
+	await _wait(10)
+	am.start_now()   # Enter
+	await _wait(3)
+	_check("arena: ending the prep brings the bot in, you back at the start with your skills", is_instance_valid(am.bot) and am._prep <= 0.0
+		and p.loadout[0] == "parry" and p.loadout[1] == "whirlwind" and p.cooldowns[0] == 0.0
+		and absf(p.global_position.distance_to(am.bot.global_position) - ArenaMode.START_GAP) < 4.0, "%s, dist %d" % [p.loadout, p.global_position.distance_to(am.bot.global_position) if is_instance_valid(am.bot) else -1])
+	if not is_instance_valid(am.bot):
 		return
 	var bot := am.bot
 	_check("arena: you are level 30 with every skill maxed and the build's gear", p.level == 30 and p.char_class == "knight" and p.has_milestone("unbreakable")
@@ -330,8 +343,9 @@ func _arena_checks(p: Player) -> void:
 	await _until(func(): return am.score[0] == 1, 60)
 	_check("arena: killing the bot wins the round", am.score == [1, 0], str(am.score))
 	await _until(func(): return am.round_no == 2, 60 * 5)
-	_check("arena: the next round starts by itself, everyone fresh", am.round_no == 2 and is_instance_valid(am.bot) and am.bot != bot and not am.bot.dead
-		and p.hp == p.max_hp and am.bot.loadout[0] == "frost_nova", "round %d, hp %d/%d" % [am.round_no, p.hp, p.max_hp])
+	_check("arena: the next round starts by itself (no prep), everyone fresh, your skills kept", am.round_no == 2 and is_instance_valid(am.bot) and am.bot != bot
+		and not am.bot.dead and am._prep <= 0.0 and p.hp == p.max_hp and am.bot.loadout[0] == "frost_nova" and p.loadout[0] == "parry",
+		"round %d, hp %d/%d, %s" % [am.round_no, p.hp, p.max_hp, p.loadout])
 	# lose a round: you don't respawn the normal way, the next round brings you back
 	await _wait(10)
 	for i in 30:

@@ -3,12 +3,15 @@ extends Node
 ## Arena vs Bot: you 1v1 a bot. Both are level 30 with everything maxed (DuelKit), on a flat
 ## empty clearing at the map's spawn: no monsters, always midday, PvP damage rules.
 ## Rounds restart on their own 3s after someone falls. F2 opens the setup to change the builds.
+## After Fight! (and after changing builds) there's a PREP_TIME prep with no bot yet: choose your
+## skills with Tab, Enter starts the fight early. Then everyone is reset and the bot comes in.
 ## The bot is DuelBot, the same one the PvP balance lab uses.
 
 const START_GAP := 210.0     # px between you and the bot at the start of a round (both on screen)
 const ARENA_R := 40          # tiles of cleared ground around the centre
 const ROUND_DELAY := 3.0     # seconds after a kill before the next round
 const COUNTDOWN := 2.0       # the bot waits this long at the start of a round
+const PREP_TIME := 20.0      # seconds to pick your skills before the first round of a matchup
 
 static var current: ArenaMode = null
 
@@ -23,6 +26,9 @@ var bot: Player = null
 var _center := Vector2.ZERO
 var _next_t := -1.0          # > 0: seconds until the next round
 var _countdown := 0.0
+var _prep := 0.0             # > 0: prep time left (no bot yet)
+var _prep_next := false      # the next round starts with a prep
+var _bot_lo: Array = []      # the bot's Q/W/E for this round (picked when the round is set up)
 var _last_build := {}        # your build last round: your Q/W/E are kept while it stays the same
 var _label: Label
 
@@ -59,6 +65,7 @@ func begin(you_build: Dictionary, foe_build: Dictionary, slots: Array) -> void:
 	bot_slots = slots.duplicate()
 	if _center == Vector2.ZERO:
 		_setup_world()
+	_prep_next = true
 	_new_round()
 
 
@@ -95,11 +102,33 @@ func bot_loadout(rng: RandomNumberGenerator) -> Array:
 func _new_round() -> void:
 	_next_t = -1.0
 	round_no += 1
+	if is_instance_valid(bot):
+		bot.queue_free()
+	bot = null
+	_ready_you()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	_bot_lo = bot_loadout(rng)
+	Game.message("Round %d: you (%s) vs the bot (%s)." % [round_no, DuelKit.describe(you), DuelKit.describe(foe)], Color(1, 0.9, 0.5))
+	var ult := String(Orders.ultimate({String(foe.order): DuelKit.ORDER_POINTS}).get("name", "-"))
+	if foe.order == "elemental":
+		var el := String(foe.get("element", ""))
+		ult = String(Orders.element_ult(el, 1).name) if el in Orders.ELEMENTS else "a random element's first ultimate"
+	Game.message("Bot skills: %s.  Ultimate: %s." % [", ".join(_bot_lo.filter(func(id): return id != "").map(
+		func(id): return Skills.DEFS[id].name)), ult], Color(1, 0.75, 0.6))
+	if _prep_next:
+		_prep_next = false
+		_prep = PREP_TIME
+		Game.message("PREP: press Tab to choose your Q / W / E skills. The fight starts in %ds (Enter: start now)." % int(PREP_TIME), Color(0.6, 1, 0.8))
+	else:
+		_spawn_bot()
+
+
+func _ready_you() -> void:
+	## Clear the field and put you at your start: full health, cooldowns ready, your Q/W/E kept.
 	for g in ["allies", "undead_minions", "enemies"]:
 		for n in get_tree().get_nodes_in_group(g):
 			n.queue_free()
-	if is_instance_valid(bot):
-		bot.queue_free()
 	_clear_arena()
 	Game.time = Game.DAY_LENGTH * 0.5
 	var p := Game.player
@@ -112,6 +141,19 @@ func _new_round() -> void:
 	p.teleport(_center + Vector2(-START_GAP / 2.0, 0), true)
 	DuelKit.apply(p, you, p.loadout if _last_build == you else [])
 	_last_build = you.duplicate()
+
+
+func start_now() -> void:
+	## End the prep: everyone back to the start, fresh, and the bot comes in.
+	if _prep <= 0.0:
+		return
+	_prep = 0.0
+	_ready_you()
+	_spawn_bot()
+
+
+func _spawn_bot() -> void:
+	var p := Game.player
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	bot = Player.new()
@@ -119,7 +161,7 @@ func _new_round() -> void:
 	bot.remote = true
 	bot.global_position = _center + Vector2(START_GAP / 2.0, 0)
 	Game.world.ysort.add_child(bot)
-	DuelKit.apply(bot, foe, bot_loadout(rng), rng)
+	DuelKit.apply(bot, foe, _bot_lo, rng)
 	bot.display_name = "Bot"
 	bot.face_toward(p.global_position)
 	var brain := DuelBot.new()
@@ -127,9 +169,6 @@ func _new_round() -> void:
 	brain.delay = COUNTDOWN
 	bot.add_child(brain)
 	_countdown = COUNTDOWN
-	Game.message("Round %d: you (%s) vs the bot (%s)." % [round_no, DuelKit.describe(you), DuelKit.describe(foe)], Color(1, 0.9, 0.5))
-	Game.message("Bot skills: %s.  Ultimate: %s." % [", ".join(bot.loadout.slice(0, 3).filter(func(s): return s != "").map(
-		func(s): return Skills.DEFS[s].name)), String(bot.current_ultimate().get("name", "-"))], Color(1, 0.75, 0.6))
 
 
 func _process(delta: float) -> void:
@@ -140,7 +179,12 @@ func _process(delta: float) -> void:
 	if p.dead:
 		p._respawn_t = 999.0   # the arena brings you back for the next round, not the normal respawn
 	_countdown -= delta
-	if _next_t > 0.0:
+	if _prep > 0.0:
+		_prep -= delta
+		if _prep <= 0.0:
+			_prep = 0.01
+			start_now()
+	elif _next_t > 0.0:
 		_next_t -= delta
 		if _next_t <= 0.0:
 			_new_round()
@@ -160,7 +204,9 @@ func _process(delta: float) -> void:
 
 func _update_label() -> void:
 	var top := "ARENA   You %d  –  %d Bot%s   ·   Round %d" % [score[0], score[1], "   (%d draws)" % draws if draws > 0 else "", round_no]
-	if _countdown > 0.0 and _next_t <= 0.0:
+	if _prep > 0.0:
+		top += "   ·   PREP %ds: Tab to choose your skills, Enter to start now" % ceili(_prep)
+	elif _countdown > 0.0 and _next_t <= 0.0:
 		top += "   ·   the bot starts in %d..." % ceili(_countdown)
 	elif _next_t > 0.0:
 		top += "   ·   next round in %d..." % ceili(_next_t)
@@ -171,6 +217,11 @@ func _update_label() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and _prep > 0.0 \
+			and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
+		get_viewport().set_input_as_handled()
+		start_now()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
 		get_viewport().set_input_as_handled()
 		get_tree().current_scene.add_child(ArenaSetup.new())

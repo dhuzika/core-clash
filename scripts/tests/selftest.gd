@@ -281,7 +281,44 @@ func _run() -> void:
 	get_tree().quit(1 if _fails > 0 else 0)
 
 
+func _arena_report() -> ArenaReport:
+	for n in get_tree().current_scene.get_children():
+		if n is ArenaReport and not n.is_queued_for_deletion():
+			return n
+	return null
+
+
+func _combat_log_checks(p: Player) -> void:
+	# the post-fight report's log: damage and crowd control filed under the skill that did it
+	var r := Player.new()
+	r.team = "raider"
+	r.remote = true
+	r.global_position = p.global_position + Vector2(30, 0)
+	Game.world.ysort.add_child(r)
+	await _wait(2)
+	DuelKit.apply(r, {"char": "knight", "order": "blood", "main": "club", "off": ""}, ["smash", "", ""])
+	DuelKit.apply(p, {"char": "knight", "order": "bastion", "main": "sword", "off": ""}, ["cleave", "", ""])
+	r.global_position = p.global_position + Vector2(30, 0)
+	await _wait(2)
+	CombatLog.begin()
+	r.cast(0, p.global_position)   # Smash: damage + stun
+	await _wait(5)
+	p.status.erase("stun")
+	p.cast(0, r.global_position)   # Cleave
+	await _wait(5)
+	CombatLog.active = false
+	var took := CombatLog.table(p)
+	var dealt := CombatLog.table(r)
+	var smash: Dictionary = took[0] if not took.is_empty() else {}
+	_check("combat log: the bot's Smash is listed with its damage and its stun", smash.get("src", "") == "Smash" and float(smash.get("dmg", 0)) > 0.0
+		and float(smash.get("cc", {}).get("stun", 0.0)) > 0.0, str(took))
+	_check("combat log: your Cleave on the bot is listed", not dealt.is_empty() and dealt[0].src == "Cleave" and dealt[0].dmg > 0.0, str(dealt))
+	r.queue_free()
+	await _wait(2)
+
+
 func _arena_checks(p: Player) -> void:
+	await _combat_log_checks(p)
 	await _clear_enemies()
 	# the setup screen
 	var setup := ArenaSetup.new()
@@ -342,6 +379,19 @@ func _arena_checks(p: Player) -> void:
 		await _wait(1)
 	await _until(func(): return am.score[0] == 1, 60)
 	_check("arena: killing the bot wins the round", am.score == [1, 0], str(am.score))
+	await _until(func(): return _arena_report() != null, 60 * 3)
+	var rep := _arena_report()
+	_check("arena: the post-fight report opens and pauses the game", rep != null and get_tree().paused)
+	var took := CombatLog.table(p)
+	var dealt := CombatLog.table(bot)
+	var bot_skills := bot.loadout.filter(func(id): return id != "").map(func(id): return String(Skills.DEFS[id].name))
+	_check("arena: the report lists the damage you took per bot skill", not took.is_empty()
+		and took.all(func(r): return r.src in bot_skills or r.src.begins_with("Basic attack") or r.src.ends_with("(R)") or r.src.ends_with("(over time)") or r.src.begins_with("Summon")),
+		str(took.map(func(r): return "%s %d" % [r.src, r.dmg])))
+	_check("arena: ...and the damage you dealt (the test's finishing blow isn't a skill: \"Other\")", not dealt.is_empty()
+		and dealt.any(func(r): return r.dmg > 300.0), str(dealt.map(func(r): return "%s %d" % [r.src, r.dmg])))
+	if rep != null:
+		rep._next()   # Enter
 	await _until(func(): return am.round_no == 2, 60 * 5)
 	_check("arena: the next round starts by itself (no prep), everyone fresh, your skills kept", am.round_no == 2 and is_instance_valid(am.bot) and am.bot != bot
 		and not am.bot.dead and am._prep <= 0.0 and p.hp == p.max_hp and am.bot.loadout[0] == "frost_nova" and p.loadout[0] == "parry",
@@ -356,6 +406,9 @@ func _arena_checks(p: Player) -> void:
 		await _wait(1)
 	await _until(func(): return am.score[1] == 1, 60)
 	_check("arena: dying loses the round", p.dead and am.score == [1, 1], str(am.score))
+	await _until(func(): return _arena_report() != null, 60 * 3)
+	if _arena_report() != null:
+		_arena_report()._next()
 	await _until(func(): return am.round_no == 3, 60 * 8)
 	_check("arena: you're back for the next round, at your start", am.round_no == 3 and not p.dead and p.hp == p.max_hp
 		and p.global_position.distance_to(am.bot.global_position) > 180.0, "dead %s, dist %d" % [p.dead, p.global_position.distance_to(am.bot.global_position)])

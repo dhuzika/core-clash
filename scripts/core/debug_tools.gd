@@ -72,6 +72,8 @@ func _apply_setup() -> void:
 		get_tree().current_scene.add_child(setup)
 		if "--arena-fight" in _args:
 			setup._fight.call_deferred()
+			if "--arena-now" in _args:   # skip the prep
+				(func(): ArenaMode.current.start_now()).call_deferred()
 	var w := Game.world
 	if "--give" in _args:
 		for it in [["wood", 60], ["stone", 40], ["gel", 10], ["wood_wall", 20], ["door", 2], ["campfire", 1], ["raw_meat", 3]]:

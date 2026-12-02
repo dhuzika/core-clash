@@ -61,6 +61,8 @@ var kit: ClassKit = null         # class-only mechanics: ArcherKit (horse, tailw
 var element := ""                # Elemental Mage: fire / water / air, chosen at 25 points (forever)
 const PVP_DAMAGE_MULT := 0.6     # every hit from the other player deals 60% (PvE damage is unchanged)
 var _pvp_hit_frame := -100        # frame of the last hit taken from the other player
+var _dot_src := ""                # the skill that poisoned / bled / burned us (arena report)
+var _dot_by: Player = null
 var remote := false              # 1v1 host: this Player is the raider, driven by the other computer
 var net_proxy := false           # 1v1 raider's own screen: a mirror of the host's copy; input goes to the host
 var peer_id := 0
@@ -877,6 +879,9 @@ func poison(dps: float, t: float) -> void:
 	## applied it: if that hit came from the other player, the damage over time is PvP-scaled too.
 	if Engine.get_process_frames() - _pvp_hit_frame <= 1:
 		dps *= PVP_DAMAGE_MULT
+	if CombatLog.source != "":   # the arena report files its ticks under the skill that applied it
+		_dot_src = CombatLog.source
+		_dot_by = CombatLog.who
 	super(dps, t)
 
 
@@ -894,6 +899,7 @@ func add_status(n: String, t: float) -> void:
 		t *= kit.status_mult(n)
 		if t <= 0.0:
 			return
+	CombatLog.status(self, n, t)
 	super(n, t)
 
 
@@ -1355,6 +1361,12 @@ func _arrow_effect(t: Creature, fx: Dictionary) -> void:
 
 
 func _basic_hit(t: Creature, ranged: bool = false, mult: float = 1.0) -> void:
+	var prev := CombatLog.push(CombatLog.source if CombatLog.source != "" else "Basic attack", self)
+	_basic_hit_impl(t, ranged, mult)
+	CombatLog.pop(prev)
+
+
+func _basic_hit_impl(t: Creature, ranged: bool = false, mult: float = 1.0) -> void:
 	if has_status("blind") and randf() < 0.5:   # blinded (Mirage Snare): half your attacks miss
 		Game.float_text(t.global_position + Vector2(0, -30), "miss", Color(0.8, 0.7, 1))
 		return
@@ -1628,6 +1640,13 @@ func _starlight_trail() -> void:
 
 
 func cast_ultimate(m: Vector2) -> bool:
+	var prev := CombatLog.push("%s (R)" % String(current_ultimate().get("name", "Ultimate")), self)
+	var ok := _cast_ultimate(m)
+	CombatLog.pop(prev)
+	return ok
+
+
+func _cast_ultimate(m: Vector2) -> bool:
 	var u := current_ultimate()
 	if u.is_empty():
 		msg("No ultimate yet — reach 25 points in one of your sub-classes (Tab).", Color(0.8, 0.8, 1))
@@ -2803,6 +2822,15 @@ func action_progress() -> float:
 
 # ================================================================ health
 func take_damage(amount: float, attacker: Creature = null, melee: bool = false) -> void:
+	var hp0 := hp
+	var was_dead := dead
+	_take_damage(amount, attacker, melee)
+	if CombatLog.active and not was_dead and hp < hp0:
+		CombatLog.damage(self, attacker if is_instance_valid(attacker) else null, hp0 - maxf(hp, 0.0), _dot_src,
+			_dot_by if is_instance_valid(_dot_by) else null)
+
+
+func _take_damage(amount: float, attacker: Creature = null, melee: bool = false) -> void:
 	if dead or _invuln_t > 0.0 or (Game.cheats.get("god", false) and not remote):
 		return
 	if kit != null and kit.frozen():
@@ -2902,7 +2930,7 @@ func take_damage(amount: float, attacker: Creature = null, melee: bool = false) 
 		amount = maxf(0.0, hp - 1.0)
 	if amount > 0.0 and hp - roundf(amount) <= 0.0 and kit != null and kit.prevent_death():
 		amount = maxf(0.0, hp - 1.0)
-	super(amount, attacker, melee)
+	super.take_damage(amount, attacker, melee)
 	if dead:
 		return
 	if kit != null:

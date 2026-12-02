@@ -2,14 +2,15 @@ class_name ArenaMode
 extends Node
 ## Arena vs Bot: you 1v1 a bot. Both are level 30 with everything maxed (DuelKit), on a flat
 ## empty clearing at the map's spawn: no monsters, always midday, PvP damage rules.
-## Rounds restart on their own 3s after someone falls. F2 opens the setup to change the builds.
+## When someone falls, the post-fight report (ArenaReport: damage and crowd control per skill,
+## both ways) opens; Enter starts the next round. F2 opens the setup to change the builds.
 ## After Fight! (and after changing builds) there's a PREP_TIME prep with no bot yet: choose your
 ## skills with Tab, Enter starts the fight early. Then everyone is reset and the bot comes in.
 ## The bot is DuelBot, the same one the PvP balance lab uses.
 
 const START_GAP := 210.0     # px between you and the bot at the start of a round (both on screen)
 const ARENA_R := 40          # tiles of cleared ground around the centre
-const ROUND_DELAY := 3.0     # seconds after a kill before the next round
+const ROUND_DELAY := 1.5     # seconds after a kill before the report opens
 const COUNTDOWN := 2.0       # the bot waits this long at the start of a round
 const PREP_TIME := 20.0      # seconds to pick your skills before the first round of a matchup
 
@@ -29,6 +30,9 @@ var _countdown := 0.0
 var _prep := 0.0             # > 0: prep time left (no bot yet)
 var _prep_next := false      # the next round starts with a prep
 var _bot_lo: Array = []      # the bot's Q/W/E for this round (picked when the round is set up)
+var _fight_t := 0.0          # how long this round's fight has lasted
+var _waiting := false        # the round is over and the report is up: the next round starts once it's closed
+var _result := ""
 var _last_build := {}        # your build last round: your Q/W/E are kept while it stays the same
 var _label: Label
 
@@ -101,6 +105,7 @@ func bot_loadout(rng: RandomNumberGenerator) -> Array:
 
 func _new_round() -> void:
 	_next_t = -1.0
+	_waiting = false
 	round_no += 1
 	if is_instance_valid(bot):
 		bot.queue_free()
@@ -169,6 +174,10 @@ func _spawn_bot() -> void:
 	brain.delay = COUNTDOWN
 	bot.add_child(brain)
 	_countdown = COUNTDOWN
+	_fight_t = 0.0
+	CombatLog.begin()
+	p._dot_src = ""   # nothing from last round carries over
+	p._dot_by = null
 
 
 func _process(delta: float) -> void:
@@ -179,6 +188,11 @@ func _process(delta: float) -> void:
 	if p.dead:
 		p._respawn_t = 999.0   # the arena brings you back for the next round, not the normal respawn
 	_countdown -= delta
+	if _waiting:   # the report (or the setup opened from it) was closed: next round
+		_new_round()
+		return
+	if is_instance_valid(bot) and not bot.dead and not p.dead and _next_t <= 0.0:
+		_fight_t += delta
 	if _prep > 0.0:
 		_prep -= delta
 		if _prep <= 0.0:
@@ -187,19 +201,35 @@ func _process(delta: float) -> void:
 	elif _next_t > 0.0:
 		_next_t -= delta
 		if _next_t <= 0.0:
-			_new_round()
+			show_report()
 	elif is_instance_valid(bot) and (p.dead or bot.dead):
+		CombatLog.active = false
 		if p.dead and bot.dead:
 			draws += 1
+			_result = "Both fell: a draw"
 			Game.message("Both fell: a draw.", Color(0.9, 0.9, 0.9))
 		elif bot.dead:
 			score[0] += 1
+			_result = "You win the round!"
 			Game.message("You win the round!", Color(0.5, 1, 0.5))
 		else:
 			score[1] += 1
+			_result = "The bot wins the round"
 			Game.message("The bot wins the round.", Color(1, 0.5, 0.45))
 		_next_t = ROUND_DELAY
 	_update_label()
+
+
+func show_report() -> void:
+	## The post-fight report; closing it (Enter / Next round / the setup's Resume) starts the next round.
+	_next_t = -1.0
+	_waiting = true
+	var r := ArenaReport.new()
+	r.you = Game.player
+	r.bot = bot
+	r.fight_time = _fight_t
+	r.title = "Round %d: %s   (You %d – %d Bot)" % [round_no, _result, score[0], score[1]]
+	get_tree().current_scene.add_child(r)
 
 
 func _update_label() -> void:
@@ -209,7 +239,7 @@ func _update_label() -> void:
 	elif _countdown > 0.0 and _next_t <= 0.0:
 		top += "   ·   the bot starts in %d..." % ceili(_countdown)
 	elif _next_t > 0.0:
-		top += "   ·   next round in %d..." % ceili(_next_t)
+		top += "   ·   " + _result
 	var bot_hp := ""
 	if is_instance_valid(bot) and not bot.dead:
 		bot_hp = "  (%d / %d hp)" % [int(bot.hp), int(bot.max_hp)]

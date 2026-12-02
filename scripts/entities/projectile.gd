@@ -15,6 +15,7 @@ var owner_creature: Creature
 var boomerang := false
 var weapon_class := ""
 var poison := false
+var source_name := ""    # the skill it belongs to (arena report)
 var skill_shot := false  # a player's skill (thrown axe / javelin / knife): PvP skill factor on players
 var pierce := false      # keeps flying through creatures (ballista bolts)
 var over_walls := false  # flies over player-built walls (towers)
@@ -96,6 +97,7 @@ func _physics_process(delta: float) -> void:
 			var dmg := damage
 			if skill_shot and cr is Player and cr != owner_creature:
 				dmg = Skills.pvp_skill_damage(dmg, weapon_class)
+			var prev := CombatLog.push(source_name if source_name != "" else CombatLog.source, owner_creature as Player if is_instance_valid(owner_creature) else null)
 			cr.take_damage(dmg, owner_creature if is_instance_valid(owner_creature) else null)   # the shooter may have died since
 			if is_instance_valid(owner_creature) and owner_creature is Player:
 				owner_creature.on_dealt_damage(cr, damage, weapon_class)
@@ -103,6 +105,7 @@ func _physics_process(delta: float) -> void:
 				cr.poison(3.0 + (owner_creature.level if is_instance_valid(owner_creature) else 1) * 0.4, 4.0)
 			for k in effect:
 				cr.add_status(k, float(effect[k]))
+			CombatLog.pop(prev)
 			if boomerang or pierce:
 				_hit_list.append(cr)
 				continue

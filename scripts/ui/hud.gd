@@ -481,7 +481,7 @@ func _process(delta: float) -> void:
 
 	_death.visible = p.dead
 	if p.dead:
-		_death.text = "You are dead\nrespawning in %d" % ceili(p._respawn_t)
+		_death.text = "You are dead\nthe next round is coming" if ArenaMode.current != null else "You are dead\nrespawning in %d" % ceili(p._respawn_t)
 
 	if _craft_win.visible:
 		_craft_t -= delta

@@ -662,6 +662,12 @@ const PVP_SKILL_MULT := {"sword": 0.75, "spear": 0.75, "club": 0.75, "axe": 0.75
 
 
 static func hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool = true) -> void:
+	var prev := CombatLog.push(String(d.get("name", CombatLog.source if CombatLog.source != "" else ("Skill" if skill else "Basic attack"))), p)
+	_hit(p, e, mult, d, skill)
+	CombatLog.pop(prev)
+
+
+static func _hit(p: Player, e: Creature, mult: float, d: Dictionary, skill: bool = true) -> void:
 	if not is_instance_valid(e) or e.dead:
 		return
 	var dmg := p.attack_damage() * mult * p.skill_mult(skill) * p.situational_mult(e)
@@ -715,6 +721,13 @@ static func pvp_skill_damage(dmg: float, cls: String) -> float:
 
 # ================================================================ execute an active
 static func execute(p: Player, id: String, aim: Vector2) -> bool:
+	var prev := CombatLog.push(String(DEFS[id].name) if DEFS.has(id) else id, p)
+	var ok := _execute(p, id, aim)
+	CombatLog.pop(prev)
+	return ok
+
+
+static func _execute(p: Player, id: String, aim: Vector2) -> bool:
 	var d: Dictionary = ranked(id, p.skill_rank(id))
 	d["class"] = DEFS[id].class
 	if p.kit != null:
@@ -799,6 +812,7 @@ static func execute(p: Player, id: String, aim: Vector2) -> bool:
 			pr.boomerang = d.get("boomerang", false)
 			pr.weapon_class = d.class
 			pr.skill_shot = true
+			pr.source_name = String(d.name)
 			if id == "javelin" and p.has_skill("spear_pin"):
 				pr.effect = {"root": 1.5}
 			if id == "throwing_knife" and p._coat_poison_t > 0.0:

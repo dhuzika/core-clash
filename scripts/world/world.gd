@@ -698,6 +698,49 @@ const SCIFI_GEAR := {1: ["scrap_talons", "scrap_glaive", "scrap_blaster", "circu
 		"plasma_gatling", "spore_torch", "chitin_bulwark", "hive_drone_rig", "chitin_golem", "xeno_bomber", "engineer_rig", "medal_of_valor", "targeting_chip"]}
 
 
+# Gear you can't craft: each kind of place has its own (items.json "exclusive")
+const EXCLUSIVE_CHANCE := {"outpost": 0.6, "station": 0.6, "citadel": 0.75, "supply": 0.4, "elite": 0.1}
+const BASE_SOURCE := {"military_base": "outpost", "research_station": "station", "hive_citadel": "citadel"}
+static var _exclusive := {}
+
+
+static func exclusives(source: String) -> Array:
+	if _exclusive.is_empty():
+		for id in Items.defs:
+			var src := String(Items.defs[id].get("exclusive", ""))
+			if src != "":
+				if not _exclusive.has(src):
+					_exclusive[src] = []
+				_exclusive[src].append(id)
+	return _exclusive.get(source, [])
+
+
+func roll_exclusive(source: String, force: bool = false) -> String:
+	## Maybe one of this place's exclusive items ("" = not this time). Prefers what your class can use.
+	if not force and randf() >= float(EXCLUSIVE_CHANCE.get(source, 0.0)):
+		return ""
+	var all := exclusives(source)
+	if all.is_empty():
+		return ""
+	var p := Game.player
+	var mine := all.filter(func(id): return p == null or Items.class_owner(String(id)) in ["", p.char_class])
+	var pool: Array = mine if not mine.is_empty() else all
+	return String(pool[randi() % pool.size()])
+
+
+func base_source_at(c: Vector2i) -> String:
+	## Which big base this cell belongs to ("outpost" / "station" / "citadel", "" = none).
+	var best := ""
+	var bd := 20.0
+	for q in layout.pois:
+		if BASE_SOURCE.has(q.type):
+			var d := Vector2(q.cell).distance_to(Vector2(c))
+			if d < bd:
+				bd = d
+				best = BASE_SOURCE[q.type]
+	return best
+
+
 static func scifi_tier(lvl: int) -> int:
 	return 1 if lvl < 12 else (2 if lvl < 22 else 3)
 
@@ -728,6 +771,9 @@ func roll_scifi_drop(lvl: int) -> Array:
 		got.append([e[0], n])
 	if randf() < 0.4:
 		got.append([scifi_gear(scifi_tier(lvl)), 1])
+	var ex := roll_exclusive("elite")
+	if ex != "":
+		got.append([ex, 1])
 	return got
 
 
@@ -768,10 +814,19 @@ func open_chest(c: Vector2i) -> Array:
 		return []
 	if od.get("armory", false):
 		var got_a := _roll_armory(level_at(c))
+		var ex_a := roll_exclusive(base_source_at(c))
+		if ex_a != "":
+			got_a.append([ex_a, 1])
+			Game.message("Inside: %s! (only found here)" % Items.name_of(ex_a), Color(1, 0.8, 0.3))
 		set_object(c, Defs.O_ARMORY_OPEN)
 		return got_a
 	if od.get("scrate", false):
 		var got_s := _roll_scifi_loot(level_at(c), od.get("rich", false))
+		if supply_drop != null and supply_drop.phase == "down" and supply_drop.cell == c:
+			var ex_s := roll_exclusive("supply")
+			if ex_s != "":
+				got_s.append([ex_s, 1])
+				Game.message("The supply drop held %s! (only found in supply drops)" % Items.name_of(ex_s), Color(1, 0.8, 0.3))
 		set_object(c, Defs.O_SUPPLY_CRATE_OPEN)
 		return got_s
 	if od.has("dchest"):

@@ -208,6 +208,13 @@ Sci-fi world, early game only so far (levels 1-30):
   warning and its direction; it lands guarded and is a military crate. Gone after 4 minutes.
 - Sci-fi loot tiers: 1 colony, 2 colony edge / outer wilds, 3 deep wilds (the top crafted gear); sci-fi elites drop
   sci-fi parts and often gear.
+- **Exclusive gear** (items.json "exclusive", World.roll_exclusive): never craftable, rarer than the top crafted tier:
+  military outpost armories (Officer's Carbine, Breacher Gauntlet, Confiscated Xeno Blaster, Marine Exo-Plate, Combat
+  Jump Boots, Commander's Signet), research station armories (Prototype Railgun, Psi Amplifier, Prototype Plasma
+  Thrower, Phase-Weave Suit, Gravity Boots, Quantum Loop), hive citadel caches (Royal Stingers, Hivemind Edge, Royal
+  Spore Cannon, Royal Carapace, Hive Crown, Royal Guard Greaves), supply drops (Paratrooper SMG, Sky-Watch Drone,
+  Drop-Trooper Glaive, Paratrooper Vest, Airborne Boots, Drop Beacon), elites (Hunter's Trophy, Veteran's Band).
+  Drops favor what your class can use.
 - **Crashed UFOs** in the Xeno Wilds (right click: 3 waves of aliens — Alien Soldiers,
   Brutes, xeno creatures, then the UFO Overseer — scripts/systems/ufo_event.gd; beat them and it drops alien alloy,
   maybe a UFO core: Alloy Plate Armor, Saucer Core amulet).

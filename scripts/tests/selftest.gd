@@ -1520,6 +1520,34 @@ func _scifi_rework_live_checks(w2: World, p: Player) -> void:
 	var rj = JSON.parse_string(FileAccess.get_file_as_string("res://data/recipes.json"))
 	var salv2 := (rj as Array).filter(func(r): return r.result in ["servo_motor", "power_cell", "synth_fiber", "psi_membrane"]).size()
 	_check("salvage recipes: servo motors, power cells, synth fiber, psi membranes from common parts", salv2 == 4, str(salv2))
+	# exclusive gear: only from bases, supply drops and elites (never craftable)
+	var bad_ex := []
+	var crafted := {}
+	for r in Items.recipes:
+		crafted[String(r.result)] = true
+	for src in ["outpost", "station", "citadel", "supply", "elite"]:
+		for id in World.exclusives(src):
+			if crafted.has(id) or Items.get_def(id).get("world", "") != "scifi" or not ResourceLoader.exists("res://assets/items/%s.png" % id) \
+					or not World.is_equipment(id) or not String(Items.get_def(id).desc).contains("Only"):
+				bad_ex.append(id)
+	_check("exclusive gear: weapons, armor, boots, rings and amulets per source, none craftable, all with icons",
+		World.exclusives("outpost").size() >= 6 and World.exclusives("station").size() >= 6 and World.exclusives("citadel").size() >= 6
+		and World.exclusives("supply").size() >= 6 and World.exclusives("elite").size() >= 2 and bad_ex.is_empty(), str(bad_ex))
+	var kinds_ex := {}
+	for src in ["outpost", "station", "citadel", "supply"]:
+		for id in World.exclusives(src):
+			var dx := Items.get_def(id)
+			for k in ["weapon", "armor", "boots", "ring", "amulet"]:
+				if dx.has(k) and not (k == "armor" and (dx.has("boots") or dx.has("shield"))):
+					kinds_ex[k] = true
+	_check("exclusive gear covers weapons, body armor, boots, rings and amulets", kinds_ex.size() == 5, str(kinds_ex.keys()))
+	var out_poi = w2.layout.pois.filter(func(q): return q.type == "military_base")
+	_check("armories know which base they're in", not out_poi.is_empty() and w2.base_source_at(out_poi[0].cell + Vector2i(2, 1)) == "outpost")
+	var picks_ok := true
+	for k2 in 30:
+		var ex := w2.roll_exclusive("citadel", true)
+		picks_ok = picks_ok and ex in World.exclusives("citadel") and Items.class_owner(ex) in ["", p.char_class]
+	_check("exclusive drops favor gear your class can use", picks_ok)
 	var sb_med := Items.recipes.filter(func(r): return r.result == "siege_bomb" and r.ingredients.has("ant_powder"))
 	var sb_sci := Items.recipes.filter(func(r): return r.result == "siege_bomb" and r.ingredients.has("volatile_charge"))
 	_check("crafting shows only recipes you can make in this world (the medieval Siege Bomb recipe is hidden here)",

@@ -4405,6 +4405,196 @@ OBJECTS.extend([
 ])
 
 
+# ================================================================= sci-fi rework (objects 161+)
+def _isolated(fn):
+    """New art must not touch the shared random stream (every later sprite would change)."""
+    def run():
+        state = rnd.getstate()
+        rnd.seed(hash(fn.__name__) & 0xffff)
+        try:
+            return fn()
+        finally:
+            rnd.setstate(state)
+    return run
+
+
+def o_pallets():
+    img = new(64)
+    shadow(img, 32, 61, 16, 3)
+    wood, dark = hexc("a07848"), hexc("6a4a2a")
+    for k, y0 in enumerate((56, 50, 44)):          # three pallets stacked, a bit crooked
+        dx = (k % 2) * 2 - 1
+        rect(img, 16 + dx, y0 - 3, 47 + dx, y0, wood)
+        rect(img, 16 + dx, y0 - 3, 47 + dx, y0 - 3, mul(wood, 1.2))
+        for x in (17, 30, 44):
+            rect(img, x + dx, y0 - 1, x + dx + 2, y0 + 1, dark)
+        for x in range(18, 46, 5):
+            put(img, x + dx, y0 - 2, dark)
+    return img
+
+
+def o_mutant_tree():
+    img = new(64)
+    shadow(img, 32, 61, 13, 3)
+    trunk = hexc("5a4a3a")
+    for y in range(36, 61):                          # twisted trunk
+        x = 31 + int(math.sin(y * 0.35) * 2)
+        rect(img, x, y, x + 3, y, trunk)
+    for cx, cy, r in ((24, 30, 9), (40, 28, 10), (32, 20, 9), (30, 33, 7)):
+        blob(img, cx, cy, r, r * 0.8, hexc("6a8a2a"), light=0.4, speck=0.12, speck_col=hexc("b0e040"))
+    for cx, cy in ((22, 26), (41, 22), (34, 31)):   # glowing pustules
+        put(img, cx, cy, hexc("e0ff70")); put(img, cx + 1, cy, hexc("a0d040"))
+    return img
+
+
+def o_cargo():
+    img = new(64)
+    shadow(img, 32, 61, 22, 3)
+    body = hexc("b05a32")
+    rect(img, 8, 36, 56, 60, body)
+    rect(img, 8, 36, 56, 37, mul(body, 1.3))
+    rect(img, 8, 59, 56, 60, mul(body, 0.6))
+    for x in range(10, 56, 4):                       # corrugated sides
+        rect(img, x, 39, x, 58, mul(body, 0.78))
+    rect(img, 44, 38, 54, 58, mul(body, 0.9))        # doors
+    rect(img, 49, 38, 49, 58, mul(body, 0.55))
+    rect(img, 46, 46, 47, 50, hexc("c0c4c8")); rect(img, 51, 46, 52, 50, hexc("c0c4c8"))
+    for _ in range(14):
+        put(img, rnd.randint(9, 55), rnd.randint(37, 59), hexc("6a3a22"))
+    rect(img, 14, 42, 30, 47, hexc("e8e4d8"))        # faded logo
+    rect(img, 15, 43, 29, 46, mul(body, 1.1))
+    return img
+
+
+def o_broken_mech():
+    img = new(64)
+    shadow(img, 32, 61, 17, 3)
+    yel, dark, metal = hexc("d0a030"), hexc("3a3a40"), hexc("8a9098")
+    rect(img, 14, 54, 26, 60, dark); rect(img, 38, 54, 50, 60, dark)       # feet
+    rect(img, 18, 44, 22, 54, metal); rect(img, 42, 44, 46, 54, metal)     # legs
+    rect(img, 16, 30, 48, 45, yel)                                          # body, slumped
+    rect(img, 16, 30, 48, 31, mul(yel, 1.25))
+    for x in range(17, 48, 6):
+        rect(img, x, 40, x + 2, 41, dark)                                   # hazard stripes
+    rect(img, 26, 33, 38, 38, hexc("1a2228")); put(img, 29, 35, hexc("ff4020"))  # dead cockpit
+    rect(img, 48, 36, 58, 39, metal); rect(img, 56, 39, 59, 50, metal)     # one arm hanging
+    rect(img, 6, 42, 16, 45, metal)
+    for _ in range(10):
+        put(img, rnd.randint(16, 48), rnd.randint(31, 45), hexc("7a5a28"))
+    return img
+
+
+def o_generator():
+    img = new(64)
+    shadow(img, 32, 61, 16, 3)
+    body = hexc("5a6a52")
+    rect(img, 16, 38, 48, 60, body)
+    rect(img, 16, 38, 48, 39, mul(body, 1.3))
+    for y in range(42, 58, 3):                        # vents
+        rect(img, 19, y, 32, y, mul(body, 0.6))
+    rect(img, 36, 42, 45, 50, hexc("2a2e30"))
+    blob(img, 40, 46, 2.5, 2.5, hexc("ffd040"), light=0.6)   # still a little charge left
+    rect(img, 22, 30, 25, 38, hexc("4a4e52")); rect(img, 21, 28, 26, 30, hexc("6a6e72"))   # exhaust
+    rect(img, 47, 52, 56, 53, hexc("2a2a2a")); rect(img, 56, 53, 57, 60, hexc("2a2a2a"))   # cable
+    return img
+
+
+def o_planter():
+    img = new(64)
+    shadow(img, 32, 61, 16, 3)
+    box = hexc("8a8e92")
+    rect(img, 15, 48, 49, 60, box)
+    rect(img, 15, 48, 49, 49, mul(box, 1.25))
+    rect(img, 17, 46, 47, 48, hexc("4a3a2a"))        # soil
+    for x in range(18, 47, 3):                        # overgrown greens
+        h = rnd.randint(6, 16)
+        for t in range(h):
+            put(img, x + (t % 3 == 0), 46 - t, rnd.choice([hexc("4a9a3a"), hexc("6ab84a"), hexc("3a7a2a")]))
+    for cx, cy in ((22, 36), (34, 33), (43, 37)):
+        blob(img, cx, cy, 2.5, 2.5, hexc("90e070"), light=0.5)
+    return img
+
+
+def o_carcass():
+    img = new(64)
+    shadow(img, 32, 61, 22, 3)
+    bone = hexc("d8d0bc")
+    for k in range(6):                                # a ribcage arching out of the moss
+        x0 = 12 + k * 8
+        for t in range(18):
+            a = t / 17.0 * math.pi
+            x = x0 + int(math.cos(a) * 3)
+            y = 60 - int(math.sin(a) * (14 + (k % 3) * 3))
+            put(img, x, y, bone); put(img, x + 1, y, mul(bone, 0.8))
+    rect(img, 10, 57, 56, 59, mul(bone, 0.85))        # spine
+    blob(img, 54, 52, 6, 5, hexc("c8bfa8"), light=0.4)   # skull
+    put(img, 55, 51, hexc("3a2a4a")); put(img, 52, 51, hexc("3a2a4a"))
+    for _ in range(12):
+        put(img, rnd.randint(12, 54), rnd.randint(44, 59), hexc("8a50b0"))
+    return img
+
+
+def o_psi_bloom():
+    img = new(64)
+    shadow(img, 32, 61, 10, 3)
+    for t in range(18):                               # stalk
+        put(img, 32 + int(math.sin(t * 0.4)), 60 - t, hexc("5a3a7a"))
+    for k in range(7):                                # petals
+        a = k / 7.0 * math.tau
+        blob(img, 32 + int(math.cos(a) * 8), 36 + int(math.sin(a) * 5), 4, 3, hexc("d070f0"), light=0.55)
+    blob(img, 32, 36, 4, 4, hexc("ffe0ff"), light=0.7)
+    for cx, cy in ((20, 50), (44, 52)):
+        blob(img, cx, cy, 3, 2, hexc("9a50c0"), light=0.4)
+    return img
+
+
+def o_armory(state):
+    img = new(64)
+    shadow(img, 32, 61, 18, 3)
+    steel = hexc("5a6066") if state != "open" else hexc("3a3e42")
+    rect(img, 12, 30, 52, 60, steel)
+    rect(img, 12, 30, 52, 31, mul(steel, 1.35))
+    rect(img, 31, 31, 32, 60, mul(steel, 0.6))        # two doors
+    for y in (36, 44, 52):
+        rect(img, 15, y, 28, y, mul(steel, 0.75)); rect(img, 35, y, 49, y, mul(steel, 0.75))
+    if state == "sealed":
+        rect(img, 24, 40, 39, 47, hexc("2a1414"))
+        rect(img, 26, 42, 37, 45, hexc("e03028"))     # red seal light
+        for x in range(13, 52, 6):
+            rect(img, x, 56, x + 2, 57, hexc("e0b020"))
+    elif state == "ready":
+        rect(img, 24, 40, 39, 47, hexc("142a1a"))
+        rect(img, 26, 42, 37, 45, hexc("40ff80"))
+    else:
+        rect(img, 13, 31, 30, 59, hexc("1a1c1e"))    # door hanging open, empty inside
+    return img
+
+
+def o_chitin_wall():
+    img = new(64)
+    shadow(img, 32, 62, 17, 3)
+    base = hexc("7a6a34")
+    for y in range(24, 63):
+        for x in range(15, 49):
+            put(img, x, y, mul(base, rnd.uniform(0.85, 1.08)))
+    for k in range(4):                                # overlapping plates
+        y0 = 26 + k * 9
+        for x in range(15, 49):
+            put(img, x, y0 + int(abs(math.sin(x * 0.4)) * 2), mul(base, 1.35))
+    for cx in (20, 32, 44):                           # spikes on top
+        for t in range(8):
+            put(img, cx, 24 - t, hexc("cfc08a")); put(img, cx + 1, 24 - t + 1, hexc("9a8a52"))
+    return img
+
+
+OBJECTS.extend([(n, _isolated(f)) for n, f in [
+    ("pallets", o_pallets), ("mutant_tree", o_mutant_tree), ("cargo", o_cargo), ("broken_mech", o_broken_mech),
+    ("generator", o_generator), ("planter", o_planter), ("carcass", o_carcass), ("psi_bloom", o_psi_bloom),
+    ("armory_sealed", lambda: o_armory("sealed")), ("armory", lambda: o_armory("ready")), ("armory_open", lambda: o_armory("open")),
+    ("chitin_wall", o_chitin_wall),
+]])
+
+
 def main():
     for d in (ASSETS, ITEMS, CREATURES):
         os.makedirs(d, exist_ok=True)

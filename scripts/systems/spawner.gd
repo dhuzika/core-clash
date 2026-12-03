@@ -173,7 +173,8 @@ static func spawn(kind: String, pos: Vector2, level: int = 0) -> Enemy:
 	return e
 
 
-func spawn_party(kind: String, pos: Vector2, level: int, home: Vector2 = Vector2.INF, members: Array = []) -> Array:
+func spawn_party(kind: String, pos: Vector2, level: int, home: Vector2 = Vector2.INF, members: Array = [], spread: int = 0) -> Array:
+	## spread: tiles around pos the members stand in (big bases: guards all over, not in a clump)
 	var d := Monsters.get_def(kind)
 	if members.is_empty():
 		if d.has("party"):
@@ -189,7 +190,7 @@ func spawn_party(kind: String, pos: Vector2, level: int, home: Vector2 = Vector2
 		if level < int(m[3]):
 			continue
 		for i in randi_range(int(m[1]), int(m[2])):
-			var spot := _free_spot_near(pos, 3 + out.size() / 3)
+			var spot := _free_spot_near(pos, spread if spread > 0 else 3 + out.size() / 3)
 			if spot == Vector2.INF:
 				continue
 			var md := Monsters.get_def(m[0])
@@ -259,7 +260,7 @@ func _update_camps(p: Player) -> void:
 			if st.killed >= st.total and Game.time - st.cleared_at < float(home.get("respawn", 300.0)):
 				continue
 		var lvl := w.level_at(poi.cell)
-		var guards := spawn_party(home.party[0][0], center, lvl, center, home.party)
+		var guards := spawn_party(home.party[0][0], center, lvl, center, home.party, int(home.get("spread", 0)))
 		st = {"refs": guards, "killed": 0, "total": guards.size(), "cleared_at": 0.0}
 		_camps[i] = st
 		for g in guards:

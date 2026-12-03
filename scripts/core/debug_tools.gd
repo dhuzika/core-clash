@@ -20,7 +20,7 @@ func _ready() -> void:
 	_args = OS.get_cmdline_user_args()
 	process_mode = Node.PROCESS_MODE_ALWAYS  # screenshots work even on paused screens
 	for a in _args:
-		if a == "--selftest" or a == "--duelsim" or a == "--arena" or a == "--raid" or a.begins_with("--shot") or a == "--census" or a.begins_with("--preview") or a == "--skip-class":
+		if a == "--selftest" or a == "--duelsim" or a == "--arena" or a == "--raid" or a.begins_with("--shot") or a == "--census" or a == "--census-scifi" or a.begins_with("--preview") or a == "--skip-class":
 			Game.skip_class_select = true
 	if "--creative" in _args:
 		Game.creative = true
@@ -35,6 +35,8 @@ func _ready() -> void:
 			Game.time = Game.DAY_LENGTH * 22.0 / 24.0
 	if "--census" in _args:
 		add_child(load("res://scripts/tests/census.gd").new())
+	if "--census-scifi" in _args:
+		add_child(load("res://scripts/tests/census_scifi.gd").new())
 	for a in _args:
 		if a.begins_with("--nettest="):
 			add_child(load("res://scripts/tests/nettest.gd").new())

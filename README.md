@@ -168,10 +168,15 @@ other world swaps the map (Game.swap_world, same seed). In a 1v1 the host picks 
 "Both Medieval" or "Both Sci-fi" (MatchManager.cfg.world); the attacker loads the defender's world kind.
 WorldLayout.kind / World.kind decide biomes, structures, caves and dungeons. `--world=scifi` starts there.
 Sci-fi world, early game only so far (levels 1-30):
-- Ruined Colony (levels 1-16, around the spawn): rusty dirt, cracked plating, toxic pools; scrap piles (scrap metal),
-  concrete rubble (stone), dead terminals (circuit boards), wrecked rovers, broken dome walls, flickering lamps.
-- Xeno Wilds (levels 14-30, beyond it): purple xeno moss, glowing growth, bioluminescent pools and rivers; glowcaps and
-  spine trees (wood, glow spores), xeno crystals, pod plants (bio-gel).
+- Ruined Colony (levels 1-16, the 28% of the land around the spawn), in districts (ChunkGen._colony):
+  - overgrown: grass taking the ruins back, mutant trees (wood), overgrown planters (bio gel), dead trees
+  - industrial yards: plating, cargo containers (synth fiber), wooden pallets (wood), broken loader mechs (servo
+    motors), old generators (power cells)
+  - ruins: concrete rubble (stone), dead terminals (circuit boards), scrap piles, wrecked rovers, lamps, ore
+- Xeno Wilds (levels 14-30, beyond it; danger climbs fast and tops out halfway out): purple xeno moss, glowing growth,
+  bioluminescent pools; glowcaps and spine trees (wood, glow spores), xeno crystals, pod plants (bio gel), giant
+  carcasses (chitin, xeno hide), psi blooms (psi membranes).
+- Salvage recipes (workbench): Servo Motor, Power Cell, Synth Fiber, Psi Membrane from common parts.
 - Colony creatures: Mutant Rat, Maintenance Bot (passive), Scuttle Drone, Junk Crawler (armored), Rad Hound packs,
   Scavengers + Gunners, Bomb Bot (explodes), Medic Drone (heals), Sentry Turret (doesn't move), Security Android
   (shield), Glitched Synth (teleports), Irradiated Husk (night), mini-boss Warden Mech (summons drones).
@@ -192,13 +197,23 @@ Sci-fi world, early game only so far (levels 1-30):
 - Sci-fi gear: 3 crafted weapons per alien weapon type (scrap → colony tech → xeno), Warden's Arm Cannon and Queen's
   Sting from the bosses, Scavenger Rig / Synth Plating / Chitin Suit, Mag Boots, Xeno Striders, Circuit / Psi rings,
   Warden's Heart and Royal Jelly Charm amulets, Nano Medkits, Plasma Grenades, Spore Bombs.
-- Sci-fi "dungeons": **military bases** in the colony (bunker walls, sandbags, sentry turrets; a garrison of Colony
-  Marines, Heavy Gunners, Field Medics and a Base Commander; military crates with gear; hack the command console to stop
-  the garrison and get loot) and **crashed UFOs** in the Xeno Wilds (right click: 3 waves of aliens — Alien Soldiers,
+- Big guarded bases (always a few per world), each with **sealed armories** that open when you take the base's core:
+  two pieces of gear a tier above the zone (World._roll_armory):
+  - **military outposts** in the colony (walls with gates, sandbag nests, a keep; Colony Marines, Sentry Turrets,
+    Heavy Gunners, Medics, Security Androids, a Base Commander; hack the command console)
+  - **research stations** in the Xeno Wilds (an overrun lab held by aliens; hack its console)
+  - **hive citadels** deep in the wilds (round chitin walls, drones, warriors, spitters and a Hive Queen; kill the hive
+    heart)
+- **Supply drops** (scripts/systems/supply_drop.gd): every 5-7 minutes a pod comes down 18-30 tiles from you, with a
+  warning and its direction; it lands guarded and is a military crate. Gone after 4 minutes.
+- Sci-fi loot tiers: 1 colony, 2 colony edge / outer wilds, 3 deep wilds (the top crafted gear); sci-fi elites drop
+  sci-fi parts and often gear.
+- **Crashed UFOs** in the Xeno Wilds (right click: 3 waves of aliens — Alien Soldiers,
   Brutes, xeno creatures, then the UFO Overseer — scripts/systems/ufo_event.gd; beat them and it drops alien alloy,
   maybe a UFO core: Alloy Plate Armor, Saucer Core amulet).
 - Points of interest: crashed pods and colony ruins (supply crates with sci-fi loot), scavenger camps, drone nests
-  (Drone Hub), hives (Hive Mound), crystal groves, spore gardens, xeno wrecks.
+  (Drone Hub), cargo yards, greenhouses, hives (Hive Mound), crystal groves, spore gardens, xeno wrecks, boneyards,
+  psi groves. `--census-scifi` prints what a sci-fi world is made of.
 - Items belong to a world (Items.world_of: explicit "world", else gear / potions / bombs = medieval, materials /
   building / defenses / tools = both). The crafting window only shows the world you're in.
 - 1v1 staging + raid: about a third of the usual creatures, spawning ~3x slower (Spawner.MATCH_SPAWN_K).

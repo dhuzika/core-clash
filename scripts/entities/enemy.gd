@@ -893,9 +893,11 @@ func die() -> void:
 	if lr != null:
 		for g in Dungeons.roll_chest(String(lr)):
 			Game.world.spawn_drop(cell(), g[0], g[1])
-	if elite:
-		for g in Dungeons.roll_chest("normal"):
+	if elite:   # sci-fi elites drop sci-fi parts and often gear (medieval chest loot made no sense there)
+		for g in (Game.world.roll_scifi_drop(level) if Game.world.kind == "scifi" else Dungeons.roll_chest("normal")):
 			Game.world.spawn_drop(cell(), g[0], g[1])
+			if Game.world.kind == "scifi" and Items.get_def(String(g[0])).has("class"):
+				Game.message("%s dropped %s!" % [display_name, Items.name_of(g[0])], Color(0.6, 1, 0.6))
 	if carries_key:
 		Game.world.spawn_drop(cell(), "dungeon_key", 1)
 	if _poison_t > 0.0 and _killer() and _killer().has_milestone("contagion"):

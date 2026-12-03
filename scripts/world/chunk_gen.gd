@@ -86,9 +86,9 @@ static func _cell(L: WorldLayout, x: int, y: int, segs: Array) -> Array:
 		Defs.B_VOLCANO:
 			res = _volcano(L, x, y, r, r2, nd, nl, k)
 		Defs.B_COLONY:
-			res = _colony(r, r2, nd, nl, nf, k, shore)
+			res = _colony(r, r2, nd, nl, nf, k, shore, L.n_rock.get_noise_2d(x, y))
 		Defs.B_XENO:
-			res = _xeno(r, r2, nd, nl, nf, k, shore)
+			res = _xeno(r, r2, nd, nl, nf, k, shore, L.n_rock.get_noise_2d(x, y))
 		_:
 			res = [Defs.G_GRASS, 0]
 
@@ -224,34 +224,78 @@ static func _jungle(r: float, r2: float, nd: float, nl: float, nf: float, k: flo
 	return [g, o]
 
 
-static func _colony(r: float, r2: float, nd: float, nl: float, nf: float, k: float, shore: float) -> Array:
-	## Ruined Colony: rusty dirt and patches of old plating, scrap, rubble, dead terminals, wrecks.
+static func _colony(r: float, r2: float, nd: float, nl: float, nf: float, k: float, shore: float, nz: float) -> Array:
+	## Ruined Colony, in districts (so it's never one flat scrapyard):
+	##   overgrown (nf high)    grass taking the ruins back: mutant trees (wood), planters (bio gel), dead trees
+	##   industrial (nz high)   plating yards: cargo containers (synth fiber), pallets (wood), loader mechs
+	##                          (servo motors), old generators (power cells)
+	##   ruins (the rest)       concrete, terminals, scrap, wrecks, lamps, ore
 	if shore < 3.0:
 		return [Defs.G_GREY_SAND, Defs.O_DEBRIS if r < 0.03 else 0]
 	if nl > 0.66:
 		return [Defs.G_TOXIC_POOL, 0]
-	var g := Defs.G_PLATING if nd > 0.32 else Defs.G_RUST_DIRT
 	var o := 0
-	var dense := maxf(0.0, nf) * 0.12
-	if r < 0.018 + dense:
+	if nf > 0.18:   # overgrown
+		var g := Defs.G_GRASS if nd > -0.1 else Defs.G_RUST_DIRT
+		if r < 0.06:
+			o = Defs.O_MUTANT_TREE
+		elif r < 0.075:
+			o = Defs.O_DEAD_TREE
+		elif r < 0.085:
+			o = Defs.O_PLANTER
+		elif r < 0.092:
+			o = Defs.O_CONCRETE
+		elif r < 0.096 + 0.003 * k:
+			o = Defs.O_IRON_ROCK if r2 < 0.5 else Defs.O_COPPER_ROCK
+		elif r < 0.13:
+			o = Defs.O_DEBRIS
+		return [g, o]
+	if nz > 0.22:   # industrial yard
+		var g2 := Defs.G_PLATING if nd > -0.25 else Defs.G_RUST_DIRT
+		if r < 0.012:
+			o = Defs.O_CARGO
+		elif r < 0.024:
+			o = Defs.O_PALLETS
+		elif r < 0.031:
+			o = Defs.O_BROKEN_MECH
+		elif r < 0.036:
+			o = Defs.O_GENERATOR
+		elif r < 0.046:
+			o = Defs.O_SCRAP_PILE
+		elif r < 0.049:
+			o = Defs.O_LAMP_POST
+		elif r < 0.052:
+			o = Defs.O_WRECK
+		elif r < 0.08:
+			o = Defs.O_DEBRIS
+		return [g2, o]
+	var g3 := Defs.G_PLATING if nd > 0.32 else Defs.G_RUST_DIRT
+	if r < 0.009:
 		o = Defs.O_SCRAP_PILE
-	elif r < 0.032 + dense:
+	elif r < 0.019:
 		o = Defs.O_CONCRETE
-	elif r < 0.038 + dense:
+	elif r < 0.024:
 		o = Defs.O_TERMINAL
-	elif r < 0.041 + dense:
+	elif r < 0.028:
 		o = Defs.O_WRECK if r2 < 0.5 else Defs.O_LAMP_POST
-	elif r < 0.044 + dense + 0.003 * k:
+	elif r < 0.032 + 0.003 * k:
 		o = Defs.O_IRON_ROCK if r2 < 0.6 else Defs.O_COPPER_ROCK
-	elif r < 0.046 + dense:
+	elif r < 0.037:
 		o = Defs.O_DEAD_TREE
-	elif r < 0.075 + dense:
+	elif r < 0.040:
+		o = Defs.O_PALLETS
+	elif r < 0.042:
+		o = Defs.O_PLANTER
+	elif r < 0.044:
+		o = Defs.O_GENERATOR
+	elif r < 0.07:
 		o = Defs.O_DEBRIS
-	return [g, o]
+	return [g3, o]
 
 
-static func _xeno(r: float, r2: float, nd: float, nl: float, nf: float, k: float, shore: float) -> Array:
-	## Xeno Wilds: purple moss, glowing growth, glowcaps, spine trees, crystals, pod plants.
+static func _xeno(r: float, r2: float, nd: float, nl: float, nf: float, k: float, shore: float, nz: float) -> Array:
+	## Xeno Wilds: purple moss, glowing growth, glowcaps, spine trees, crystals, pod plants;
+	## giant carcasses (chitin, hide) in the open and psi blooms where the growth glows.
 	if shore < 2.0:
 		return [Defs.G_GREY_SAND, 0]
 	if nl > 0.64:
@@ -269,6 +313,10 @@ static func _xeno(r: float, r2: float, nd: float, nl: float, nf: float, k: float
 		o = Defs.O_ROCK
 	elif r < tree_p + 0.038 + 0.003 * k:
 		o = Defs.O_IRON_ROCK
+	elif r < tree_p + 0.041 + (0.004 if nf < 0.0 else 0.0):
+		o = Defs.O_CARCASS
+	elif r < tree_p + 0.045 + (0.006 if g == Defs.G_XENO_GLOW else 0.0) + 0.002 * k:
+		o = Defs.O_PSI_BLOOM
 	elif r < tree_p + 0.13:
 		o = Defs.O_XENO_TUFT
 	return [g, o]

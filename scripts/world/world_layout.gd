@@ -488,7 +488,8 @@ func _assign_biomes() -> void:
 
 
 func _assign_scifi_biomes(order: Array) -> void:
-	## Sci-fi early game: the Ruined Colony around the spawn, the Xeno Wilds beyond it.
+	## Sci-fi early game: the Ruined Colony around the spawn (28% of the land: you reach the
+	## Xeno Wilds soon), the Xeno Wilds beyond it.
 	var total := 0
 	for r in regions:
 		total += r.area
@@ -496,7 +497,7 @@ func _assign_scifi_biomes(order: Array) -> void:
 	for k in order:
 		var frac := float(acc) / total
 		regions[k].tier = 1
-		regions[k].biome = Defs.B_COLONY if frac < 0.45 else Defs.B_XENO
+		regions[k].biome = Defs.B_COLONY if frac < 0.28 else Defs.B_XENO
 		acc += regions[k].area
 	volcano_center = regions[order[order.size() - 1]].center * SCALE + Vector2i(4, 4)
 	biome.resize(cw * ch)
@@ -521,6 +522,10 @@ func _make_levels() -> void:
 			continue
 		var t := _level_group(biome[i])
 		var k := clampf((dist[i] - dmin[t]) / maxf(0.001, dmax[t] - dmin[t]), 0.0, 1.0)
+		if biome[i] == Defs.B_XENO:   # sci-fi danger climbs fast: the wilds top out halfway out,
+			k = minf(1.0, k * 2.0)
+		elif biome[i] == Defs.B_COLONY:   # the colony's toughest part well before its edge
+			k = minf(1.0, k * 1.3)
 		var lr: Vector2 = Defs.level_range(biome[i])
 		level[i] = lerpf(lr.x, lr.y, k)
 
@@ -691,9 +696,29 @@ func _place_pois() -> void:
 				by_biome[biome[i]] = []
 			by_biome[biome[i]].append(i)
 	var counts_by_type := {}
+	# the sci-fi world's big bases: always a few of each (the random pick could skip them)
+	if kind == "scifi":
+		for g in [["military_base", 3], ["research_station", 3], ["hive_citadel", 2]]:
+			var d: Dictionary = Structures.DEFS[g[0]]
+			for b in d.biomes:
+				var cells: Array = by_biome.get(b, [])
+				var n := 0
+				for attempt in 600:
+					if n >= int(g[1]) or cells.is_empty():
+						break
+					var i: int = cells[srng.randi() % cells.size()]
+					var cell := Vector2i(i % cw, i / cw) * SCALE + Vector2i(SCALE / 2, SCALE / 2)
+					var lvl := bilinear(level, Vector2(cell))
+					if lvl < d.lvl[0] or lvl > d.lvl[1] or _lake_at(cell) or Vector2(cell).distance_to(Vector2(spawn_cell)) < 40.0:
+						continue
+					if not _spacing_ok(g[0], cell):
+						continue
+					_add_poi(g[0], cell, srng)
+					counts_by_type[g[0]] = counts_by_type.get(g[0], 0) + 1
+					n += 1
 	for b in by_biome:
 		var cells: Array = by_biome[b]
-		var budget := cells.size() / (40 if b in [Defs.B_FOREST, Defs.B_COLONY] else (90 if b == Defs.B_XENO else 200))
+		var budget := cells.size() / (40 if b in [Defs.B_FOREST, Defs.B_COLONY] else (60 if b == Defs.B_XENO else 200))
 		var placed := 0
 		for attempt in budget * 25:
 			if placed >= budget:

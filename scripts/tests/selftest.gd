@@ -888,8 +888,36 @@ func _scifi_checks(_w: World, p: Player) -> void:
 			var d := ChunkGen.generate(L, cx, cy)
 			for i in d.g.size():
 				gs[d.g[i]] = true
-				objs[d.o[i]] = true
-	_check("sci-fi world: colony ground, scrap and rubble near spawn", gs.has(Defs.G_RUST_DIRT) and objs.has(Defs.O_SCRAP_PILE) and objs.has(Defs.O_CONCRETE) and not gs.has(Defs.G_GRASS) and not objs.has(Defs.O_TREE), str([gs.has(Defs.G_RUST_DIRT), objs.has(Defs.O_SCRAP_PILE), objs.has(Defs.O_CONCRETE), gs.has(Defs.G_GRASS), objs.has(Defs.O_TREE)]))
+				objs[d.o[i]] = int(objs.get(d.o[i], 0)) + 1
+	_check("sci-fi world: colony ground, scrap and rubble near spawn (no medieval oaks)", gs.has(Defs.G_RUST_DIRT) and objs.has(Defs.O_SCRAP_PILE) and objs.has(Defs.O_CONCRETE) and not objs.has(Defs.O_TREE), str([gs.has(Defs.G_RUST_DIRT), objs.has(Defs.O_SCRAP_PILE), objs.has(Defs.O_CONCRETE), objs.has(Defs.O_TREE)]))
+	# the rework: wood and the scarce parts are all around the spawn, in districts
+	var wood_n: int = int(objs.get(Defs.O_MUTANT_TREE, 0)) + int(objs.get(Defs.O_PALLETS, 0)) + int(objs.get(Defs.O_DEAD_TREE, 0))
+	_check("sci-fi rework: plenty of wood near spawn (mutant trees, pallets)", wood_n >= 40, "%d wood objects in 6x6 chunks" % wood_n)
+	_check("sci-fi rework: fiber, motors, power and bio gel to gather near spawn (containers, loader mechs, generators, planters)",
+		objs.has(Defs.O_CARGO) and objs.has(Defs.O_BROKEN_MECH) and objs.has(Defs.O_GENERATOR) and objs.has(Defs.O_PLANTER) and gs.has(Defs.G_PLATING),
+		str([objs.get(Defs.O_CARGO, 0), objs.get(Defs.O_BROKEN_MECH, 0), objs.get(Defs.O_GENERATOR, 0), objs.get(Defs.O_PLANTER, 0)]))
+	var bad_drops := []
+	for o in [Defs.O_PALLETS, Defs.O_MUTANT_TREE, Defs.O_CARGO, Defs.O_BROKEN_MECH, Defs.O_GENERATOR, Defs.O_PLANTER, Defs.O_CARCASS, Defs.O_PSI_BLOOM]:
+		for dr in Defs.obj(o).harvest.drops:
+			if Items.get_def(dr[0]).is_empty():
+				bad_drops.append(dr[0])
+	_check("sci-fi rework: every new object drops real items", bad_drops.is_empty(), str(bad_drops))
+	var pt := {}
+	for q in L.pois:
+		pt[q.type] = int(pt.get(q.type, 0)) + 1
+	_check("sci-fi rework: big guarded bases in both biomes (outposts, research stations, hive citadels)",
+		int(pt.get("military_base", 0)) >= 2 and int(pt.get("research_station", 0)) >= 2 and int(pt.get("hive_citadel", 0)) >= 1
+		and pt.has("cargo_yard") and pt.has("greenhouse") and pt.has("boneyard") and pt.has("psi_grove"), str(pt))
+	var near10 := 1e9
+	var near20 := 1e9
+	for i in L.cw * L.ch:
+		if L.land[i] == 1:
+			var dd := Vector2(Vector2i(i % L.cw, i / L.cw) * WorldLayout.SCALE).distance_to(Vector2(L.spawn_cell))
+			if L.level[i] >= 10.0:
+				near10 = minf(near10, dd)
+			if L.level[i] >= 20.0:
+				near20 = minf(near20, dd)
+	_check("sci-fi rework: danger ramps up faster (10 within ~330 tiles, 20 within ~650)", near10 < 330.0 and near20 < 650.0, "10 at %d, 20 at %d" % [near10, near20])
 	for o in [Defs.O_SCRAP_PILE, Defs.O_TERMINAL, Defs.O_GLOWCAP, Defs.O_XENO_CRYSTAL, Defs.O_POD_PLANT]:
 		for dr in Defs.obj(o).harvest.drops:
 			if not dr[0] in ["wood", "stone", "iron_ore", "copper_ore"] and Items.get_def(dr[0]).is_empty():
@@ -904,6 +932,7 @@ func _scifi_checks(_w: World, p: Player) -> void:
 	var w2 := Game.world
 	_check("swap to the sci-fi world: new map, player at its spawn", w2.kind == "scifi" and p.get_parent() == w2.ysort and p.global_position.distance_to(w2.cell_pos(w2.spawn_cell)) < 40.0)
 	_check("swap: the biome under you is the Ruined Colony", w2.get_biome(p.cell()) == Defs.B_COLONY, Defs.biome(w2.get_biome(p.cell())).name)
+	await _scifi_rework_live_checks(w2, p)
 	var picks := 0
 	for k in 200:
 		var c := p.cell() + Vector2i(randi_range(-40, 40), randi_range(-40, 40))
@@ -1406,6 +1435,49 @@ func _human_checks(p: Player) -> void:
 		p.orders[o] = 0
 	p._apply_level_stats()
 	p.hp = p.max_hp
+
+
+func _scifi_rework_live_checks(w2: World, p: Player) -> void:
+	## Sealed armories, the supply drop event, elite drops, salvage recipes.
+	_clear_area(p.cell(), 8)
+	var con := p.cell() + Vector2i(3, 0)
+	var arm := p.cell() + Vector2i(5, 2)
+	w2.set_object(con, Defs.O_COMMAND_CONSOLE)
+	w2.set_object(arm, Defs.O_ARMORY_SEALED)
+	_check("armory: sealed until the base's core is taken", w2.open_chest(arm).is_empty() and w2.get_object(arm) == Defs.O_ARMORY_SEALED)
+	w2.harvest(con)
+	_check("armory: hacking the command console unseals it", w2.get_object(arm) == Defs.O_ARMORY)
+	var got := w2.open_chest(arm)
+	var gear := got.filter(func(e): return World.is_equipment(String(e[0])))
+	_check("armory: two pieces of gear a tier above the zone, plus parts", gear.size() >= 2 and got.size() >= 4 and w2.get_object(arm) == Defs.O_ARMORY_OPEN
+		and got.all(func(e): return not Items.get_def(String(e[0])).is_empty() and Items.in_world(String(e[0]), "scifi")), str(got))
+	var t3 := true
+	for id in World.SCIFI_GEAR[3]:
+		t3 = t3 and not Items.get_def(id).is_empty() and Items.get_def(id).get("world", "") == "scifi"
+	_check("sci-fi loot: a top gear tier deep in the wilds (real sci-fi items)", t3 and World.scifi_tier(25) == 3 and World.scifi_tier(5) == 1)
+	var edrop := w2.roll_scifi_drop(20)
+	_check("sci-fi elites drop sci-fi parts (not medieval chest loot)", edrop.size() >= 2 and edrop.all(func(e): return Items.get_def(String(e[0])).get("world", "") == "scifi"), str(edrop))
+	var rj = JSON.parse_string(FileAccess.get_file_as_string("res://data/recipes.json"))
+	var salv2 := (rj as Array).filter(func(r): return r.result in ["servo_motor", "power_cell", "synth_fiber", "psi_membrane"]).size()
+	_check("salvage recipes: servo motors, power cells, synth fiber, psi membranes from common parts", salv2 == 4, str(salv2))
+	# the supply drop: warning, crash with guards, loot it
+	var sd := w2.supply_drop
+	_check("supply drops run in the sci-fi world", sd != null and not SupplyDrop.blocked())
+	if sd == null:
+		return
+	Game.cheats["god"] = true
+	var started := sd.start()
+	_check("supply drop: picks a spot near you and warns you", started and sd.phase == "incoming" and Vector2(sd.cell).distance_to(Vector2(p.cell())) <= SupplyDrop.DIST.y + 1)
+	sd.timer = 0.05
+	await _wait(5)
+	_check("supply drop: crashes as a military crate with guards", sd.phase == "down" and w2.get_object(sd.cell) == Defs.O_SUPPLY_CRATE_RICH and sd.guards.size() >= 2, "%s, %d guards" % [sd.phase, sd.guards.size()])
+	for e in sd.guards:
+		if is_instance_valid(e):
+			e.queue_free()
+	var loot := w2.open_chest(sd.cell)
+	await _wait(30)
+	_check("supply drop: looting it ends the event and schedules the next", not loot.is_empty() and sd.phase == "wait" and sd.timer >= SupplyDrop.GAP.x - 1.0, "%s %.0f" % [sd.phase, sd.timer])
+	Game.cheats.erase("god")
 
 
 func _scifi_content_checks(p: Player) -> void:
@@ -4267,6 +4339,7 @@ func _misc_checks(w: World, p: Player) -> void:
 	p.level = 30
 	p._apply_level_stats()
 	p.hp = 50.0
+	p._heal_cd = 0.0   # the 3s healing-potion cooldown from the drink above
 	p.quick_potion()
 	_check("G uses a big potion for a big wound", p.inventory.count_of("greater_heal_potion") == 1)
 	p.level = 1
@@ -4280,6 +4353,7 @@ func _misc_checks(w: World, p: Player) -> void:
 		p.inventory.add(id, 2)
 	p.potions.clear()
 	p.hp = p.max_hp - 20.0
+	p._heal_cd = 0.0
 	p.drink_all_potions()
 	_check("C drinks one of each potion", pots.all(func(id): return p.inventory.count_of(id) == 1) and p.potions.has("speed") and p.potions.has("strength"),
 		str(pots.map(func(id): return p.inventory.count_of(id))))

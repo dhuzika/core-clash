@@ -152,6 +152,7 @@ var _regrow_tick := 0.0
 
 
 var kind := "medieval"   # which world this is (Defs.WORLDS)
+var supply_drop: SupplyDrop = null   # the sci-fi world's supply drop event
 
 
 func generate(seed: int, w: int, h: int, p_kind: String = "") -> void:
@@ -162,6 +163,9 @@ func generate(seed: int, w: int, h: int, p_kind: String = "") -> void:
 	height = h
 	total_width = layout.total_width
 	spawn_cell = layout.spawn_cell
+	if kind == "scifi":   # supply drops come down around you now and then
+		supply_drop = SupplyDrop.new()
+		add_child(supply_drop)
 
 	ground_layer = TileMapLayer.new()
 	ground_layer.tile_set = _ground_tileset()
@@ -635,6 +639,8 @@ func harvest(c: Vector2i) -> Array:
 	if h.get("loot", false):   # nests / consoles: loot of the world you're in
 		got.append_array(_roll_scifi_loot(level_at(c), true) if kind == "scifi" else _roll_loot(level_at(c)))
 	set_object(c, int(h.get("becomes", 0)))
+	if Defs.obj(id).get("unseals", false):
+		unseal_near(c)
 	if Defs.obj(id).get("flood", false):
 		var todo: Array[Vector2i] = [c]
 		while not todo.is_empty():
@@ -656,12 +662,29 @@ const LOOT := {
 }
 
 
-# Sci-fi supply crates: [item, min, max] by zone (colony = early, xeno = later)
+func unseal_near(c: Vector2i, r: int = 18) -> int:
+	## A base's core was taken (console hacked, hive heart killed): its sealed armories open.
+	var n := 0
+	for y in range(c.y - r, c.y + r + 1):
+		for x in range(c.x - r, c.x + r + 1):
+			var a := Vector2i(x, y)
+			if get_object(a) == Defs.O_ARMORY_SEALED:
+				set_object(a, Defs.O_ARMORY)
+				Effect.burst(cell_pos(a), Color(0.3, 1.0, 0.5), 30.0)
+				n += 1
+	if n > 0:
+		Game.message("The seals release: %d armory %s open! Right click to loot." % [n, "locker is" if n == 1 else "lockers are"], Color(0.4, 1, 0.6))
+	return n
+
+
+# Sci-fi supply crates: [item, min, max] by tier: 1 colony (below 12), 2 colony edge / outer xeno, 3 deep xeno (22+)
 const SCIFI_LOOT := {
 	1: [["scrap_metal", 3, 7], ["circuit_board", 1, 3], ["synth_fiber", 1, 3], ["stim_pack", 1, 2], ["power_cell", 0, 1], ["servo_motor", 0, 1],
 		["plasma_grenade", 0, 2], ["coins", 5, 20]],
 	2: [["power_cell", 1, 3], ["servo_motor", 1, 2], ["chitin_plate", 1, 3], ["xeno_crystal", 1, 2], ["psi_membrane", 0, 1], ["nano_medkit", 1, 1],
 		["spore_bomb", 0, 2], ["acid_gland", 0, 2], ["coins", 10, 35]],
+	3: [["xeno_crystal", 2, 4], ["chitin_plate", 2, 4], ["psi_membrane", 1, 2], ["xeno_hide", 1, 3], ["acid_gland", 1, 3], ["alien_alloy", 0, 2],
+		["power_cell", 1, 3], ["nano_medkit", 1, 2], ["coins", 20, 50]],
 }
 # a lucky crate also holds a piece of gear
 const SCIFI_GEAR := {1: ["scrap_talons", "scrap_glaive", "scrap_blaster", "circuit_focus", "fiber_whip", "scrap_plate", "scavenger_rig", "mag_boots", "circuit_ring",
@@ -669,12 +692,64 @@ const SCIFI_GEAR := {1: ["scrap_talons", "scrap_glaive", "scrap_blaster", "circu
 		"scrap_carbine", "scrap_shotgun", "scrap_minigun", "scrap_flamer", "scrap_drone", "scrap_walker", "scrap_copter", "scrap_riot_shield", "frag_grenade", "field_medkit"],
 	2: ["servo_claws", "arc_glaive", "pulse_rifle", "charged_focus", "shock_lash", "synth_shell", "synth_plating", "psi_ring", "xeno_striders",
 		"servo_saber", "hydraulic_fist", "rail_carbine", "pulse_smg", "rocket_pod", "shield_emitter", "stealth_suit", "thruster_boots", "overclock_chip",
-		"legion_carbine", "combat_shotgun", "assault_minigun", "napalm_projector", "assault_drone", "combat_mech_bot", "strike_gunship", "legion_shield", "trooper_armor", "combat_stim"]}
+		"legion_carbine", "combat_shotgun", "assault_minigun", "napalm_projector", "assault_drone", "combat_mech_bot", "strike_gunship", "legion_shield", "trooper_armor", "combat_stim"],
+	3: ["chitin_rippers", "crystal_glaive", "acid_blaster", "psi_crystal", "acid_tendril", "chitin_carapace", "chitin_suit", "crystal_edge",
+		"chitin_crusher", "xeno_railgun", "acid_smg", "hive_launcher", "crystal_aegis", "combat_chassis", "heavy_blaster", "acid_scattergun",
+		"plasma_gatling", "spore_torch", "chitin_bulwark", "hive_drone_rig", "chitin_golem", "xeno_bomber", "engineer_rig", "medal_of_valor", "targeting_chip"]}
+
+
+static func scifi_tier(lvl: int) -> int:
+	return 1 if lvl < 12 else (2 if lvl < 22 else 3)
+
+
+static func is_equipment(id: String) -> bool:
+	var d := Items.get_def(id)
+	for k in ["weapon", "armor", "boots", "ring", "amulet", "shield", "charm"]:
+		if d.has(k):
+			return true
+	return false
+
+
+func scifi_gear(tier: int, equip_only: bool = false) -> String:
+	## A random piece from the tier's list (equip_only: weapons / armor / trinkets, no grenades or kits).
+	var g: Array = SCIFI_GEAR[clampi(tier, 1, 3)]
+	if equip_only:
+		g = g.filter(func(id): return is_equipment(id))
+	return g[randi() % g.size()]
+
+
+func roll_scifi_drop(lvl: int) -> Array:
+	## An elite's drop in the sci-fi world: a couple of parts and often a piece of gear.
+	var table: Array = SCIFI_LOOT[scifi_tier(lvl)].duplicate()
+	table.shuffle()
+	var got := []
+	for e in table.slice(0, 2):
+		var n := randi_range(maxi(1, int(e[1])), int(e[2]))
+		got.append([e[0], n])
+	if randf() < 0.4:
+		got.append([scifi_gear(scifi_tier(lvl)), 1])
+	return got
+
+
+func _roll_armory(lvl: int) -> Array:
+	## An unsealed armory: two pieces of gear a tier ABOVE the zone (top tier deep in the wilds),
+	## plus a rich crate's worth of parts.
+	var tier := mini(3, scifi_tier(lvl) + 1)
+	var got := _roll_scifi_loot(lvl, true).filter(func(e): return not is_equipment(String(e[0])))
+	var a := scifi_gear(tier, true)
+	var b := scifi_gear(tier, true)
+	for i in 6:
+		if b != a:
+			break
+		b = scifi_gear(tier, true)
+	got.append([a, 1])
+	got.append([b, 1])
+	return got
 
 
 func _roll_scifi_loot(lvl: int, rich: bool = false) -> Array:
 	## rich (military crates, consoles): more rolls, doubled amounts and always a piece of gear
-	var tier := 1 if lvl < 15 else 2
+	var tier := scifi_tier(lvl)
 	var table: Array = SCIFI_LOOT[tier].duplicate()
 	table.shuffle()
 	var got := []
@@ -683,8 +758,7 @@ func _roll_scifi_loot(lvl: int, rich: bool = false) -> Array:
 		if n > 0:
 			got.append([e[0], n])
 	if rich or randf() < 0.25:
-		var g: Array = SCIFI_GEAR[tier]
-		got.append([g[randi() % g.size()], 1])
+		got.append([scifi_gear(tier), 1])
 	return got
 
 
@@ -692,6 +766,10 @@ func open_chest(c: Vector2i) -> Array:
 	var od := Defs.obj(get_object(c))
 	if not od.get("chest", false):
 		return []
+	if od.get("armory", false):
+		var got_a := _roll_armory(level_at(c))
+		set_object(c, Defs.O_ARMORY_OPEN)
+		return got_a
 	if od.get("scrate", false):
 		var got_s := _roll_scifi_loot(level_at(c), od.get("rich", false))
 		set_object(c, Defs.O_SUPPLY_CRATE_OPEN)

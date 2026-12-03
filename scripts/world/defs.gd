@@ -274,7 +274,20 @@ const O_SUPPLY_CRATE_RICH := 157
 const O_UFO := 158
 const O_UFO_DEAD := 159
 const O_UFO_HULL := 160
-const OBJECT_COUNT := 160
+# sci-fi world rework: things to gather, sealed armories, chitin walls
+const O_PALLETS := 161
+const O_MUTANT_TREE := 162
+const O_CARGO := 163
+const O_BROKEN_MECH := 164
+const O_GENERATOR := 165
+const O_PLANTER := 166
+const O_CARCASS := 167
+const O_PSI_BLOOM := 168
+const O_ARMORY_SEALED := 169
+const O_ARMORY := 170
+const O_ARMORY_OPEN := 171
+const O_CHITIN_WALL := 172
+const OBJECT_COUNT := 172
 
 # block:    can't walk through
 # harvest:  right-click to gather. tool "" = bare hands. becomes = object left behind (0 = nothing)
@@ -476,7 +489,7 @@ const OBJECTS := {
 	# ---- sci-fi points of interest
 	O_SUPPLY_CRATE: {"name": "supply crate", "block": true, "chest": true, "scrate": true, "light": 0.3, "color": Color(0.35, 0.6, 0.75)},
 	O_SUPPLY_CRATE_OPEN: {"name": "empty supply crate", "block": true, "color": Color(0.3, 0.4, 0.45)},
-	O_HIVE_MOUND: {"name": "hive mound", "block": true, "nest": true, "light": 0.4, "color": Color(0.55, 0.5, 0.25),
+	O_HIVE_MOUND: {"name": "hive mound", "block": true, "nest": true, "unseals": true, "light": 0.4, "color": Color(0.55, 0.5, 0.25),
 		"harvest": {"tool": "pickaxe", "time": 5.0, "drops": [["chitin_plate", 2, 4], ["acid_gland", 0, 2]], "loot": true, "xp": 120, "becomes": O_RUBBLE}},
 	O_DRONE_HUB: {"name": "drone hub", "block": true, "nest": true, "light": 0.5, "color": Color(0.5, 0.55, 0.6),
 		"harvest": {"tool": "pickaxe", "time": 4.0, "drops": [["scrap_metal", 3, 6], ["power_cell", 1, 2], ["circuit_board", 1, 2]], "loot": true, "xp": 80, "becomes": O_DEBRIS}},
@@ -484,7 +497,7 @@ const OBJECTS := {
 	# ---- military bases (the sci-fi "dungeons" of the Ruined Colony)
 	O_BUNKER_WALL: {"name": "bunker wall", "block": true, "color": Color(0.55, 0.56, 0.52)},
 	O_SANDBAGS: {"name": "sandbags", "block": true, "color": Color(0.65, 0.58, 0.42)},
-	O_COMMAND_CONSOLE: {"name": "command console", "block": true, "nest": true, "light": 0.6, "color": Color(0.3, 0.6, 0.8),
+	O_COMMAND_CONSOLE: {"name": "command console", "block": true, "nest": true, "unseals": true, "light": 0.6, "color": Color(0.3, 0.6, 0.8),
 		"harvest": {"tool": "", "time": 4.0, "drops": [["power_cell", 2, 3], ["circuit_board", 2, 4]], "loot": true, "xp": 150, "becomes": O_CONSOLE_OFF}},
 	O_CONSOLE_OFF: {"name": "hacked console", "block": true, "color": Color(0.25, 0.3, 0.35)},
 	O_SUPPLY_CRATE_RICH: {"name": "military supply crate", "block": true, "chest": true, "scrate": true, "rich": true, "light": 0.5, "color": Color(0.85, 0.7, 0.25)},
@@ -493,6 +506,28 @@ const OBJECTS := {
 	O_UFO_DEAD: {"name": "silent UFO", "block": true, "color": Color(0.4, 0.45, 0.45)},
 	O_UFO_HULL: {"name": "UFO hull plating", "block": true, "color": Color(0.6, 0.65, 0.7),
 		"harvest": {"tool": "pickaxe", "time": 3.0, "drops": [["alien_alloy", 1, 2], ["scrap_metal", 1, 2]], "becomes": O_DEBRIS}},
+	# ---- sci-fi rework: colony districts (wood, fiber, motors, power) and xeno finds
+	O_PALLETS: {"name": "wooden pallets", "block": true, "color": Color(0.62, 0.46, 0.28),
+		"harvest": {"tool": "axe", "time": 1.8, "drops": [["wood", 3, 5]], "becomes": O_DEBRIS}},
+	O_MUTANT_TREE: {"name": "mutant tree", "block": true, "color": Color(0.36, 0.48, 0.22),
+		"harvest": {"tool": "axe", "time": 2.4, "drops": [["wood", 3, 5], ["glow_spore", 0, 1]], "becomes": O_STUMP, "regrow": 300.0}},
+	O_CARGO: {"name": "cargo container", "block": true, "color": Color(0.7, 0.36, 0.24),
+		"harvest": {"tool": "pickaxe", "time": 3.5, "drops": [["synth_fiber", 2, 4], ["scrap_metal", 1, 3], ["power_cell", 0, 1]], "becomes": O_DEBRIS}},
+	O_BROKEN_MECH: {"name": "broken loader mech", "block": true, "color": Color(0.8, 0.62, 0.2),
+		"harvest": {"tool": "pickaxe", "time": 4.0, "drops": [["servo_motor", 1, 2], ["scrap_metal", 2, 4], ["circuit_board", 0, 1]], "becomes": O_DEBRIS}},
+	O_GENERATOR: {"name": "old generator", "block": true, "light": 0.35, "color": Color(0.45, 0.52, 0.4),
+		"harvest": {"tool": "", "time": 3.0, "drops": [["power_cell", 1, 2], ["circuit_board", 0, 1]], "becomes": O_DEBRIS}},
+	O_PLANTER: {"name": "overgrown planter", "block": true, "color": Color(0.4, 0.6, 0.3),
+		"harvest": {"tool": "", "time": 1.2, "drops": [["bio_gel", 1, 2], ["wood", 0, 1]], "becomes": O_DEBRIS, "regrow": 200.0}},
+	O_CARCASS: {"name": "giant carcass", "block": true, "color": Color(0.8, 0.76, 0.66),
+		"harvest": {"tool": "pickaxe", "time": 3.5, "drops": [["chitin_plate", 1, 3], ["xeno_hide", 1, 2], ["acid_gland", 0, 1]], "becomes": O_XENO_TUFT}},
+	O_PSI_BLOOM: {"name": "psi bloom", "block": true, "light": 0.55, "color": Color(0.85, 0.5, 0.95),
+		"harvest": {"tool": "", "time": 1.4, "drops": [["psi_membrane", 0, 1], ["glow_spore", 1, 2]], "becomes": O_XENO_TUFT, "regrow": 240.0}},
+	# ---- sealed armories: open when the base's core (command console / hive heart) is taken
+	O_ARMORY_SEALED: {"name": "sealed armory", "block": true, "sealed": true, "light": 0.4, "color": Color(0.7, 0.2, 0.2)},
+	O_ARMORY: {"name": "armory locker", "block": true, "chest": true, "scrate": true, "armory": true, "light": 0.6, "color": Color(0.3, 0.9, 0.5)},
+	O_ARMORY_OPEN: {"name": "empty armory locker", "block": true, "color": Color(0.32, 0.36, 0.34)},
+	O_CHITIN_WALL: {"name": "chitin wall", "block": true, "color": Color(0.48, 0.42, 0.22)},
 	# ---- dungeons
 	O_DUNGEON_ENTRANCE: {"name": "dungeon entrance", "block": true, "dungeon": "enter", "light": 0.6, "color": Color(0.35, 0.33, 0.4)},
 	O_DUNGEON_EXIT: {"name": "stairs up", "block": false, "dungeon": "exit", "light": 0.9, "color": Color(0.8, 0.75, 0.6)},

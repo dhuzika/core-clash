@@ -665,6 +665,14 @@ func _scifi_arena_checks(p: Player) -> void:
 	_check("Siege Bomb: a sci-fi recipe (Volatile Charges from Bomb Bots, levels 5-14) as costly as the medieval one",
 		sci.size() == 1 and int(sci[0].ingredients.volatile_charge) == 3 and sci[0].ingredients.size() == 3 and int(sci[0].count) == 2
 		and bb_drops.any(func(d): return d[0] == "volatile_charge" and float(d[3]) >= 0.85) and Items.get_def("volatile_charge").get("world", "") == "scifi")
+	DuelKit.apply(bot, {"char": "knight", "order": "bastion", "main": "sword", "off": "shield"})
+	var med_ok: bool = bot.inventory.slots[Player.SLOT_BOOTS] != null and bot.inventory.slots[Player.SLOT_BOOTS].id == "lizard_boots" \
+		and bot.inventory.slots[Player.SLOT_RING1].id == "ice_crystal_ring" and bot.inventory.slots[Player.SLOT_RING2].id == "jade_ring"
+	var med_cdr := bot.gear_stat("cdr")
+	DuelKit.apply(bot, {"char": "android", "order": "juggernaut", "main": "blade", "off": ""})
+	var sci_ok: bool = bot.inventory.slots[Player.SLOT_BOOTS] != null and bot.inventory.slots[Player.SLOT_BOOTS].id == "thruster_boots" \
+		and bot.inventory.slots[Player.SLOT_RING1].id == "circuit_ring" and bot.inventory.slots[Player.SLOT_RING2].id == "targeting_chip"
+	_check("arena: everyone wears boots and two rings from their own world", med_ok and sci_ok and med_cdr > 0.0 and bot.gear_stat("dmg_pct") > 0.0)
 	_check("scifi: the setup screen lists them", "alien" in DuelKit.CHARS and "android" in DuelKit.CHARS and "human" in DuelKit.CHARS)
 	bot.queue_free()
 	await _wait(2)

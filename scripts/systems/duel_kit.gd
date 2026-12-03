@@ -9,7 +9,7 @@ class_name DuelKit
 ##   off      the class's off-hand (shield / quiver / tome / carapace / shield_gen / riot_shield) or ""
 ##   element  Elemental Mage only: fire / water / air ("" = random)
 ## Everything else is the same for everyone: level 30, every weapon tree of the class at level 25
-## (all skills learned and fully upgraded), the best common weapon of its class, iron armor.
+## (all skills learned and fully upgraded), the best common weapon of its class, iron armor, boots and two rings.
 
 const MEDIEVAL_CHARS := ["knight", "archer", "mage"]
 const CHARS := ["knight", "archer", "mage", "alien", "android", "human"]
@@ -28,6 +28,10 @@ const OFFHAND := {"knight": "shield", "archer": "quiver", "mage": "tome", "alien
 const OFFHAND_ITEM := {"shield": "iron_shield", "quiver": "feather_quiver", "tome": "jungle_codex",
 	"carapace": "synth_shell", "shield_gen": "shield_emitter", "riot_shield": "legion_shield"}
 const ARMOR := "iron_armor"
+# boots and two rings for everyone, from the class's own world, as close in stats as the two worlds allow
+const BOOTS := {"medieval": "lizard_boots", "scifi": "thruster_boots"}          # +12% speed +4% dodge / +14% speed
+const RINGS := {"medieval": ["ice_crystal_ring", "jade_ring"],                  # 6% shorter cooldowns, +5% damage
+	"scifi": ["circuit_ring", "targeting_chip"]}                                 # 5% shorter cooldowns, +5% damage +3% dodge
 const LEVEL := 30
 const ORDER_POINTS := 30
 const WEAPON_LEVEL := 25
@@ -156,6 +160,10 @@ static func apply(p: Player, b: Dictionary, loadout: Array = [], rng: RandomNumb
 	p.inventory.slots[Player.SLOT_WEAPON] = {"id": weapon_item(String(b.main), off != ""), "count": 1}
 	p.inventory.slots[Player.SLOT_OFFHAND] = {"id": OFFHAND_ITEM[off], "count": 1} if off != "" else null
 	p.inventory.slots[Player.SLOT_ARMOR] = {"id": ARMOR, "count": 1}
+	var wk := String(Player.CLASS_WORLD.get(String(b.char), "medieval"))
+	p.inventory.slots[Player.SLOT_BOOTS] = {"id": BOOTS[wk], "count": 1}
+	p.inventory.slots[Player.SLOT_RING1] = {"id": RINGS[wk][0], "count": 1}
+	p.inventory.slots[Player.SLOT_RING2] = {"id": RINGS[wk][1], "count": 1}
 	for pot in POTIONS:
 		p.inventory.add(String(pot[0]), int(pot[1]))
 	if b.char == "archer":

@@ -32,7 +32,7 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 34)
 	vb.add_child(title)
 	var info := Label.new()
-	info.text = "A 1v1 on a flat field. Both fighters are level 30 with every skill learned and maxed, all 30 points in the sub-class, the best common weapon of its class and iron armor."
+	info.text = "A 1v1 on a flat field. Both fighters are level 30 with every skill learned and maxed, all 30 points in the sub-class, the best common weapon of its class, iron armor, boots and two rings."
 	if mode == "raid":
 		info.text = "Raid a random bot base like the raider in a 1v1: 6 minutes, 3 lives, 4 Siege Bombs. Break in, then right click the core and hold still 2 × 15s. The bot defends inside. Both are level 30 with everything maxed."
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -22,7 +22,8 @@ const BAG_CATS := [["All", "All"], ["Weapons & Tools", "Tools"], ["Armor", "Armo
 	["Traps & Defenses", "Defense"], ["Consumables", "Use"], ["Materials", "Mats"], ["PvP", "PvP"]]
 const PVP_FILE := "user://pvp_tab.cfg"
 var _swap_from := -1   # the raider's screen during staging: first slot clicked for a swap
-var pvp_items: Array = []   # item ids you Ctrl + left clicked into the PvP tab (kept between games)
+var pvp_items: Array = []   # item ids you Ctrl + left clicked into the PvP tab (kept between games), in tab order
+var _pvp_pick := -1         # PvP tab: the first item clicked to swap positions (index in pvp_shown())
 var creative: CreativePanel
 var _marks: Control
 var _boss_box: VBoxContainer
@@ -212,6 +213,7 @@ func _build_side_panel() -> void:
 			cb.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
 		cb.pressed.connect(func():
 			_bag_cat = c[0]
+			_pvp_pick = -1
 			for other in cats.get_children():
 				other.button_pressed = other.tooltip_text == c[0]
 			if c[0] == "PvP" and pvp_items.is_empty():
@@ -542,14 +544,14 @@ func _refresh_slots() -> void:
 	var idx := inv.bag_indices()
 	if _bag_cat != "All":   # filtered: only the matching items, no empty slots
 		var all_idx := idx
-		if _bag_cat == "PvP":   # your own pick of items for the fight, in hotkey order (1, 2, 3...)
-			idx = idx.filter(func(i): return inv.slots[i] != null and String(inv.slots[i]["id"]) in pvp_items)
-			idx.sort_custom(func(a, b): return pvp_items.find(String(inv.slots[a]["id"])) < pvp_items.find(String(inv.slots[b]["id"])) \
-				or (inv.slots[a]["id"] == inv.slots[b]["id"] and a < b))
+		if _bag_cat == "PvP":   # your own pick of items for the fight: one tile each, its position = its hotkey
+			idx = []
+			for n in pvp_shown().size():
+				idx.append(pvp_slot_of(n))
 		else:
 			idx = idx.filter(func(i): return inv.slots[i] != null and craft_category(inv.slots[i]["id"]) == _bag_cat)
-		var empties := all_idx.filter(func(i): return inv.slots[i] == null)
-		idx.append_array(empties.slice(0, 5))   # somewhere to put things down
+			var empties := all_idx.filter(func(i): return inv.slots[i] == null)
+			idx.append_array(empties.slice(0, 5))   # somewhere to put things down
 	if idx != _bag_shown:  # contents / filter changed: rebuild the grid
 		_bag_shown = idx
 		for c in _bag_grid.get_children():
@@ -557,8 +559,9 @@ func _refresh_slots() -> void:
 			c.queue_free()
 		for i in idx:
 			_bag_grid.add_child(_new_slot(i, 44))
+	var picked := pvp_slot_of(_pvp_pick) if _bag_cat == "PvP" and _pvp_pick >= 0 else -2
 	for s in _slots:
-		s.set_item(inv.slots[s.index], s.index == Game.player.selected)
+		s.set_item(inv.slots[s.index], s.index == Game.player.selected or s.index == picked)
 	_craft_t = 0.0
 
 
@@ -589,24 +592,50 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+func pvp_shown() -> Array:
+	## The PvP tab as you see it: your PvP items that you have, in tab order. Tile n = hotkey n+1.
+	var inv := Game.player.inventory
+	return pvp_items.filter(func(id): return inv.count_of(String(id)) > 0)
+
+
+func pvp_number(id: String) -> int:
+	## The hotkey (1-9) an item has right now, 0 if none.
+	var n := pvp_shown().find(id)
+	return n + 1 if n >= 0 and n < 9 else 0
+
+
 func pvp_slot_of(n: int) -> int:
-	## The backpack slot hotkey n+1 uses: the first stack of the n-th item of your PvP tab (-1: none).
-	if n < 0 or n >= pvp_items.size():
+	## The backpack slot hotkey n+1 uses: the first stack of the n-th tile of your PvP tab (-1: none).
+	var shown := pvp_shown()
+	if n < 0 or n >= shown.size():
 		return -1
 	var inv := Game.player.inventory
 	for i in inv.bag_indices():
-		if inv.slots[i] != null and String(inv.slots[i]["id"]) == String(pvp_items[n]):
+		if inv.slots[i] != null and String(inv.slots[i]["id"]) == String(shown[n]):
 			return i
 	return -1
+
+
+func pvp_swap(a: int, b: int) -> void:
+	## Swap two tiles of the PvP tab: their positions and so their hotkeys (your backpack doesn't move).
+	var shown := pvp_shown()
+	if a < 0 or b < 0 or a >= shown.size() or b >= shown.size() or a == b:
+		return
+	var ia := pvp_items.find(shown[a])
+	var ib := pvp_items.find(shown[b])
+	var t = pvp_items[ia]
+	pvp_items[ia] = pvp_items[ib]
+	pvp_items[ib] = t
+	_save_pvp_items()
+	_bag_shown = []
+	_refresh_slots()
 
 
 func pvp_hotkey(n: int) -> bool:
 	## 1-9: use the PvP tab's items in order: drink / eat it, equip it, or select it to throw / place.
 	var i := pvp_slot_of(n)
 	if i < 0:
-		if n < pvp_items.size():
-			Game.message("No %s left." % Items.name_of(String(pvp_items[n])), Color(1, 0.7, 0.5))
-		return n < pvp_items.size()
+		return false
 	var d := Items.get_def(Game.player.inventory.slots[i]["id"])
 	if d.has("place") or d.has("floor") or d.has("throw") or d.has("gear") or d.has("food") or d.has("heal") or d.has("buff") or d.has("use"):
 		Game.player.select_item(i)
@@ -711,6 +740,18 @@ func _on_slot_clicked(i: int, button: int) -> void:
 	# Ctrl + left click: add to / remove from the PvP tab
 	if Input.is_key_pressed(KEY_CTRL) and s != null and cursor_item == null:
 		toggle_pvp_item(String(s["id"]))
+		return
+	# in the PvP tab, left click two items to swap their positions (= their hotkeys)
+	if _bag_cat == "PvP" and s != null and cursor_item == null:
+		var n := pvp_shown().find(String(s["id"]))
+		if _pvp_pick < 0 or _pvp_pick == n:
+			_pvp_pick = -1 if _pvp_pick == n else n
+			if _pvp_pick >= 0:
+				Game.message("Now left click the PvP item to swap places (and hotkeys) with.", Color(0.9, 0.85, 0.7))
+		else:
+			pvp_swap(_pvp_pick, n)
+			_pvp_pick = -1
+		_refresh_slots()
 		return
 	# left click: pick up / put down / swap / merge
 	if p.net_proxy:   # the raider's screen mirrors the host: moving items goes through it

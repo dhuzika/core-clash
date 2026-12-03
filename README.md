@@ -37,7 +37,7 @@ godot -e --path .              # open in the editor
 | B | crafting |
 | G | drink the healing potion that fits your wound best |
 | C | drink one of every potion in your backpack at once |
-| Backpack (unlimited, scrolls) | left click moves stacks; Ctrl + left click adds / removes an item from the PvP tab (your fight loadout) |
+| Backpack (unlimited, scrolls) | left click moves stacks; Ctrl + left click adds / removes an item from the PvP tab (your fight loadout: one tile per item, tile n = hotkey n; in the tab, left click two items to swap their places and hotkeys) |
 
 Monsters telegraph their attacks with red shapes (wolf = cone, slime = charge lane,
 skeleton archer = arrow line). The direction locks when the warning appears: move or dash out.

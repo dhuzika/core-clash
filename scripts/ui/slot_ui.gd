@@ -86,9 +86,9 @@ func set_item(item: Variant, selected: bool) -> void:
 	_icon.texture = Items.icon(item["id"]) if item != null else null
 	_count.text = str(item["count"]) if item != null and item["count"] > 1 else ""
 	pvp_tag.visible = item != null and Game.hud != null and String(item["id"]) in Game.hud.pvp_items
-	if pvp_tag.visible:   # its hotkey (1-9), or just "PvP" past 9
-		var n: int = Game.hud.pvp_items.find(String(item["id"]))
-		pvp_tag.text = str(n + 1) if n < 9 else "PvP"
+	if pvp_tag.visible:   # its hotkey = its position in the PvP tab (1-9), or just "PvP" past 9
+		var n: int = Game.hud.pvp_number(String(item["id"]))
+		pvp_tag.text = str(n) if n > 0 else "PvP"
 	var rar: String = Items.get_def(item["id"]).get("rarity", "") if item != null else ""
 	if selected:
 		add_theme_stylebox_override("panel", _sb_selected)

@@ -349,6 +349,31 @@ func _pvp_hotkey_checks(p: Player) -> void:
 			break
 	p.swap_slots(a, b)
 	_check("swap_slots moves an item to another backpack slot", p.inventory.slots[a] == null and p.inventory.slots[b] != null and p.inventory.slots[b]["id"] == "spike_trap")
+	# the PvP tab: one tile per item, tile n = hotkey n (two stacks of a potion don't push the others down)
+	p.inventory.add("swiftness_potion", 30)   # more than a stack: a second stack
+	hud._bag_cat = "PvP"
+	hud._bag_shown = []
+	hud._refresh_slots()
+	var grid := func(): return hud._bag_grid.get_children().filter(func(sl): return not sl.is_queued_for_deletion())
+	var names := func(): return grid.call().map(func(sl): return String(p.inventory.slots[sl.index]["id"]) if p.inventory.slots[sl.index] != null else "")
+	var tiles: Array = names.call()
+	_check("PvP tab: one tile per item, in hotkey order", tiles == ["swiftness_potion", "siege_bomb", "spike_trap"], str(tiles))
+	# moving tiles changes the hotkeys: click 3 then 1
+	var t3: SlotUI = grid.call()[2]
+	var t1: SlotUI = grid.call()[0]
+	hud._on_slot_clicked(t3.index, MOUSE_BUTTON_LEFT)
+	hud._on_slot_clicked(t1.index, MOUSE_BUTTON_LEFT)
+	tiles = names.call()
+	_check("PvP tab: swapping two tiles swaps their positions...", tiles == ["spike_trap", "siege_bomb", "swiftness_potion"], str(tiles))
+	_check("...and their hotkeys (1 is now the trap, 3 the potion), and the tag shows the new number",
+		p.inventory.slots[hud.pvp_slot_of(0)]["id"] == "spike_trap" and p.inventory.slots[hud.pvp_slot_of(2)]["id"] == "swiftness_potion"
+		and hud.pvp_number("swiftness_potion") == 3 and grid.call()[0].pvp_tag.text == "1" and grid.call()[2].pvp_tag.text == "3")
+	# an item you ran out of drops out of the tab: the ones after it move up a number
+	p.inventory.remove("siege_bomb", p.inventory.count_of("siege_bomb"))
+	_check("PvP tab: run out of an item and the next one takes its number", hud.pvp_number("swiftness_potion") == 2 and hud.pvp_shown().size() == 2)
+	hud._bag_cat = "All"
+	hud._bag_shown = []
+	hud._refresh_slots()
 	for id in ["spike_trap", "siege_bomb", "swiftness_potion"]:
 		p.inventory.remove(id, p.inventory.count_of(id))
 	hud.pvp_items = saved

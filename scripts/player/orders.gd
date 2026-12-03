@@ -10,6 +10,7 @@ class_name Orders
 
 const PATH_LEN := 75
 const SECONDARY_CAP := 20
+const MINI_ULT_AT := 15   # a mini version of the 25-point ultimate from here (with the 15-point passive)
 
 const ORDERS := {
 	"bastion": {
@@ -21,7 +22,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "resolve", "name": "Resolve", "desc": "Damage you take or block builds Resolve (up to 100). Each point: +0.3% damage, +0.08 defense. Fades out of combat."},
 			10: {"id": "shield_mastery", "name": "Shield Mastery", "desc": "Block lasts 1s longer and reflects 20% of blocked melee damage."},
-			15: {"id": "hold_the_line", "name": "Hold the Line", "desc": "Block and Shield Wall cover EVERY direction. Standing still for 0.5s: immune to stuns and roots, Resolve builds twice as fast."},
+			15: {"id": "hold_the_line", "name": "Hold the Line", "desc": "Block and Shield Wall cover EVERY direction. Standing still for 0.5s: immune to stuns and roots, Resolve builds twice as fast. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "iron_skin", "name": "Iron Skin", "desc": "Heavy armor no longer slows you, and +10% defense."},
 			25: {"id": "rampart", "name": "Rampart", "ult": true, "cd": 22.0, "desc": "ULTIMATE: raise a 9-tile stone wall in front of you for 26s."},
 			30: {"id": "unbreakable", "name": "Unbreakable", "desc": "Stuns and roots last half as long. Above 50% health, no single hit can take you below 1 HP (every 30s)."},
@@ -45,7 +46,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "blood_price", "name": "Blood Price", "desc": "Skill on cooldown? Pay health to use it anyway (+20% damage). Costs 10% max health, +5% for each use in a row, and can't take you below 40%."},
 			10: {"id": "thirst", "name": "Thirst", "desc": "+5% lifesteal, plus up to +10% more the lower your health is."},
-			15: {"id": "bleeding_edge", "name": "Bleeding Edge", "desc": "Basic attacks make enemies bleed."},
+			15: {"id": "bleeding_edge", "name": "Bleeding Edge", "desc": "Basic attacks make enemies bleed. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "adrenal_surge", "name": "Adrenal Surge", "desc": "Below 50% health: +15% attack speed."},
 			25: {"id": "bloodletting", "name": "Bloodletting", "ult": true, "cd": 18.0, "desc": "ULTIMATE: spend 10% of your current health. For 13s: +65% damage, every hit bleeds, double lifesteal."},
 			30: {"id": "feast", "name": "Feast", "desc": "Kills heal you for 6% of your max health."},
@@ -69,7 +70,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "comp_hunter", "name": "Star Hunter", "desc": "A star-archer companion follows you and shoots your enemies. Returns 30s after falling."},
 			10: {"id": "star_bolt", "name": "Star Bolt", "desc": "Every 4th basic attack also fires a star bolt."},
-			15: {"id": "comp_bear", "name": "Star Bear", "desc": "A star-bear companion joins you and draws nearby enemies onto itself. Returns 45s after falling."},
+			15: {"id": "comp_bear", "name": "Star Bear", "desc": "A star-bear companion joins you and draws nearby enemies onto itself. Returns 45s after falling. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "celestial_guidance", "name": "Celestial Guidance", "desc": "Companions deal +30% damage and heal slowly while near you."},
 			25: {"id": "call_the_hunt", "name": "Call the Hunt", "ult": true, "cd": 20.0, "desc": "ULTIMATE: your companions are empowered for 15s (double damage, faster) and a volley of 10 star bolts flies at your enemies."},
 			30: {"id": "comp_serpent", "name": "Star Serpent", "desc": "A star-serpent companion joins you; its bites poison and root. Returns 40s after falling."},
@@ -94,7 +95,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "tailwind", "name": "Tailwind", "desc": "Moving builds wind (up to 5): each +3% move speed and +4% arrow speed and range. Fades when you stand still."},
 			10: {"id": "fairy_familiar", "name": "Fairy Familiar", "desc": "A fairy follows you, shoots sparkles at your enemies and heals you when you're out of combat."},
-			15: {"id": "gust_shot", "name": "Gust Shot", "desc": "Every 4th basic arrow knocks the target back."},
+			15: {"id": "gust_shot", "name": "Gust Shot", "desc": "Every 4th basic arrow knocks the target back. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "featherfall", "name": "Featherfall", "desc": "After a movement skill: 1.5s immune to slows, roots and traps."},
 			25: {"id": "cyclone", "name": "Cyclone", "ult": true, "cd": 18.0, "desc": "ULTIMATE: a big tornado that pulls enemies in, spins and hurts them for 4s, then flings them away."},
 			30: {"id": "will_o_wisp", "name": "Will-o'-Wisp", "desc": "Fairy sparkles have a 25% chance to blind: players for 1s (no skills, half their attacks miss), monsters for 2s (they lose track of you)."},
@@ -118,7 +119,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "call_horse", "name": "Call Horse", "desc": "Press F to mount your horse: +60% speed and you shoot at full speed while riding. It takes 25% of the damage aimed at you; if it falls you're thrown off (back in 40s)."},
 			10: {"id": "parthian_shot", "name": "Parthian Shot", "desc": "Arrows shot while moving away from the target deal +25% damage."},
-			15: {"id": "hooves", "name": "Hooves", "desc": "While riding, your horse kicks enemies behind you."},
+			15: {"id": "hooves", "name": "Hooves", "desc": "While riding, your horse kicks enemies behind you. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "barding", "name": "Barding", "desc": "Your horse takes 50% of the damage aimed at you and has 50% more health."},
 			25: {"id": "trample", "name": "Trample", "ult": true, "cd": 12.0, "desc": "ULTIMATE: gallop forward, running over and knocking aside everything in your path (heavy damage, 1.5s stun)."},
 			30: {"id": "momentum", "name": "Momentum", "desc": "The longer you ride without stopping, the harder you hit (up to +30%)."},
@@ -142,7 +143,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "venom_arrows", "name": "Venom Arrows", "desc": "Basic attacks stack poison on the target (up to 5): more stacks, more damage."},
 			10: {"id": "hidden_traps", "name": "Hidden Traps", "desc": "Traps you build deal +40% damage (and in raids the enemy player won't see them)."},
-			15: {"id": "quick_setup", "name": "Quick Setup", "desc": "Placing a trap has a 30% chance not to use it up, and one-shot traps have a 50% chance to rearm."},
+			15: {"id": "quick_setup", "name": "Quick Setup", "desc": "Placing a trap has a 30% chance not to use it up, and one-shot traps have a 50% chance to rearm. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "toxic_mastery", "name": "Toxic Mastery", "desc": "+30% poison damage, and poisoned enemies are slowed."},
 			25: {"id": "puppet_show", "name": "Puppet Show", "ult": true, "cd": 14.0, "desc": "ULTIMATE: 3 decoys of you appear where you aim; after 1.5s they burst into poison clouds that ROOT enemies for 1.5s."},
 			30: {"id": "trap_arrow", "name": "Trap Arrow", "desc": "Every 6s your next basic arrow roots its target and leaves a web trap where it hits."},
@@ -195,7 +196,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "elemental_attunement", "name": "Elemental Attunement", "desc": "Skill hits have a 25% chance to burn, chill (slow) or shock (stun). Once you choose an element, always its effect: fire burns, water chills, air shocks."},
 			10: {"id": "mana_font", "name": "Mana Font", "desc": "Skills recharge 10% faster."},
-			15: {"id": "elemental_shield", "name": "Elemental Shield", "desc": "Every 20s you gain a barrier worth 10% of your max health."},
+			15: {"id": "elemental_shield", "name": "Elemental Shield", "desc": "Every 20s you gain a barrier worth 10% of your max health. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "overload", "name": "Overload", "desc": "Every 5th skill you cast deals +50% damage."},
 			25: {"id": "element_1", "name": "Element: First Ultimate", "ult": true, "element_ult": 1, "desc": "Choose FIRE (Fireball), WATER (Tidal Wave) or AIR (Wind Blades). The choice is forever."},
 			30: {"id": "elemental_mastery", "name": "Elemental Mastery", "desc": "+15% skill damage."},
@@ -219,7 +220,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "haste", "name": "Haste", "desc": "Every skill you cast gives +10% move speed for 3s."},
 			10: {"id": "slow_touch", "name": "Slow Touch", "desc": "Your basic attacks slow enemies."},
-			15: {"id": "temporal_echo", "name": "Temporal Echo", "desc": "20% chance a skill casts itself again 0.5s later, for free."},
+			15: {"id": "temporal_echo", "name": "Temporal Echo", "desc": "20% chance a skill casts itself again 0.5s later, for free. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "borrowed_time", "name": "Borrowed Time", "desc": "Your cooldowns tick 15% faster."},
 			25: {"id": "rewind", "name": "Rewind", "ult": true, "cd": 12.0, "desc": "ULTIMATE: jump back to where you were 4s ago, with the health you had then (if it was more) +15%. Short cooldown."},
 			30: {"id": "time_slip", "name": "Time Slip", "desc": "20% chance to undo a big hit (more than 15% of your max health)."},
@@ -244,7 +245,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "hardened_scales", "name": "Hardened Scales", "desc": "+5 defense."},
 			10: {"id": "cold_regen", "name": "Cold-Blooded Regeneration", "desc": "After 3s out of combat, regenerate 3% of your max health per second."},
-			15: {"id": "predator", "name": "Predator", "desc": "+20% damage against enemies below 50% health."},
+			15: {"id": "predator", "name": "Predator", "desc": "+20% damage against enemies below 50% health. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "tail_sweep", "name": "Tail Sweep", "desc": "Every 6s your next basic attack also sweeps everything around you (80% damage) and knocks it back."},
 			25: {"id": "primal_roar", "name": "Primal Roar", "ult": true, "kit_ult": true, "cd": 22.0,
 				"desc": "ULTIMATE: a roar that stuns enemies around you for 1.5s. For 8s you deal +40% damage, take 25% less and move 100% faster."},
@@ -271,7 +272,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "psi_barrier", "name": "Psi Barrier", "desc": "Every 15s you gain a barrier that absorbs 10% of your max health."},
 			10: {"id": "mind_reading", "name": "Mind Reading", "desc": "+12% dodge: you see attacks coming."},
-			15: {"id": "telekinesis", "name": "Telekinetic Strikes", "desc": "Basic attacks deal +10% and push enemies back a little."},
+			15: {"id": "telekinesis", "name": "Telekinetic Strikes", "desc": "Basic attacks deal +10% and push enemies back a little. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "levitation", "name": "Levitation", "desc": "You hover: ground traps and webs can't touch you, +10% move speed."},
 			25: {"id": "paralysis_shot", "name": "Paralysis Shot", "ult": true, "kit_ult": true, "cd": 15.0,
 				"desc": "ULTIMATE: fire a psionic bolt at the mouse: the first enemy hit is paralysed (stunned) for 5s."},
@@ -298,7 +299,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "eight_arms", "name": "Eight Arms", "desc": "Basic attacks also hit another enemy near your target for 50% damage."},
 			10: {"id": "ink_jet", "name": "Ink Jet", "desc": "Dropping below 50% health: an ink cloud slows and weakens enemies around you and you gain +30% speed for 3s. (20s cooldown)"},
-			15: {"id": "neurotoxin_suckers", "name": "Neurotoxin Suckers", "desc": "Your basic attacks poison."},
+			15: {"id": "neurotoxin_suckers", "name": "Neurotoxin Suckers", "desc": "Your basic attacks poison. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "camouflage", "name": "Camouflage", "desc": "After standing still for 2s: +25% dodge, and your next hit deals +50%."},
 			25: {"id": "ink_storm", "name": "Ink Storm", "ult": true, "kit_ult": true, "cd": 20.0,
 				"desc": "ULTIMATE: a burst of ink: enemies within 5 tiles are heavily slowed and hit 40% softer for 6s, and you are camouflaged (+80% dodge) for 5s."},
@@ -326,7 +327,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "reinforced_frame", "name": "Reinforced Frame", "desc": "+6 defense."},
 			10: {"id": "kinetic_plating", "name": "Kinetic Plating", "desc": "Damage you take charges your plating. Fully charged, your next basic attack deals double damage and knocks back."},
-			15: {"id": "steady_platform", "name": "Steady Platform", "desc": "After standing still for 0.5s you take 20% less damage."},
+			15: {"id": "steady_platform", "name": "Steady Platform", "desc": "After standing still for 0.5s you take 20% less damage. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "shield_matrix", "name": "Shield Matrix", "desc": "Every 20s you get an energy shield that absorbs 15% of your max health."},
 			25: {"id": "missile_barrage", "name": "Missile Barrage", "ult": true, "kit_ult": true, "cd": 18.0,
 				"desc": "ULTIMATE: 12 missiles rain down around the mouse over a second."},
@@ -353,7 +354,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "targeting_ai", "name": "Targeting AI", "desc": "+10% critical hit chance."},
 			10: {"id": "optical_camo", "name": "Optical Camo", "desc": "After 3s without fighting you blend in: +40% dodge, and your next hit deals +60% and is a critical hit."},
-			15: {"id": "disruptor", "name": "Disruptor", "desc": "Your hits have a 12% chance to short-circuit the target: stunned for 0.8s."},
+			15: {"id": "disruptor", "name": "Disruptor", "desc": "Your hits have a 12% chance to short-circuit the target: stunned for 0.8s. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "overclocked_legs", "name": "Overclocked Legs", "desc": "+15% move speed."},
 			25: {"id": "cloak", "name": "Cloak", "ult": true, "kit_ult": true, "cd": 18.0,
 				"desc": "ULTIMATE: vanish for 6s: +90% dodge, +50% move speed, and your next 3 hits are critical hits."},
@@ -380,7 +381,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "target_lock", "name": "Target Lock", "desc": "The last enemy you hit is your target: +15% damage against it."},
 			10: {"id": "relentless", "name": "Relentless", "desc": "Slows don't affect you, and stuns and roots last half as long."},
-			15: {"id": "thermal_vision", "name": "Thermal Vision", "desc": "+10% critical hit chance, and +20% damage against enemies below 30% health."},
+			15: {"id": "thermal_vision", "name": "Thermal Vision", "desc": "+10% critical hit chance, and +20% damage against enemies below 30% health. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "endoskeleton", "name": "Endoskeleton", "desc": "Dropping below 25% health burns your skin away: +30% damage and 25% less damage taken until you're back above 50%."},
 			25: {"id": "turret_mode", "name": "Turret Mode", "ult": true, "kit_ult": true, "cd": 18.0,
 				"desc": "ULTIMATE: plant yourself for 6s and become a turret: a stream of fast bullets at the enemy nearest the mouse (or where you aim). Walls, trees and rocks stop the bullets, but they tear through them: buildings take 3x damage and break after a few seconds of fire."},
@@ -408,7 +409,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "scrap_bot", "name": "Scrap Bot", "desc": "You build a little melee robot that follows you and fights. If it's destroyed, you rebuild it after 15s."},
 			10: {"id": "field_repair", "name": "Field Repair", "desc": "You and your robots regenerate 1% of max health per second."},
-			15: {"id": "reinforced_bots", "name": "Reinforced Bots", "desc": "Your robots have 40% more health."},
+			15: {"id": "reinforced_bots", "name": "Reinforced Bots", "desc": "Your robots have 40% more health. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "gunner_bot", "name": "Battle Robot", "desc": "You also build a Battle Robot: a melee robot that leaps onto its target and smashes it."},
 			25: {"id": "deploy_sentry", "name": "Deploy Sentry", "ult": true, "kit_ult": true, "cd": 16.0,
 				"desc": "ULTIMATE: build a sentry gun at the mouse that shoots your enemies for 20s. Up to 2 at a time."},
@@ -435,7 +436,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "standard_armor", "name": "Standard Armor", "desc": "+5 defense, and +10% damage with a Blaster Carbine."},
 			10: {"id": "drilled_aim", "name": "Drilled Aim", "desc": "+10% critical hit chance with a Blaster Carbine, and your shots fly 30% faster."},
-			15: {"id": "grenadier", "name": "Grenadier", "desc": "Every 8s your next basic shot carries a grenade that explodes on the target."},
+			15: {"id": "grenadier", "name": "Grenadier", "desc": "Every 8s your next basic shot carries a grenade that explodes on the target. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "squad_support", "name": "Squad Support", "desc": "A fellow trooper fights beside you. If he falls, another one arrives after 20s."},
 			25: {"id": "suppressive_volley", "name": "Suppressive Volley", "ult": true, "kit_ult": true, "cd": 16.0,
 				"desc": "ULTIMATE: call a volley of blaster fire down on the mouse area: 18 bolts in 1.5s that slow everything hit."},
@@ -462,7 +463,7 @@ const ORDERS := {
 		"milestones": {
 			5: {"id": "gun_nut", "name": "Gun Nut", "desc": "+15% damage with a Shotgun, Minigun or Flamethrower."},
 			10: {"id": "explosive_rounds", "name": "Explosive Rounds", "desc": "Every 4th basic shot explodes, hurting everything near the target."},
-			15: {"id": "extended_mag", "name": "Extended Mag", "desc": "+15% attack speed."},
+			15: {"id": "extended_mag", "name": "Extended Mag", "desc": "+15% attack speed. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "incendiary_ammo", "name": "Incendiary Ammo", "desc": "Your basic shots set enemies on fire."},
 			25: {"id": "lead_storm", "name": "Lead Storm", "ult": true, "kit_ult": true, "cd": 18.0,
 				"desc": "ULTIMATE: for 6s every basic attack fires 3 times as many shots (a shotgun fires 3 full blasts)."},
@@ -556,6 +557,17 @@ static func ultimate(alloc: Dictionary) -> Dictionary:
 				if best.is_empty() or n > int(best.tier):
 					best = m
 				break
+	if best.is_empty():   # 15+ points, no ultimate yet: a mini version of the first one (gone at 25)
+		var o2 := main
+		if o2 == "":
+			for o in ORDERS:
+				if int(alloc.get(o, 0)) >= MINI_ULT_AT and (o2 == "" or int(alloc.get(o, 0)) > int(alloc.get(o2, 0))):
+					o2 = o
+		if o2 != "" and int(alloc.get(o2, 0)) >= MINI_ULT_AT and ORDERS[o2].milestones.get(25, {}).get("ult", false):
+			best = ORDERS[o2].milestones[25].duplicate()
+			best["order"] = o2
+			best["tier"] = MINI_ULT_AT
+			best["mini"] = true
 	return best
 
 

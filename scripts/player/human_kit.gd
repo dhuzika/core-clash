@@ -617,7 +617,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 		at = p.global_position + dir * 30.0
 	match id:
 		"deploy_sentry":
-			var s := _spawn(SENTRY, at, 20.0, "robot")
+			var s := _spawn(SENTRY, at, 20.0 * p.ult_power, "robot")   # mini: lasts 10s
 			sentries.append(s)
 			temps.append(s)
 			robots()
@@ -636,7 +636,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			army_t = 20.0
 		"suppressive_volley":
 			Effect.telegraph(at, _col("trooper"), 80.0, 0.4)
-			for k in 18:
+			for k in roundi(18 * p.ult_power):   # mini: 9 bolts
 				var spot := at + Vector2.from_angle(randf() * TAU) * randf() * 80.0
 				get_tree().create_timer(0.3 + 0.08 * k).timeout.connect(_volley_bolt.bind(spot))
 		"drop_pod":
@@ -655,7 +655,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 				temps.append(_spawn(TROOPER, p.global_position + Vector2.from_angle(TAU * k / 5.0) * 40.0, 25.0, "trooper"))
 			legion_t = 15.0
 		"lead_storm":
-			storm_t = 6.0
+			storm_t = 6.0 * p.ult_power
 		"grenade_spam":   # a fan of grenades landing around the distance you aimed at
 			var dist := clampf((m - p.global_position).length(), 60.0, 240.0)
 			for k in 8:

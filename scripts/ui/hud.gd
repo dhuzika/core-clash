@@ -1148,7 +1148,7 @@ class AbilitySlot extends Control:
 		if index == 3:
 			var u: Dictionary = p.current_ultimate()
 			if u.is_empty():
-				tooltip_text = "No ultimate yet — reach 25 points in one of your sub-classes (Tab)."
+				tooltip_text = "No ultimate yet — 15 points in one of your sub-classes (Tab) gives a mini version, 25 the real one."
 			elif u.get("passive", false) or u.get("choose", false):
 				tooltip_text = "%s  [R]  ULTIMATE (%s)\n%s" % [u.name, Orders.ORDERS[u.order].name, u.desc]
 			else:

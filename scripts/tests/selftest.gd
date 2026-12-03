@@ -94,6 +94,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_MINIULT") != "":
+		await _mini_ult_checks(p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_KNIGHT") != "":
 		await _knight_checks(Game.world, p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -473,6 +478,76 @@ func _core_break_checks(w: World, p: Player) -> void:
 	mm.core_phase = 0
 	mm.core_break_t = 0.0
 	await _wait(2)
+
+
+func _mini_ult_checks(p: Player) -> void:
+	## 15 points in a sub-class: a mini version of its first ultimate on R, replaced by the real one at 25.
+	await _clear_enemies()
+	_check("mini ult: nothing below 15 points", Orders.ultimate({"bastion": 14}).is_empty())
+	var mu := Orders.ultimate({"bastion": 15})
+	_check("mini ult: 15 points gives a mini version of the 25-point ultimate", mu.get("id", "") == "rampart" and mu.get("mini", false))
+	_check("mini ult: the real one replaces it at 25", Orders.ultimate({"bastion": 25}).get("id", "") == "rampart" and not Orders.ultimate({"bastion": 25}).get("mini", false))
+	_check("mini ult: the Necromancer keeps its early Raise Dead instead", Orders.ultimate({"necromancer": 15}).get("id", "") == "raise_dead")
+	_check("mini ult: goes to the sub-class with the most points", Orders.ultimate({"blood": 15, "bastion": 17}).get("id", "") == "rampart")
+	Game.cheats["god"] = true
+	p.become_class("knight", "sword")
+	p.level = 30
+	p.orders = {"bastion": 15, "blood": 0, "constellation": 0}
+	p._apply_level_stats()
+	var u := p.current_ultimate()
+	_check("mini ult: named Mini, 50% longer cooldown, says so", u.name == "Mini Rampart" and is_equal_approx(float(u.cd), 22.0 * Player.MINI_CD) and String(u.desc).begins_with("MINI ULTIMATE"))
+	_clear_area(p.cell(), 7)
+	p.facing = Vector2.RIGHT
+	p._ult_cd = 0.0
+	p.cast(3, p.global_position + Vector2(100, 0))
+	var walls := 0
+	for y in range(-6, 7):
+		for x in range(0, 4):
+			if Game.world.get_object(p.cell() + Vector2i(x, y)) == Defs.O_STONE_WALL:
+				walls += 1
+	_check("mini Rampart: a 5-tile wall (the real one: 9)", walls == 5, str(walls))
+	_check("mini ult: back to full power after the cast", p.ult_power == 1.0 and p._ult_cd > 22.0)
+	p.orders = {"bastion": 0, "blood": 15, "constellation": 0}
+	p._ult_cd = 0.0
+	p.cast(3, p.global_position)
+	_check("mini Bloodletting: half as long", is_equal_approx(p._bloodlet_t, 13.0 * Player.MINI_POWER), "%.1f" % p._bloodlet_t)
+	# every sub-class's mini ult casts without errors
+	var bad := []
+	var done := 0
+	for o in Orders.ORDERS:
+		if o == "necromancer":
+			continue
+		var cls := String(Orders.ORDERS[o].get("class", ""))
+		if cls == "":
+			continue
+		p.become_class(cls)
+		p.level = 30
+		for oo in Orders.for_class(cls):
+			p.orders[oo] = 0
+		p.orders[o] = 15
+		p._apply_level_stats()
+		if o == "elemental":
+			p.choose_element("fire")
+		var uu := p.current_ultimate()
+		if not uu.get("mini", false):
+			bad.append("%s: no mini (%s)" % [o, uu.get("id", "-")])
+			continue
+		var wolf := Spawner.spawn("wolf", p.global_position + Vector2(90, 0), 5)
+		await _wait(2)
+		p._ult_cd = 0.0
+		var ok := p.cast(3, p.global_position + Vector2(90, 0))
+		await _wait(20)
+		if not ok or p._ult_cd <= 0.0 or p.ult_power != 1.0:
+			bad.append("%s/%s: cast %s cd %.1f" % [o, uu.id, ok, p._ult_cd])
+		else:
+			done += 1
+		if is_instance_valid(wolf):
+			wolf.queue_free()
+		await _clear_enemies()
+	_check("mini ult: every sub-class's mini ultimate casts (%d)" % done, bad.is_empty() and done >= 16, str(bad))
+	p.become_class("knight", "sword")
+	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+	Game.cheats.erase("god")
 
 
 func _kite_checks(p: Player) -> void:
@@ -3929,7 +4004,8 @@ func _mage_checks(w: World, p: Player) -> void:
 	_check("the strongest kill is remembered (the troll)", not mk.best_kills.is_empty() and mk.best_kills[0].kind == "troll", str(mk.best_kills.map(func(r): return r.kind)))
 	_check("no ultimate at 5 points: souls can't be spent yet", p.current_ultimate().is_empty() and not p.cast(3, p.global_position) and mk.souls == 14)
 	p.orders = {"necromancer": 10, "elemental": 21, "chronomancer": 0}
-	_check("Raise Dead (10) doesn't count when another order is your Main Order", p.current_ultimate().is_empty())
+	_check("Raise Dead (10) doesn't count when another order is your Main Order (that one's mini ultimate does)",
+		p.current_ultimate().get("id", "") != "raise_dead" and p.current_ultimate().get("order", "") == "elemental" and p.current_ultimate().get("mini", false))
 	p.orders = {"necromancer": 10, "elemental": 0, "chronomancer": 0}
 	p._ult_cd = 0.0
 	_check("Raise Dead is the R from 10 points", not p.current_ultimate().get("passive", false) and p.current_ultimate().get("id", "") == "raise_dead")

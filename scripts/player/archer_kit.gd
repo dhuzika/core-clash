@@ -307,6 +307,8 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			var t := Tornado.new()
 			t.position = p.global_position + (m - p.global_position).limit_length(260.0)
 			t.kit = self
+			t.life *= p.ult_power   # mini: 2s, a smaller funnel
+			t.radius *= 0.75 if p.ult_power < 1.0 else 1.0
 			Game.world.overlay.add_child(t)
 		"fairy_court":
 			var z := FairyCourt.new()
@@ -321,13 +323,13 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			if horse_respawn <= 0.0:
 				mount()
 			var start := p.global_position
-			var land := start + dir * 260.0
+			var land := start + dir * (260.0 if p.ult_power >= 1.0 else 180.0)
 			var tries := 0
 			while not Game.world.is_walkable_static(Game.world.world_to_cell(land)) and tries < 20:
 				land -= dir * 12.0
 				tries += 1
 			for e in Skills.in_line(start, dir, start.distance_to(land) + 20.0, 56.0, p.team):
-				Skills.hit(p, e, 3.2, {"class": "", "stun": 1.5})
+				Skills.hit(p, e, 3.2 * p.ult_power, {"class": "", "stun": 1.5 * p.ult_power})
 				if is_instance_valid(e) and not e.dead:
 					_knock(e, dir.orthogonal() * (1.0 if randf() < 0.5 else -1.0), 240.0)
 			p.collision_mask = 0
@@ -351,8 +353,9 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			Effect.burst(p.global_position, Color(1, 0.5, 0.2), 70.0)
 			Game.message("Your horse becomes a DRAGON!", Color(1, 0.55, 0.25))
 		"puppet_show":
-			for k in 3:
-				var at := p.global_position + (m - p.global_position).limit_length(240.0) + Vector2.from_angle(TAU * k / 3.0) * 34.0
+			var n_dec := 3 if p.ult_power >= 1.0 else 2   # mini: 2 decoys
+			for k in n_dec:
+				var at := p.global_position + (m - p.global_position).limit_length(240.0) + Vector2.from_angle(TAU * k / n_dec) * 34.0
 				_decoy(at, 1.5, true)
 			Effect.burst(m, col, 40.0)
 		"mirage_snare":

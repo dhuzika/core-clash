@@ -76,6 +76,9 @@ godot --path . -- --seed=3 --goto=jungle      # start inside a biome (forest bea
 - **Knight Orders** (scripts/player/orders.gd): Bastion (protector), Blood (risk-taker), Constellation
   (mystic, star companions). 75-point paths: a signature passive every 5 points, an ultimate (R) at 25 / 50 / 75
   (each replaces the last). Knight points = level, no respec. Only your Main Order goes past 20 points.
+  At 15 points (with the 15-point passive) every order but the Necromancer (which has Raise Dead at 10) gives a
+  **mini ultimate**: its 25-point ultimate at half power (Player.ult_power = 0.5) with a 50% longer cooldown, replaced
+  by the real one at 25. The Elemental Mage picks its element from 15 points.
 
 ## Drops, gear, traps (data/items.json, recipes.json, monsters.gd "drops")
 

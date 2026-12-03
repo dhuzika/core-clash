@@ -314,11 +314,11 @@ func has_tome() -> bool:
 
 
 func choose_element(el: String) -> void:
-	## Elemental Mage, at 25 points: pick fire, water or air. Forever.
+	## Elemental Mage, at 15 points (its mini ultimate): pick fire, water or air. Forever.
 	if _net("choose_element", [el]):
 		element = el
 		return
-	if element != "" or not el in Orders.ELEMENTS or int(orders.get("elemental", 0)) < 25:
+	if element != "" or not el in Orders.ELEMENTS or int(orders.get("elemental", 0)) < Orders.MINI_ULT_AT:
 		return
 	element = el
 	_ult_cd = 0.0
@@ -370,6 +370,11 @@ func order_minor(key: String) -> float:
 	return Orders.minor_total(orders, key)
 
 
+const MINI_POWER := 0.5   # a mini ultimate (15 points): half as strong...
+const MINI_CD := 1.5      # ...and a 50% longer cooldown
+var ult_power := 1.0      # read by every ultimate while it's cast: 1 = full, MINI_POWER = the mini version
+
+
 func current_ultimate() -> Dictionary:
 	var u := Orders.ultimate(orders)
 	if u.has("element_ult"):
@@ -381,6 +386,10 @@ func current_ultimate() -> Dictionary:
 		var eu := Orders.element_ult(element, int(u.element_ult))
 		for k in eu:
 			u[k] = eu[k]
+	if u.get("mini", false):
+		u["name"] = "Mini " + String(u.name)
+		u["cd"] = float(u.get("cd", 20.0)) * MINI_CD
+		u["desc"] = "MINI ULTIMATE (15 points, until the real one at 25): half as strong, 50%% longer cooldown. %s" % String(u.get("desc", ""))
 	return u
 
 
@@ -1651,7 +1660,9 @@ func _starlight_trail() -> void:
 
 func cast_ultimate(m: Vector2) -> bool:
 	var prev := CombatLog.push("%s (R)" % String(current_ultimate().get("name", "Ultimate")), self)
+	ult_power = MINI_POWER if current_ultimate().get("mini", false) else 1.0
 	var ok := _cast_ultimate(m)
+	ult_power = 1.0
 	CombatLog.pop(prev)
 	return ok
 
@@ -1659,7 +1670,7 @@ func cast_ultimate(m: Vector2) -> bool:
 func _cast_ultimate(m: Vector2) -> bool:
 	var u := current_ultimate()
 	if u.is_empty():
-		msg("No ultimate yet — reach 25 points in one of your sub-classes (Tab).", Color(0.8, 0.8, 1))
+		msg("No ultimate yet — reach 15 points in one of your sub-classes (Tab) for a mini version, 25 for the real one.", Color(0.8, 0.8, 1))
 		return false
 	if u.get("passive", false):
 		msg("%s is passive: the monsters you kill rise as your undead (up to %d)." % [u.name, int(u.cap)], Orders.ORDERS.necromancer.color)
@@ -1690,8 +1701,9 @@ func _cast_ultimate(m: Vector2) -> bool:
 		"rampart":
 			var center := global_position + dir * 44.0
 			var perp := dir.orthogonal()
-			for k in range(-4, 5):   # 9 tiles for 26s
-				Game.world.place_temp(Game.world.world_to_cell(center + perp * 32.0 * k), Defs.O_STONE_WALL, 26.0)
+			var half := 4 if ult_power >= 1.0 else 2   # 9 tiles for 26s (mini: 5 tiles for 13s)
+			for k in range(-half, half + 1):
+				Game.world.place_temp(Game.world.world_to_cell(center + perp * 32.0 * k), Defs.O_STONE_WALL, 26.0 * ult_power)
 		"retribution":
 			var dmg := attack_damage() * (3.0 + resolve / 10.0) * 1.3
 			Effect.ring(global_position, col, 140.0, 0.5)
@@ -1708,7 +1720,7 @@ func _cast_ultimate(m: Vector2) -> bool:
 			var cost := hp * 0.1
 			hp -= cost
 			_blood_spent.append([Game.time, cost])
-			_bloodlet_t = 13.0
+			_bloodlet_t = 13.0 * ult_power
 		"exsanguinate":
 			Effect.ring(global_position, col, 170.0, 0.5)
 			var total := 0.0
@@ -1721,10 +1733,10 @@ func _cast_ultimate(m: Vector2) -> bool:
 			_avatar_t = AVATAR_LEN
 			_avatar_active = true
 		"call_the_hunt":
-			_hunt_t = 15.0
+			_hunt_t = 15.0 * ult_power
 			var h = companions.get("hunter")
 			var from: Node2D = h if h != null and is_instance_valid(h) and not h.dead else self   # no hunter: the volley comes from you
-			for k in 10:
+			for k in roundi(10 * ult_power):
 				var t := nearest_enemy(from.global_position, 320.0)
 				if t:
 					var tref: WeakRef = weakref(t)

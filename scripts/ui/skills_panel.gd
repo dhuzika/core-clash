@@ -133,7 +133,7 @@ func _orders_tab() -> void:
 		var list := VBoxContainer.new()
 		list.add_theme_constant_override("separation", 2)
 		scroll.add_child(list)
-		if o == "elemental" and n >= 25 and p.element == "":   # the forever choice
+		if o == "elemental" and n >= Orders.MINI_ULT_AT and p.element == "":   # the forever choice (from the mini ultimate on)
 			var pick := Label.new()
 			pick.text = "Choose your element (forever):"
 			pick.modulate = od.color
@@ -182,7 +182,7 @@ func _orders_tab() -> void:
 			l.mouse_entered.connect(func(): show_info("%s (%d points) — %s" % [m.name, k, m.desc]))
 			list.add_child(l)
 	var u := p.current_ultimate()
-	_info.text = "R ultimate: %s" % ("%s — %s" % [u.name, u.desc] if not u.is_empty() else "none yet (reach 25 points in your Main Order).")
+	_info.text = "R ultimate: %s" % ("%s — %s" % [u.name, u.desc] if not u.is_empty() else "none yet (15 points in a sub-class: a mini version of its first ultimate; 25: the real one).")
 
 
 func show_info(t: String) -> void:

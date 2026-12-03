@@ -359,7 +359,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 	match id:
 		"missile_barrage":
 			Effect.telegraph(at, _col("juggernaut"), 100.0, 0.4)
-			for k in 12:
+			for k in roundi(12 * p.ult_power):   # mini: 6 missiles
 				var spot := at + Vector2.from_angle(randf() * TAU) * randf() * 100.0
 				get_tree().create_timer(0.3 + 0.08 * k).timeout.connect(_missile.bind(spot))
 		"siege_mode":
@@ -370,8 +370,8 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			p.barrier = maxf(p.barrier, p.max_hp)
 			p.set_sprite_scale(1.5)
 		"cloak":
-			cloak_t = 6.0
-			_crit_next = 3
+			cloak_t = 6.0 * p.ult_power
+			_crit_next = 3 if p.ult_power >= 1.0 else 2
 			p.target = null
 		"system_hack":
 			Effect.ring(p.global_position, _col("infiltrator"), 160.0, 0.5)
@@ -397,7 +397,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 					best = e
 			_turret_target = weakref(best) if best != null else null
 			_turret_dir = dir
-			turret_t = 6.0
+			turret_t = 6.0 * p.ult_power
 			_turret_tick = 0.0
 			p.stop()
 			p.target = null

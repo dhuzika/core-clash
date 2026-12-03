@@ -370,10 +370,10 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 	var at := p.global_position + (m - p.global_position).limit_length(320.0)
 	match id:
 		"primal_roar":
-			roar_t = 8.0
+			roar_t = 8.0 * p.ult_power
 			Effect.ring(p.global_position, Orders.ORDERS.reptilian.color, 120.0, 0.5)
 			for e in Skills.in_circle(p.global_position, 120.0, p.team):
-				e.add_status("stun", 1.5)
+				e.add_status("stun", 1.5 * p.ult_power)
 		"savage_pounce":
 			var land := p.global_position + (m - p.global_position).limit_length(192.0)
 			var tries := 0
@@ -395,7 +395,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			for s in ["stun", "root"]:
 				p.status.erase(s)
 		"paralysis_shot":
-			var d := {"class": "", "mult": 1.5, "stun": 5.0, "speed": 720.0, "range": 380.0, "style": "orb", "hit_r": 9.0, "color": [0.7, 0.85, 1.0]}
+			var d := {"class": "", "mult": 1.5 * p.ult_power, "stun": 5.0 * p.ult_power, "speed": 720.0, "range": 380.0, "style": "orb", "hit_r": 9.0, "color": [0.7, 0.85, 1.0]}
 			Skills.fire_shot(p, d, dir, Orders.ORDERS.grey.color, p.global_position, 0, [])
 		"psychic_storm":
 			storm_t = 6.0
@@ -409,9 +409,9 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 		"ink_storm":   # slowed + inked (hits 40% softer, much slower); no extra weaken on top
 			Effect.burst(p.global_position, Color(0.12, 0.08, 0.16), 170.0)
 			for e in Skills.in_circle(p.global_position, 170.0, p.team):
-				e.add_status("slow", 6.0)
-				e.add_status("inked", 6.0)
-			camo_t = 5.0
+				e.add_status("slow", 6.0 * p.ult_power)
+				e.add_status("inked", 6.0 * p.ult_power)
+			camo_t = 5.0 * p.ult_power
 		"kraken_grasp":
 			Effect.telegraph(at, Orders.ORDERS.cephalid.color, 130.0, 0.5)
 			var me := p

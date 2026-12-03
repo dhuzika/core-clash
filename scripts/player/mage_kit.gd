@@ -520,7 +520,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 		return _raise_ult(id, p.global_position + (m - p.global_position).limit_length(120.0))
 	match id:
 		"fireball":
-			var d := {"class": "", "mult": 6.0, "explode": 64.0, "bleed": 4.0, "speed": 640.0, "range": 420.0, "style": "orb", "hit_r": 15.0}
+			var d := {"class": "", "mult": 6.0 * p.ult_power, "explode": 64.0, "bleed": 4.0, "speed": 640.0, "range": 420.0, "style": "orb", "hit_r": 15.0}
 			Skills.fire_shot(p, d, dir, Color(1, 0.5, 0.15), p.global_position, 0, [])
 		"meteor":
 			Effect.telegraph(at, Color(1, 0.45, 0.15), 120.0, 1.0)
@@ -536,7 +536,7 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 				Effect.burst(p.global_position + dir * len * k / 6.0, Color(0.35, 0.6, 1.0), 30.0)
 			Effect.lane(p.global_position, dir, len, 64.0, Color(0.35, 0.65, 1.0))
 			for e in Skills.in_line(p.global_position, dir, len, 64.0, p.team):
-				Skills.hit(p, e, 3.5, {"class": "", "slow": 6.0})
+				Skills.hit(p, e, 3.5 * p.ult_power, {"class": "", "slow": 6.0 * p.ult_power})
 				if is_instance_valid(e) and not e.dead:
 					e.force_move(dir * 320.0, 0.2)
 		"maelstrom":
@@ -555,8 +555,9 @@ func ultimate(id: String, m: Vector2, dir: Vector2) -> bool:
 			p.heal(p.max_hp * 0.4)
 			Game.message("A great flood sweeps everything away!", Color(0.45, 0.7, 1.0))
 		"wind_blades":
-			for k in 7:
-				var dd := dir.rotated(deg_to_rad(-35.0 + 70.0 * k / 6.0))
+			var n_bl := 7 if p.ult_power >= 1.0 else 4   # mini: 4 blades
+			for k in n_bl:
+				var dd := dir.rotated(deg_to_rad(-35.0 + 70.0 * k / float(n_bl - 1)))
 				var d := {"class": "", "mult": 1.8, "pierce": true, "pierce_armor": true, "speed": 600.0, "range": 300.0, "style": "orb", "hit_r": 8.0}
 				Skills.fire_shot(p, d, dd, Color(0.8, 1.0, 0.9), p.global_position, 0, [])
 			gust_t = 1.0   # +250% move speed for 1s
@@ -606,7 +607,7 @@ func _rewind() -> void:
 	p._last_cell = p.cell()
 	p.stop()
 	p.target = null
-	p.hp = minf(p.max_hp, maxf(p.hp, float(target[2])) + p.max_hp * 0.15)
+	p.hp = minf(p.max_hp, maxf(p.hp, float(target[2])) + p.max_hp * 0.15 * p.ult_power)   # mini: +7.5%
 	for s in ["slow", "root", "stun"]:
 		p.status.erase(s)
 	Effect.burst(p.global_position, Orders.ORDERS.chronomancer.color, 30.0)

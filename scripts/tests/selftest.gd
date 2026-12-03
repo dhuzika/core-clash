@@ -104,6 +104,13 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_GUNTEST") != "":
+		if OS.get_environment("DUEL") != "":
+			await _flame_duel(p)
+		else:
+			await _gun_probe(p)
+		get_tree().quit(0)
+		return
 	if OS.get_environment("ONLY_KITE") != "":
 		await _kite_checks(p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -547,6 +554,81 @@ func _mini_ult_checks(p: Player) -> void:
 	_check("mini ult: every sub-class's mini ultimate casts (%d)" % done, bad.is_empty() and done >= 16, str(bad))
 	p.become_class("knight", "sword")
 	p.orders = {"bastion": 0, "blood": 0, "constellation": 0}
+	Game.cheats.erase("god")
+
+
+func _flame_duel(p: Player) -> void:
+	await _clear_enemies()
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+	var c := p.global_position + Vector2(0, -400)
+	_clear_area(Game.world.world_to_cell(c), 16)
+	var a := Player.new()
+	a.remote = true
+	a.team = "player"
+	a.global_position = c + Vector2(-160, 0)
+	Game.world.ysort.add_child(a)
+	DuelKit.apply(a, {"char": "human", "order": "trooper", "main": "flamer", "off": ""})
+	var k := Player.new()
+	k.remote = true
+	k.team = "raider"
+	k.global_position = c + Vector2(160, 0)
+	Game.world.ysort.add_child(k)
+	DuelKit.apply(k, {"char": "knight", "order": "bastion", "main": "sword", "off": "shield"})
+	for pair in [[a, k], [k, a]]:
+		var bot := DuelBot.new()
+		bot.foe = pair[1]
+		pair[0].add_child(bot)
+	CombatLog.begin()
+	for f in 60 * 30:
+		await get_tree().physics_frame
+		if f % 120 == 0:
+			print("T%d flamer %d/%d  knight %d/%d  dist %d  ftarget %s  status %s" % [f / 60, a.hp, a.max_hp, k.hp, k.max_hp, a.global_position.distance_to(k.global_position), a.target != null, a.status.keys()])
+		if a.dead or k.dead:
+			break
+	print("FLAMER TOOK: ", CombatLog.table(a).map(func(r): return "%s %d" % [r.src, r.dmg]))
+	print("KNIGHT TOOK: ", CombatLog.table(k).map(func(r): return "%s %d" % [r.src, r.dmg]))
+
+
+func _gun_probe(p: Player) -> void:
+	## Dev probe: how much a bot with each fast human gun deals to a knight in 8s.
+	await _clear_enemies()
+	Game.cheats["god"] = true
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+	var c := p.global_position + Vector2(0, -400)
+	_clear_area(Game.world.world_to_cell(c), 14)
+	for main in ["flamer", "minigun", "smg", "carbine", "rifle"]:
+		var ch := "human" if main in ["flamer", "minigun", "carbine"] else "android"
+		var a := Player.new()
+		a.remote = true
+		a.team = "player"
+		a.global_position = c + Vector2(-150, 0)
+		Game.world.ysort.add_child(a)
+		DuelKit.apply(a, {"char": ch, "order": "trooper" if ch == "human" else "exterminator", "main": main, "off": ""}, ["", "", ""])
+		var k := Player.new()
+		k.remote = true
+		k.team = "raider"
+		k.global_position = c + Vector2(150, 0)
+		Game.world.ysort.add_child(k)
+		DuelKit.apply(k, {"char": "knight", "order": "bastion", "main": "sword", "off": ""}, ["", "", ""])
+		var bot := DuelBot.new()
+		bot.foe = k
+		a.add_child(bot)
+		var dealt := 0.0
+		var last := k.hp
+		var shots := 0
+		var lastcd := 0.0
+		for f in 60 * 8:
+			await get_tree().physics_frame
+			dealt += maxf(0.0, last - k.hp)
+			k.hp = k.max_hp
+			last = k.hp
+			if a._attack_cd > lastcd + 0.01:
+				shots += 1
+			lastcd = a._attack_cd
+		print("PROBE %s: dealt %d in 8s, shots %d, reach %d, dist %d, target %s, weapon %s, hit %.1f, knight def %.1f" % [main, dealt, shots, a.reach(), a.global_position.distance_to(k.global_position), a.target != null, a.weapon_def().get("name", "?"), a.attack_damage(), k.defense()])
+		a.queue_free()
+		k.queue_free()
+		await _wait(3)
 	Game.cheats.erase("god")
 
 
@@ -4336,7 +4418,7 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p._invuln_t = 0.0
 	bump.queue_free()
 	var pdef := p.defense()
-	_check("pvp: player hits deal %d%% (PvE unchanged)" % int(Player.PVP_DAMAGE_MULT * 100), absf(from_pvp - maxf(1.0, 50.0 * Player.PVP_DAMAGE_MULT - pdef)) < 0.5 and absf(from_pve - maxf(1.0, 50.0 - pdef)) < 0.5,
+	_check("pvp: player hits deal %d%% (PvE unchanged)" % int(Player.PVP_DAMAGE_MULT * 100), absf(from_pvp - p.armor_reduce(50.0 * Player.PVP_DAMAGE_MULT * p.pvp_taken_factor(), true)) < 0.6 and absf(from_pve - maxf(1.0, 50.0 - pdef)) < 0.5,
 		"pvp %.1f, pve %.1f, defense %.1f" % [from_pvp, from_pve, pdef])
 	p.hp = p.max_hp
 	p.take_damage(1.0, r)
@@ -4369,7 +4451,7 @@ func _pvp_checks(w: World, p: Player) -> void:
 	p._invuln_t = 0.0
 	var wr_thrown: WeakRef = weakref(thrown)
 	await _until(func(): return wr_thrown.get_ref() == null, 60)
-	var want := p.armor_reduce(100.0 * float(Skills.PVP_SKILL_MULT.axe) * Player.PVP_DAMAGE_MULT, true)
+	var want := p.armor_reduce(100.0 * float(Skills.PVP_SKILL_MULT.axe) * Player.PVP_DAMAGE_MULT * p.pvp_taken_factor(), true)
 	_check("pvp: a thrown knight skill (Hurl Axe / Javelin) gets the same knight PvP factor", absf((before_throw - p.hp) - want) < 0.6,
 		"took %.1f, expected %.1f" % [before_throw - p.hp, want])
 	p.hp = p.max_hp

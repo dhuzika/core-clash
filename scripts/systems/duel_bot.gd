@@ -126,6 +126,18 @@ func _kite(dist: float) -> bool:
 	if dist > r * 0.95 or not p._sight_clear(foe):
 		return false
 	var on_move: bool = p.kit != null and p.kit.can_shoot_moving()
+	var wd := p.weapon_def()
+	if wd.get("spin", false) or wd.get("flame", false) or float(wd.get("attack_speed", 1.0)) < 0.55:
+		# fast weapons (SMG, minigun spin-up, flamethrower) lose too much stepping between shots:
+		# they stand and fire, and only back off when a melee fighter is right on top of them
+		if r > 220.0 and not foe.is_ranged() and dist < r * 0.4 and _retreat <= -0.6:   # a flamethrower never backs off: that IS its range
+			p.target = null
+			p.move_to(p.global_position + (p.global_position - foe.global_position).normalized() * KITE_STEP)
+			_retreat = 0.35
+		elif _retreat <= 0.0 and p.target != foe:
+			p.target = foe
+			p._windup = -1.0
+		return true
 	var ready: bool = p._attack_cd <= think_time or p._windup >= 0.0
 	if ready and not on_move:   # stand for the shot (the windup is short)
 		if p.target != foe:

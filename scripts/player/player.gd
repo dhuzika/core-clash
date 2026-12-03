@@ -62,6 +62,16 @@ var element := ""                # Elemental Mage: fire / water / air, chosen at
 const HEAL_POTION_CD := 3.0      # healing potions (and elixirs) share this cooldown
 var _heal_cd := 0.0
 const PVP_DAMAGE_MULT := 0.6     # every hit from the other player deals 60% (PvE damage is unchanged)
+# PvP balance (the duel lab, tools/duel_sim.sh): extra factors on top of PVP_DAMAGE_MULT, by the
+# attacker's class and the weapon type in their hand. 1.0 = unchanged. Monsters are never affected.
+const PVP_CLASS_MULT := {"alien": 1.2, "human": 1.2}
+const PVP_WEAPON_MULT := {"rifle": 0.8, "launcher": 0.85, "runes": 0.85, "scepter": 0.92,
+	"lash": 1.2, "psi": 1.2, "knife": 1.7, "glaive": 1.15, "smg": 1.3, "claws": 1.1, "blade": 1.2, "fist": 1.4,
+	"spear": 1.2, "sling": 1.35, "minigun": 1.15, "flamer": 1.2}
+const PVP_SUMMON_MULT := 0.6     # companions, undead, robots and other summons hitting a player (= a player's own hits)
+const PVP_TAKEN_MULT := {"bastion": 0.75, "juggernaut": 0.85, "chronomancer": 0.9}   # by your Main Order: damage you take from players
+# heavy guns that must stand still to fire (they can't kite or dodge): their users take less from players
+const PVP_TAKEN_WEAPON := {"minigun": 0.75, "flamer": 0.7}
 const PVP_ARMOR_K := 40.0        # PvP: armor cuts a share, defense / (defense + 40), instead of a flat amount per hit
                                  # (flat armor left fast weapons doing 1 damage a bullet): 7 def = 15%, 20 def = 33%
 var _pvp_hit_frame := -100        # frame of the last hit taken from the other player
@@ -717,6 +727,28 @@ var _last_shot_t := -99.0
 const SPIN_MAX := 2.0
 
 
+func pvp_taken_factor() -> float:
+	## How much of a player's (or their summon's) hit you take, from your Main Order and the gun in your hands.
+	var o := Orders.main_order(orders)
+	if o == "":
+		o = _top_order()
+	return float(PVP_TAKEN_MULT.get(o, 1.0)) * float(PVP_TAKEN_WEAPON.get(weapon_class(), 1.0))
+
+
+func _top_order() -> String:
+	var best := ""
+	for o in orders:
+		if best == "" or int(orders[o]) > int(orders[best]):
+			best = o
+	return best
+
+
+func windup_time() -> float:
+	## The pause before a basic attack lands: 0.18s, but never more than a third of the time between
+	## attacks (an SMG, a spun-up minigun or a flamethrower would lose half their fire rate to it).
+	return minf(0.18, attack_speed() * 0.33)
+
+
 func attack_speed() -> float:
 	var t := float(weapon_def().get("attack_speed", 1.0))
 	if weapon_def().get("spin", false):
@@ -1168,7 +1200,7 @@ func _combat(delta: float) -> void:
 			stop()
 		face_toward(target.global_position)
 		if _attack_cd <= 0.0:
-			_windup = 0.18
+			_windup = windup_time()
 	else:
 		_repath_t -= delta
 		if _repath_t <= 0.0 or not is_moving():
@@ -1197,7 +1229,7 @@ func _combat_struct(delta: float) -> void:
 		stop()
 		face_toward(pos)
 		if _attack_cd <= 0.0:
-			_windup = 0.18
+			_windup = windup_time()
 	else:
 		_repath_t -= delta
 		if _repath_t <= 0.0 or not is_moving():
@@ -1296,7 +1328,7 @@ func fire_arrow(t: Creature, mult: float) -> void:
 func _flame_cone(t: Creature, mult: float) -> void:
 	var dir := (t.global_position - global_position).normalized()
 	face_toward(t.global_position)
-	var r := reach()
+	var r := reach() + radius   # as far as you attack from (in_reach counts your own size too)
 	Effect.arc(global_position, dir, r, 28.0, Color(1.0, 0.55, 0.15))
 	for e in Skills.in_arc(global_position, dir, r, 28.0, team):
 		_basic_hit(e, true, mult)
@@ -2928,8 +2960,11 @@ func _take_damage(amount: float, attacker: Creature = null, melee: bool = false)
 	if kit != null and kit.frozen():
 		return
 	if attacker is Player and attacker != self and amount > 0.0:   # player vs player: fights last longer
-		amount *= PVP_DAMAGE_MULT
+		amount *= PVP_DAMAGE_MULT * float(PVP_CLASS_MULT.get(attacker.char_class, 1.0)) * float(PVP_WEAPON_MULT.get(attacker.weapon_class(), 1.0))
+		amount *= pvp_taken_factor()
 		_pvp_hit_frame = Engine.get_process_frames()
+	elif attacker is Ally and amount > 0.0 and attacker._owner() != self and attacker.team != team:   # another player's summon
+		amount *= PVP_SUMMON_MULT * pvp_taken_factor()
 	if kit != null and amount > 0.0:
 		amount = kit.filter_damage(amount, attacker, _melee_from(attacker, melee))
 		if amount <= 0.0:

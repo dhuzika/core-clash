@@ -4526,6 +4526,23 @@ func _misc_checks(w: World, p: Player) -> void:
 	_check("crafting search finds by ingredient", Game.hud.recipe_matches(_recipe("wooden_sword"), "wood"))
 	_check("crafting search finds by weapon type, even without it in the name", Hud.recipe_matches(_recipe("chitin_rippers"), "claw")
 		and Hud.recipe_matches(_recipe("scrap_talons"), "claws") and Hud.recipe_matches(_recipe("xeno_railgun"), "rail rifle") and not Hud.recipe_matches(_recipe("scrap_blaster"), "claw"))
+	_check("crafting: My weapon only keeps your weapon type, tools and armor, hides other weapons",
+		Hud.weapon_filter_ok("combat_shotgun", "shotgun") and not Hud.weapon_filter_ok("legion_carbine", "shotgun") and Hud.weapon_filter_ok("trooper_armor", "shotgun")
+		and Hud.weapon_filter_ok("iron_axe", "sword") and Hud.weapon_filter_ok("copper_pickaxe", "sword") and not Hud.weapon_filter_ok("battle_axe", "sword")
+		and Hud.weapon_filter_ok("battle_axe", "axe"))
+	_check("crafting: the workbench and alchemy table are pinned at the top", Hud.craft_group("workbench") == "Crafting stations" and Hud.CRAFT_PINNED == ["workbench", "alchemy_table"])
+	Game.hud.toggle_crafting()
+	Game.hud.craft_search.text = ""
+	Game.hud._craft_sig = ""
+	Game.hud._rebuild_crafting()
+	var first := []
+	for c in Game.hud._craft_list.get_children():
+		if c is Button:
+			first.append(c.text)
+		if first.size() >= 2:
+			break
+	_check("crafting: the stations are the first two rows", first.size() == 2 and String(first[0]).begins_with("Workbench") and String(first[1]).begins_with("Alchemy Table"), str(first))
+	Game.hud.toggle_crafting()
 	_check("crafting: weapons sorted weakest to strongest inside their type", Hud.craft_strength("scrap_talons") < Hud.craft_strength("servo_claws")
 		and Hud.craft_strength("servo_claws") < Hud.craft_strength("chitin_rippers") and Hud.craft_group("chitin_rippers") == "Bio-Claws")
 	Game.hud.craft_search.text = ""
@@ -4536,7 +4553,7 @@ func _misc_checks(w: World, p: Player) -> void:
 	p._respawn_tick = 0.01
 	p._since_combat = 99.0
 	p.respawn_point = Vector2.INF
-	await _wait(3)
+	await _until(func(): return p.respawn_point != Vector2.INF, 60)
 	_check("respawn point updates during 1v1 prep", p.respawn_point != Vector2.INF)
 	mm.phase = "raid"
 	p.respawn_point = Vector2.INF

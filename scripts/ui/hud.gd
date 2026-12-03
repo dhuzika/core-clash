@@ -31,6 +31,8 @@ var _boss_bar: ProgressBar
 var _craft_cat := "All"
 var craft_search: LineEdit
 var craft_only := false        # "Craftable only" toggle
+var craft_my_weapon := false   # "My weapon only": weapons of the type you hold, no other weapon types
+const CRAFT_PINNED := ["workbench", "alchemy_table"]   # the crafting stations, always at the top
 const CRAFT_CATS := ["All", "Weapons & Tools", "Armor", "Building", "Traps & Defenses", "Consumables", "Materials"]
 var _minimap: TextureRect
 var _minimap_tex := AtlasTexture.new()
@@ -314,6 +316,14 @@ func _build_crafting() -> void:
 		_craft_sig = ""
 		_craft_t = 0.0)
 	srow.add_child(only)
+	var mine := CheckBox.new()
+	mine.text = "My weapon only"
+	mine.tooltip_text = "Only weapons of the type you have equipped (a shotgun: only shotguns). Armor, tools and everything else still show."
+	mine.toggled.connect(func(on):
+		craft_my_weapon = on
+		_craft_sig = ""
+		_craft_t = 0.0)
+	srow.add_child(mine)
 	vb.add_child(srow)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(644, 440)
@@ -617,12 +627,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _focus_search() -> void:
+	if _craft_win.visible:   # it may have been closed again in the same frame
+		craft_search.grab_focus()
+
+
 func toggle_crafting() -> void:
 	_craft_win.visible = not _craft_win.visible
 	if not _craft_win.visible and craft_search:
 		craft_search.release_focus()
 	elif craft_search:   # open: type right away to search (Esc closes)
-		craft_search.grab_focus.call_deferred()
+		_focus_search.call_deferred()
 	_craft_sig = ""
 	_craft_t = 0.0
 
@@ -820,6 +835,8 @@ static func obtainable(id: String, world_kind: String) -> bool:
 
 static func craft_group(id: String) -> String:
 	## The heading a recipe is listed under: the weapon type for weapons ("Bio-Claws"), the slot for gear.
+	if id in CRAFT_PINNED:
+		return "Crafting stations"
 	var d := Items.get_def(id)
 	var cls := String(d.get("class", ""))
 	if cls != "" and Skills.CLASS_NAMES.has(cls):
@@ -856,8 +873,11 @@ static func craft_stats(id: String) -> String:
 func _rebuild_crafting() -> void:
 	var entries := []
 	var q := craft_search.text.strip_edges().to_lower() if craft_search else ""
-	var sig := _craft_cat + Game.player.char_class + "|" + q + str(craft_only)
+	var held := Game.player.weapon_class()
+	var sig := _craft_cat + Game.player.char_class + "|" + q + str(craft_only) + str(craft_my_weapon) + held
 	for r in Items.recipes:
+		if craft_my_weapon and not weapon_filter_ok(String(r.result), held):
+			continue
 		if q != "":   # searching looks through every category
 			if not recipe_matches(r, q):
 				continue
@@ -881,6 +901,12 @@ func _rebuild_crafting() -> void:
 	entries.sort_custom(func(a, b):
 		var ra: String = a[1].result
 		var rb: String = b[1].result
+		var pa := ra in CRAFT_PINNED
+		var pb := rb in CRAFT_PINNED
+		if pa != pb:   # the stations first, whatever the sort
+			return pa
+		if pa and pb:
+			return CRAFT_PINNED.find(ra) < CRAFT_PINNED.find(rb)
 		var ca := cat_order.find(craft_category(ra))
 		var cb := cat_order.find(craft_category(rb))
 		if ca != cb:
@@ -928,6 +954,15 @@ func _rebuild_crafting() -> void:
 		b.tooltip_text = Items.describe(r.result) + ("\n\n" + need if need != "" else "\n\nYou can craft this now.")
 		b.pressed.connect(craft.bind(r))
 		_craft_list.add_child(b)
+
+
+static func weapon_filter_ok(id: String, held: String) -> bool:
+	## "My weapon only": weapons of another type are hidden; gathering tools (axes / pickaxes everyone
+	## uses), armor and the rest stay. Knight battle axes are weapons too, so they follow the filter.
+	var d := Items.get_def(id)
+	if not d.get("weapon", false) or id in Items.SHARED_TOOLS or (d.has("tool") and String(d.get("class", "")) == ""):
+		return true
+	return String(d.get("class", "")) == held
 
 
 static func recipe_matches(r: Dictionary, q: String) -> bool:

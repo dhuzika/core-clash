@@ -137,6 +137,7 @@
   {"result": "bone_axe", "count": 1, "ingredients": {"bone": 8, "wood": 3}, "station": "workbench"},
   {"result": "siege_bomb", "count": 2, "ingredients": {"ant_powder": 3, "coal": 1, "hide": 1}, "station": "workbench"},
   {"result": "siege_bomb", "count": 2, "ingredients": {"ant_powder": 3, "fire_gland": 1, "hide": 1}, "station": "workbench"},
+  {"result": "siege_bomb", "count": 2, "ingredients": {"volatile_charge": 3, "circuit_board": 1, "synth_fiber": 1}, "station": "workbench"},
   {"result": "merc_brute_contract", "count": 1, "ingredients": {"coins": 40, "boar_hide": 2}, "station": "workbench"},
   {"result": "merc_archer_contract", "count": 1, "ingredients": {"coins": 50, "old_arrows": 5}, "station": "workbench"},
   {"result": "merc_sapper_contract", "count": 1, "ingredients": {"coins": 60, "ant_powder": 3}, "station": "workbench"},

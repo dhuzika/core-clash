@@ -41,6 +41,7 @@ var _indicator: Node2D
 static var _group_counter := 0
 # dungeons
 var elite := false
+var self_destructed := false   # an exploding enemy that went off (no Volatile Charge from a Bomb Bot that blew up)
 var dungeon_id := -1
 var carries_key := false
 var summoned: Array = []
@@ -563,6 +564,7 @@ func _release() -> void:
 			Effect.burst(global_position, Color(c[0], c[1], c[2]), r)
 			if not p.dead and global_position.distance_to(p.global_position) <= r + p.radius:
 				p.take_damage(_dmg(float(a.get("dmg", 1.0))), self)
+			self_destructed = true
 			die()
 			return
 		"cloud":
@@ -855,6 +857,8 @@ func die() -> void:
 	var drops: Array = def.get("drops", [])
 	var luck := 1.5 if by_player and _last_attacker.has_charm("luck") else 1.0
 	for dr in drops:
+		if self_destructed and dr[0] == "volatile_charge":   # it blew itself up: kill a Bomb Bot first for its charge
+			continue
 		var chance: float = dr[3] * (luck if float(dr[3]) <= 0.2 else 1.0)
 		if randf() <= chance:
 			var n := randi_range(dr[1], dr[2])

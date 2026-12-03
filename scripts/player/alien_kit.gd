@@ -345,7 +345,7 @@ func _heal_pct(k: float) -> void:
 
 func after_damaged() -> void:
 	if _has("shed_skin") and _shed_cd <= 0.0 and p.hp < p.max_hp * 0.3:
-		_shed_cd = 60.0
+		_shed_cd = 20.0
 		for s in ["stun", "root", "slow"]:
 			p.status.erase(s)
 		p._poison_t = 0.0

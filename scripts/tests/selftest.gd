@@ -530,6 +530,41 @@ func _scifi_arena_checks(p: Player) -> void:
 	var pve := bot.armor_reduce(15.0, false)
 	_check("armor: against a player it takes a share (a 15-damage bullet still hurts), against monsters a flat amount",
 		dd >= 10.0 and absf(pv - 15.0 * (1.0 - dd / (dd + Player.PVP_ARMOR_K))) < 0.01 and pv > 5.0 and pve == maxf(1.0, 15.0 - dd), "def %.1f: pvp %.1f, pve %.1f" % [dd, pv, pve])
+	# Shed Skin: 20s cooldown
+	DuelKit.apply(bot, {"char": "alien", "order": "reptilian", "main": "claws", "off": ""})
+	bot.hp = bot.max_hp * 0.2
+	bot.kit.after_damaged()
+	_check("Shed Skin: heals and goes on a 20s cooldown", bot.kit.has_method("after_damaged") and is_equal_approx(bot.kit._shed_cd, 20.0) and bot.hp > bot.max_hp * 0.35
+		and String(Orders.ORDERS.reptilian.milestones[30].desc).contains("20s"), "cd %.1f" % bot.kit._shed_cd)
+	# EMP grenade: creatures and machines only, never players (and it says so)
+	var emp := Items.get_def("emp_grenade")
+	_check("EMP Grenade: doesn't affect players, and its text says so", emp.throw.get("no_players", false) and String(emp.desc).to_lower().contains("not affect players"))
+	var thrower := Player.new()
+	thrower.remote = true
+	thrower.team = "raider"
+	thrower.global_position = bot.global_position + Vector2(-60, 0)
+	Game.world.ysort.add_child(thrower)
+	DuelKit.apply(bot, {"char": "human", "order": "trooper", "main": "carbine", "off": ""})
+	var drone := Spawner.spawn("scuttle_drone", bot.global_position + Vector2(20, 0), 10)
+	drone.team = "monster"
+	await _wait(2)
+	thrower.inventory.add("emp_grenade", 1)
+	thrower.selected = thrower.inventory.slots.find_custom(func(sl): return sl != null and sl["id"] == "emp_grenade")
+	var bhp := bot.hp
+	var dhp := drone.hp
+	thrower.use_at(bot.global_position + Vector2(10, 0))
+	await _wait(40)
+	_check("EMP Grenade: the drone is hit and stunned, the player isn't touched", bot.hp == bhp and not bot.has_status("stun")
+		and (not is_instance_valid(drone) or drone.dead or drone.hp < dhp), "player %d -> %d, stun %s" % [bhp, bot.hp, bot.has_status("stun")])
+	thrower.queue_free()
+	if is_instance_valid(drone):
+		drone.queue_free()
+	# Siege Bombs in the sci-fi world: same effort as the medieval recipe (3 parts from a mid-level creature + 2 more)
+	var sci := Items.recipes.filter(func(r): return r.result == "siege_bomb" and r.ingredients.has("volatile_charge"))
+	var bb_drops: Array = Monsters.get_def("bomb_bot").drops
+	_check("Siege Bomb: a sci-fi recipe (Volatile Charges from Bomb Bots, levels 5-14) as costly as the medieval one",
+		sci.size() == 1 and int(sci[0].ingredients.volatile_charge) == 3 and sci[0].ingredients.size() == 3 and int(sci[0].count) == 2
+		and bb_drops.any(func(d): return d[0] == "volatile_charge" and float(d[3]) >= 0.85) and Items.get_def("volatile_charge").get("world", "") == "scifi")
 	_check("scifi: the setup screen lists them", "alien" in DuelKit.CHARS and "android" in DuelKit.CHARS and "human" in DuelKit.CHARS)
 	bot.queue_free()
 	await _wait(2)
@@ -1460,6 +1495,10 @@ func _scifi_rework_live_checks(w2: World, p: Player) -> void:
 	var rj = JSON.parse_string(FileAccess.get_file_as_string("res://data/recipes.json"))
 	var salv2 := (rj as Array).filter(func(r): return r.result in ["servo_motor", "power_cell", "synth_fiber", "psi_membrane"]).size()
 	_check("salvage recipes: servo motors, power cells, synth fiber, psi membranes from common parts", salv2 == 4, str(salv2))
+	var sb_med := Items.recipes.filter(func(r): return r.result == "siege_bomb" and r.ingredients.has("ant_powder"))
+	var sb_sci := Items.recipes.filter(func(r): return r.result == "siege_bomb" and r.ingredients.has("volatile_charge"))
+	_check("crafting shows only recipes you can make in this world (the medieval Siege Bomb recipe is hidden here)",
+		sb_med.all(func(r): return not Hud.recipe_for_class(r, p)) and Hud.recipe_for_class(sb_sci[0], p))
 	# the supply drop: warning, crash with guards, loot it
 	var sd := w2.supply_drop
 	_check("supply drops run in the sci-fi world", sd != null and not SupplyDrop.blocked())
@@ -4485,6 +4524,10 @@ func _misc_checks(w: World, p: Player) -> void:
 	Game.hud.craft_search.text = "workbench"
 	_check("crafting search finds by name", Game.hud.recipe_matches(_recipe("workbench"), "workbench") and not Game.hud.recipe_matches(_recipe("workbench"), "sword"))
 	_check("crafting search finds by ingredient", Game.hud.recipe_matches(_recipe("wooden_sword"), "wood"))
+	_check("crafting search finds by weapon type, even without it in the name", Hud.recipe_matches(_recipe("chitin_rippers"), "claw")
+		and Hud.recipe_matches(_recipe("scrap_talons"), "claws") and Hud.recipe_matches(_recipe("xeno_railgun"), "rail rifle") and not Hud.recipe_matches(_recipe("scrap_blaster"), "claw"))
+	_check("crafting: weapons sorted weakest to strongest inside their type", Hud.craft_strength("scrap_talons") < Hud.craft_strength("servo_claws")
+		and Hud.craft_strength("servo_claws") < Hud.craft_strength("chitin_rippers") and Hud.craft_group("chitin_rippers") == "Bio-Claws")
 	Game.hud.craft_search.text = ""
 	# respawn point keeps moving during a 1v1 prep
 	var mm: MatchManager = Game.match_mgr

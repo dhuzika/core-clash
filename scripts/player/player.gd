@@ -2619,6 +2619,8 @@ func use_at(m: Vector2) -> bool:
 							if Game.world.get_object(wc + Vector2i(xx, yy)) == Defs.O_WEB:
 								Game.world.set_object(wc + Vector2i(xx, yy), 0)
 				for e in Skills.in_circle(at, r, team):
+					if t.get("no_players", false) and e is Player:   # EMP: machines and creatures only
+						continue
 					var hd := dmg
 					if t.get("holy", false):
 						hd *= 4.0 if e is Enemy and e.def.get("undead", false) else 0.5

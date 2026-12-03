@@ -30,6 +30,7 @@ var _boss_name: Label
 var _boss_bar: ProgressBar
 var _craft_cat := "All"
 var craft_search: LineEdit
+var craft_only := false        # "Craftable only" toggle
 const CRAFT_CATS := ["All", "Weapons & Tools", "Armor", "Building", "Traps & Defenses", "Consumables", "Materials"]
 var _minimap: TextureRect
 var _minimap_tex := AtlasTexture.new()
@@ -296,14 +297,24 @@ func _build_crafting() -> void:
 			_craft_t = 0.0)
 		cats.add_child(cb)
 	vb.add_child(cats)
+	var srow := HBoxContainer.new()
 	craft_search = LineEdit.new()
-	craft_search.placeholder_text = "Search recipes (name or ingredient)..."
+	craft_search.placeholder_text = "Search: name, weapon type (claws, rifle...), slot (boots, ring...) or ingredient"
 	craft_search.clear_button_enabled = true
+	craft_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	craft_search.text_changed.connect(func(_t):
 		_craft_sig = ""
 		_craft_t = 0.0)
 	craft_search.text_submitted.connect(func(_t): craft_search.release_focus())
-	vb.add_child(craft_search)
+	srow.add_child(craft_search)
+	var only := CheckBox.new()
+	only.text = "Craftable only"
+	only.toggled.connect(func(on):
+		craft_only = on
+		_craft_sig = ""
+		_craft_t = 0.0)
+	srow.add_child(only)
+	vb.add_child(srow)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(644, 440)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -610,6 +621,8 @@ func toggle_crafting() -> void:
 	_craft_win.visible = not _craft_win.visible
 	if not _craft_win.visible and craft_search:
 		craft_search.release_focus()
+	elif craft_search:   # open: type right away to search (Esc closes)
+		craft_search.grab_focus.call_deferred()
 	_craft_sig = ""
 	_craft_t = 0.0
 
@@ -735,9 +748,15 @@ func recipe_state(r: Dictionary, who: Player = null) -> int:
 
 
 static func recipe_for_class(r: Dictionary, p: Player) -> bool:
-	## You only see (and can craft) the weapons and gear of your own class, and only items of the world you're in.
-	if Game.world != null and not Items.in_world(String(r.result), Game.world.kind):
-		return false
+	## You only see (and can craft) the weapons and gear of your own class, and only items of the world you're in:
+	## the result AND every ingredient (a medieval recipe for a shared item, like the Siege Bomb's, stays hidden
+	## in the sci-fi world, which has its own).
+	if Game.world != null:
+		if not Items.in_world(String(r.result), Game.world.kind):
+			return false
+		for k in r.ingredients:
+			if not obtainable(String(k), Game.world.kind):
+				return false
 	var owner := Items.class_owner(String(r.result))
 	return owner == "" or owner == p.char_class
 
@@ -758,10 +777,86 @@ static func craft_category(id: String) -> String:
 	return "Materials"
 
 
+static var _scifi_mats := {}
+
+
+static func obtainable(id: String, world_kind: String) -> bool:
+	## Can you get this item in this world? Medieval: anything not sci-fi. Sci-fi: sci-fi items, plus the
+	## shared materials the sci-fi world actually gives (its objects, creatures, loot, and what's craftable from
+	## those) — so ant powder, coal or hide (shared, but medieval-only in practice) don't count there.
+	if not Items.in_world(id, world_kind):
+		return false
+	if world_kind != "scifi" or Items.world_of(id) == "scifi":
+		return true
+	if _scifi_mats.is_empty():
+		var got := {}
+		var objs: Array = [Defs.O_ROCK, Defs.O_IRON_ROCK, Defs.O_COPPER_ROCK, Defs.O_DEAD_TREE]
+		for o in range(Defs.O_SCRAP_PILE, Defs.OBJECT_COUNT + 1):
+			objs.append(o)
+		for o in objs:
+			for d in Defs.obj(o).get("harvest", {}).get("drops", []):
+				got[String(d[0])] = true
+		for k in Monsters.MONSTERS:
+			if Monsters.world_of(k) == "scifi":
+				for d in Monsters.MONSTERS[k].get("drops", []):
+					got[String(d[0])] = true
+		for t in World.SCIFI_LOOT:
+			for e in World.SCIFI_LOOT[t]:
+				got[String(e[0])] = true
+		for again in 4:   # and whatever you can craft from those
+			for r in Items.recipes:
+				if got.has(String(r.result)) or Items.world_of(String(r.result)) == "medieval":
+					continue
+				var ok := true
+				for k in r.ingredients:
+					if not got.has(String(k)) and Items.world_of(String(k)) != "scifi":
+						ok = false
+						break
+				if ok:
+					got[String(r.result)] = true
+		_scifi_mats = got
+	return _scifi_mats.has(id)
+
+
+static func craft_group(id: String) -> String:
+	## The heading a recipe is listed under: the weapon type for weapons ("Bio-Claws"), the slot for gear.
+	var d := Items.get_def(id)
+	var cls := String(d.get("class", ""))
+	if cls != "" and Skills.CLASS_NAMES.has(cls):
+		return String(Skills.CLASS_NAMES[cls])
+	if d.has("tool"):
+		return "Tools"
+	for k in [["armor", "Body armor"], ["boots", "Boots"], ["ring", "Rings"], ["amulet", "Amulets"], ["shield", "Off-hand"]]:
+		if d.has(k[0]):
+			return k[1]
+	return craft_category(id)
+
+
+static func craft_strength(id: String) -> float:
+	## How strong a piece of gear is, to list the weakest first and the best last:
+	## weapons by damage per second, armor by armor (+ a bit for health).
+	var d := Items.get_def(id)
+	if d.get("weapon", false):
+		return float(d.get("damage", 0)) / maxf(0.1, float(d.get("attack_speed", 1.0)))
+	return float(d.get("armor", 0)) + float(d.get("max_hp", 0)) * 0.2 + float(d.get("dmg_pct", 0)) * 50.0
+
+
+static func craft_stats(id: String) -> String:
+	var d := Items.get_def(id)
+	if d.get("weapon", false):
+		return "%d dmg / %.2fs" % [int(d.get("damage", 0)), float(d.get("attack_speed", 1.0))]
+	var bits: Array[String] = []
+	if d.has("armor"):
+		bits.append("+%d armor" % int(d.armor))
+	if d.has("max_hp"):
+		bits.append("+%d health" % int(d.max_hp))
+	return ", ".join(bits)
+
+
 func _rebuild_crafting() -> void:
 	var entries := []
 	var q := craft_search.text.strip_edges().to_lower() if craft_search else ""
-	var sig := _craft_cat + Game.player.char_class + "|" + q
+	var sig := _craft_cat + Game.player.char_class + "|" + q + str(craft_only)
 	for r in Items.recipes:
 		if q != "":   # searching looks through every category
 			if not recipe_matches(r, q):
@@ -769,7 +864,7 @@ func _rebuild_crafting() -> void:
 		elif _craft_cat != "All" and craft_category(r.result) != _craft_cat:
 			continue
 		var st := recipe_state(r)
-		if st == 3:
+		if st == 3 or (craft_only and st != 0):
 			continue
 		entries.append([st, r])
 		sig += str(st)
@@ -781,14 +876,44 @@ func _rebuild_crafting() -> void:
 	_craft_sig = sig
 	for c in _craft_list.get_children():
 		c.queue_free()
-	entries.sort_custom(func(a, b): return a[0] < b[0])
+	# grouped (weapon type / slot / category), and inside a group from weakest to strongest
+	var cat_order := CRAFT_CATS
+	entries.sort_custom(func(a, b):
+		var ra: String = a[1].result
+		var rb: String = b[1].result
+		var ca := cat_order.find(craft_category(ra))
+		var cb := cat_order.find(craft_category(rb))
+		if ca != cb:
+			return ca < cb
+		var ga := craft_group(ra)
+		var gb := craft_group(rb)
+		if ga != gb:
+			return ga < gb
+		var sa := craft_strength(ra)
+		var sb := craft_strength(rb)
+		if not is_equal_approx(sa, sb):
+			return sa < sb
+		return Items.name_of(ra) < Items.name_of(rb))
+	var last_group := ""
+	if entries.is_empty():
+		var none := _label(14)
+		none.text = "  Nothing here." + ("  (Craftable only is on.)" if craft_only else "")
+		_craft_list.add_child(none)
 	for e in entries:
 		var st: int = e[0]
 		var r: Dictionary = e[1]
+		var grp := craft_group(String(r.result))
+		if grp != last_group:
+			last_group = grp
+			var h := _label(14)
+			h.text = grp
+			h.modulate = Color(1, 0.85, 0.5)
+			_craft_list.add_child(h)
 		var parts: Array[String] = []
 		for k in r.ingredients:
 			parts.append("%d %s" % [int(r.ingredients[k]), Items.name_of(k)])
-		var txt := "%s x%d   ←   %s" % [Items.name_of(r.result), int(r.count), ", ".join(parts)]
+		var stats := craft_stats(String(r.result))
+		var txt := "%s x%d%s   ←   %s" % [Items.name_of(r.result), int(r.count), ("   [%s]" % stats) if stats != "" else "", ", ".join(parts)]
 		if st == 2:
 			txt += "   [near %s]" % Items.name_of(r.station)
 		var b := Button.new()
@@ -806,8 +931,15 @@ func _rebuild_crafting() -> void:
 
 
 static func recipe_matches(r: Dictionary, q: String) -> bool:
-	## Crafting search: the item's name, or any ingredient's name.
+	## Crafting search: the item's name, its weapon type (name or id: "claw" finds every Bio-Claws weapon,
+	## even Chitin Rippers), its slot / heading ("boots", "rings", "tools"), or any ingredient's name.
 	if Items.name_of(String(r.result)).to_lower().contains(q) or String(r.result).contains(q):
+		return true
+	var d := Items.get_def(String(r.result))
+	var cls := String(d.get("class", ""))
+	if cls != "" and (cls.contains(q) or String(Skills.CLASS_NAMES.get(cls, "")).to_lower().contains(q)):
+		return true
+	if craft_group(String(r.result)).to_lower().contains(q):
 		return true
 	for k in r.ingredients:
 		if Items.name_of(String(k)).to_lower().contains(q):

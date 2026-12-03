@@ -471,7 +471,7 @@ const MONSTERS := {
 	"bomb_bot": {"name": "Bomb Bot", "biome": "colony", "lvl": [5, 14], "hp": 0.5, "dmg": 1.0, "speed": 125.0, "radius": 7.0, "scale": 0.85,
 		"temper": "hostile", "aggro": 230.0, "rarity": 3.0, "xp": 0.8,
 		"attacks": [{"type": "explode", "trigger": 40.0, "windup": 0.9, "recover": 0.1, "radius": 60.0, "dmg": 2.2, "color": [1.0, 0.55, 0.2]}],
-		"drops": [["scrap_metal", 1, 2, 0.8], ["power_cell", 1, 1, 0.25]]},
+		"drops": [["volatile_charge", 1, 3, 0.9], ["scrap_metal", 1, 2, 0.8], ["power_cell", 1, 1, 0.25]]},
 	"medic_drone": {"name": "Medic Drone", "biome": "colony", "lvl": [6, 15], "hp": 0.7, "dmg": 0.5, "speed": 110.0, "radius": 7.0, "scale": 0.85,
 		"temper": "hostile", "aggro": 230.0, "rarity": 2.0, "xp": 1.0,
 		"attacks": [

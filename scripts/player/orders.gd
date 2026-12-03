@@ -248,7 +248,7 @@ const ORDERS := {
 			20: {"id": "tail_sweep", "name": "Tail Sweep", "desc": "Every 6s your next basic attack also sweeps everything around you (80% damage) and knocks it back."},
 			25: {"id": "primal_roar", "name": "Primal Roar", "ult": true, "kit_ult": true, "cd": 22.0,
 				"desc": "ULTIMATE: a roar that stuns enemies around you for 1.5s. For 8s you deal +40% damage, take 25% less and move 100% faster."},
-			30: {"id": "shed_skin", "name": "Shed Skin", "desc": "Dropping below 30% health: shed your skin — remove stuns, roots, slows and poison and heal 20%. (60s cooldown)"},
+			30: {"id": "shed_skin", "name": "Shed Skin", "desc": "Dropping below 30% health: shed your skin — remove stuns, roots, slows and poison and heal 20%. (20s cooldown)"},
 			35: {"id": "venom_fangs", "name": "Venom Fangs", "desc": "Your basic attacks poison."},
 			40: {"id": "ambush", "name": "Ambush", "desc": "After 3s without fighting, your next hit deals +80% and stuns for 0.8s."},
 			45: {"id": "thick_hide", "name": "Thick Hide", "desc": "+10% max health and 15% less damage from ranged attacks."},

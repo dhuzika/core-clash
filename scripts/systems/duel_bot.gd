@@ -127,7 +127,8 @@ func _kite(dist: float) -> bool:
 		return false
 	var on_move: bool = p.kit != null and p.kit.can_shoot_moving()
 	var wd := p.weapon_def()
-	if wd.get("spin", false) or wd.get("flame", false) or float(wd.get("attack_speed", 1.0)) < 0.55:
+	var heavy: bool = p.heavy_gun()   # minigun / flamethrower fire on the move by themselves
+	if not heavy and float(wd.get("attack_speed", 1.0)) < 0.55:
 		# fast weapons (SMG, minigun spin-up, flamethrower) lose too much stepping between shots:
 		# they stand and fire, and only back off when a melee fighter is right on top of them
 		if r > 220.0 and not foe.is_ranged() and dist < r * 0.4 and _retreat <= -0.6:   # a flamethrower never backs off: that IS its range
@@ -139,7 +140,7 @@ func _kite(dist: float) -> bool:
 			p._windup = -1.0
 		return true
 	var ready: bool = p._attack_cd <= think_time or p._windup >= 0.0
-	if ready and not on_move:   # stand for the shot (the windup is short)
+	if ready and not on_move and not heavy:   # stand for the shot (the windup is short)
 		if p.target != foe:
 			p.target = foe
 			p._windup = -1.0
@@ -157,7 +158,7 @@ func _kite(dist: float) -> bool:
 		v = (away * 1.3 + side * 0.5).normalized()
 	elif dist > keep * 1.15:
 		v = (-away * 0.6 + side).normalized()
-	if on_move:
+	if on_move and not heavy:
 		if p.target != foe:
 			p.target = foe
 	else:

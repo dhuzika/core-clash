@@ -743,6 +743,20 @@ func _top_order() -> String:
 	return best
 
 
+func heavy_gun() -> bool:
+	## Minigun / flamethrower: keeps firing while you walk (a bit slower), at the nearest foe in range.
+	var wd := weapon_def()
+	return wd.get("spin", false) or wd.get("flame", false)
+
+
+func _walk_fire() -> void:
+	var t: Creature = nearest_enemy(global_position, reach() + radius)
+	if t == null or (t is Enemy and not t.hostile) or not _sight_clear(t):
+		return
+	fire_arrow(t, 1.0)
+	_attack_cd = attack_speed()
+
+
 func windup_time() -> float:
 	## The pause before a basic attack lands: 0.18s, but never more than a third of the time between
 	## attacks (an SMG, a spun-up minigun or a flamethrower would lose half their fire rate to it).
@@ -752,7 +766,7 @@ func windup_time() -> float:
 func attack_speed() -> float:
 	var t := float(weapon_def().get("attack_speed", 1.0))
 	if weapon_def().get("spin", false):
-		if Game.time - _last_shot_t > 0.8:
+		if Game.time - _last_shot_t > 1.5:
 			_spin = 0.0
 		t /= 1.0 + _spin
 	if weapon_class() == "club" and skills_owned.has("club_heavy"):
@@ -878,6 +892,8 @@ func speed_bonus() -> float:
 		t += 0.3
 	if stances.has("shield_wall"):
 		t -= 0.4
+	if heavy_gun() and Game.time - _last_shot_t < 0.4:
+		t -= 0.2 if weapon_def().get("spin", false) else 0.1   # lugging a firing minigun / flamer
 	t += potion("speed")
 	return t
 
@@ -1170,6 +1186,8 @@ func _after_physics(delta: float) -> void:
 	if target != null and (not is_instance_valid(target) or target.dead):
 		target = null
 		_windup = -1.0
+	if target == null and is_moving() and heavy_gun() and _attack_cd <= 0.0:
+		_walk_fire()
 	if target == null and _amove_point != null:
 		var e := nearest_enemy(global_position, AMOVE_ACQUIRE)
 		if e != null:

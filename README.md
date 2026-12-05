@@ -109,7 +109,7 @@ Attacker has 3 lives; defender always respawns but waits 10s, 20s, 30s..., outsi
 their own buildings (press C while dead to respawn at the core instead).
 Level cap: in a 1v1 nobody can pass level 30 until the first (early-game) battle ends; extra xp is saved and turns into
 levels afterwards (MatchManager.BATTLE_LEVEL_CAPS — mid- and late-game battles will add their own caps).
-Attacker's prep: Siege Bombs (500 damage to buildings), Mercenary Contracts bought with coins (Goblin Brute, Bandit
+Attacker's prep: Siege Bombs (500 damage to buildings; medieval: ant powder + coal or fire gland + hide, Blast Powder (coal + gel at the alchemy table, also dropped by bandits and kobold sappers) + hide, or 40 coins + 3 iron ore; sci-fi: volatile charges), Mercenary Contracts bought with coins (Goblin Brute, Bandit
 Archer, Goblin Sapper — they come with you when the raid starts), and a Spyglass that shows a scout report of the
 defender's base (every 2 min during prep). Building health bars show over damaged walls, the core, and on hover.
 Buildings have health now: the attacker breaks walls and defenses (right click; clubs, bombs, area skills and
@@ -358,6 +358,8 @@ Spawns depend on habitat (water, dense trees, open ground, anthills), zone dange
 slow "local favourite" map per creature. Bandit and goblin camps have guards that come back after a while.
 
 **Leveling**: kills give XP (less for monsters far below you). Each level: +14 max HP, +7% damage. There is no stamina or mana: skills are limited only by their cooldowns.
+Creatures by world: medieval ones have 40% less health and deal 20% less damage; sci-fi ones are 10% tougher (health and damage).
+Sci-fi traps: spike trap, tripwire, slime puddle, tar pit, web trap, blast mine, fire grate and spiked barricade can be crafted from scrap metal, synth fiber, bio-gel, power cells, volatile charges and acid glands.
 Tuned toward ~level 25 at the 1:30 early fight.
 
 ## Survival loop

@@ -4694,7 +4694,7 @@ def main():
         "owl_feather": i_feather(F("8a7050")), "owl_eye": i_eye(F("f8d040")), "salamander_scale": i_scale(F("e05a20")),
         "fire_gland": i_sac(F("ff6020")), "wolf_pelt": i_pelt(F("8a8580")), "wolf_fang": i_fang(F("eee8d8")),
         "monkey_tail": i_tail(F("6a4426"), F("8a6446")), "monkey_hide": i_pelt(F("7a4e2a")), "rotten_flesh": i_meat(False),
-        "zombie_brain": i_brain(), "ant_powder": i_pouch(F("8a2a1a"), F("e05030")), "goblin_dagger": i_sword("iron"),
+        "zombie_brain": i_brain(), "ant_powder": i_pouch(F("8a2a1a"), F("e05030")), "blast_powder": i_pouch(F("2a2a2e"), F("6a6a72")), "goblin_dagger": i_sword("iron"),
         "goblin_shortbow": i_bow(F("6b4423")), "goblin_charm": i_charm(), "brute_club": i_club(F("6b4423"), True),
         "coins": i_coins(), "chief_saber": i_sword("iron"), "skull": i_skull(), "old_arrows": i_arrows(),
         "fairy_dust": i_dust(F("ffa0e0")), "fairy_wing": i_wing(), "spider_silk": i_silk(), "venom_sac": i_sac(F("8a40c0")),

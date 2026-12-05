@@ -1717,6 +1717,11 @@ func _scifi_rework_live_checks(w2: World, p: Player) -> void:
 	var sb_sci := Items.recipes.filter(func(r): return r.result == "siege_bomb" and r.ingredients.has("volatile_charge"))
 	_check("crafting shows only recipes you can make in this world (the medieval Siege Bomb recipe is hidden here)",
 		sb_med.all(func(r): return not Hud.recipe_for_class(r, p)) and Hud.recipe_for_class(sb_sci[0], p))
+	_check("sci-fi world has traps to craft (spike, tripwire, tar pit, web, blast mine, fire grate, barricade)", ["spike_trap", "tripwire", "slime_trap", "tar_pit", "web_trap", "blast_mine", "fire_grate", "barricade"].all(func(t): return Items.recipes.any(func(r): return r.result == t and Hud.recipe_for_class(r, p))),
+		str(["spike_trap", "tripwire", "slime_trap", "tar_pit", "web_trap", "blast_mine", "fire_grate", "barricade"].filter(func(t): return not Items.recipes.any(func(r): return r.result == t and Hud.recipe_for_class(r, p)))))
+	_check("siege bombs can be made without ants (blast powder from coal + gel, or coins + iron ore)", Items.recipes.any(func(r): return r.result == "siege_bomb" and r.ingredients.has("blast_powder"))
+		and Items.recipes.any(func(r): return r.result == "blast_powder" and r.ingredients.has("coal") and r.ingredients.has("gel"))
+		and Items.recipes.any(func(r): return r.result == "siege_bomb" and r.ingredients.has("coins")))
 	# the supply drop: warning, crash with guards, loot it
 	var sd := w2.supply_drop
 	_check("supply drops run in the sci-fi world", sd != null and not SupplyDrop.blocked())
@@ -4782,7 +4787,8 @@ func _misc_checks(w: World, p: Player) -> void:
 	mm.phase = old_phase
 	# tougher creatures and the level gap
 	var wdef := Monsters.get_def("yeti")
-	_check("higher creatures are much tankier", Monsters.hp_at(wdef, 40) >= 1.4 * (30.0 + 10.0 * 39) * float(wdef.hp) and Monsters.dmg_at(wdef, 40) >= 1.15 * (5.0 + 1.2 * 39) * float(wdef.dmg))
+	_check("higher creatures are much tankier", Monsters.hp_at(wdef, 40) >= 1.4 * (30.0 + 10.0 * 39) * float(wdef.hp) * Monsters.WORLD_HP.medieval and Monsters.dmg_at(wdef, 40) >= 1.15 * (5.0 + 1.2 * 39) * float(wdef.dmg) * Monsters.WORLD_DMG.medieval)
+	_check("medieval creatures are easier, sci-fi ones 10% stronger", Monsters.hp_at(wdef, 20) < Monsters.hp_at(Monsters.get_def("yeti").merged({"biome": "xeno"}, true), 20) * 0.6 and is_equal_approx(Monsters.WORLD_HP.scifi, 1.1) and is_equal_approx(Monsters.WORLD_DMG.scifi, 1.1))
 	_check("level gap: none near your level, capped far above", Monsters.level_gap(23, 20) == 0.0 and is_equal_approx(Monsters.level_gap(30, 20), 0.21) and Monsters.level_gap(80, 20) == Monsters.GAP_MAX)
 	var gap_foe: Enemy = Enemy.new()
 	gap_foe.kind = "yeti"

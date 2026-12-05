@@ -68,6 +68,7 @@
   "rotten_flesh": {"name": "Rotten Flesh", "stack": 100, "food": 20, "desc": "Food... if you're desperate. Later: alchemy."},
   "zombie_brain": {"name": "Zombie Brain", "desc": "Rare. Dark magic and alchemy."},
   "ant_powder": {"name": "Ant Powder", "desc": "Stinging powder: smoke bombs. Later: potions and arrows."},
+  "blast_powder": {"name": "Blast Powder", "desc": "Coal ground with slime gel. Siege Bombs are made from it (no ants needed). Bandits and kobold sappers carry some."},
   "goblin_charm": {"name": "Goblin Charm", "desc": "A shaman's trinket. Magic later."},
   "goblin_shortbow": {"name": "Goblin Shortbow", "stack": 1, "weapon": true, "ranged": true, "class": "shortbow", "damage": 6, "attack_speed": 0.7, "range": 210, "proj_speed": 490},
   "coins": {"name": "Coins", "stack": 999, "desc": "Shiny. Greedy creatures (bandits, goblins) come to a pouch of them."},

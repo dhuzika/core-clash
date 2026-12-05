@@ -114,7 +114,7 @@ const MONSTERS := {
 		"temper": "hostile", "aggro": 250.0, "rarity": 3.0, "xp": 1.2,
 		"party": [["bandit", 1, 2, 0], ["bandit_archer", 1, 1, 0]],
 		"attacks": [{"type": "bite", "trigger": 28.0, "windup": 0.35, "recover": 0.45, "reach": 40.0, "cone": 50.0}],
-		"drops": [["coins", 3, 12, 0.9], ["copper_ore", 2, 4, 0.25], ["lesser_heal_potion", 1, 1, 0.15]]},
+		"drops": [["coins", 3, 12, 0.9], ["copper_ore", 2, 4, 0.25], ["lesser_heal_potion", 1, 1, 0.15], ["blast_powder", 1, 2, 0.2]]},
 	"bandit_archer": {"name": "Bandit Archer", "lvl": [8, 15], "hp": 0.9, "dmg": 1.1, "speed": 105.0, "radius": 8.0,
 		"temper": "hostile", "aggro": 270.0, "rarity": 0.0, "xp": 1.2,
 		"attacks": [{"type": "shoot", "trigger": 260.0, "windup": 0.7, "recover": 1.0, "style": "arrow", "speed": 310.0, "range": 320.0, "radius": 4.0}],
@@ -644,7 +644,7 @@ const MONSTERS := {
 	"kobold_sapper": {"name": "Kobold Sapper", "lvl": [14, 32], "hp": 0.65, "dmg": 0.9, "speed": 100.0, "radius": 7.0, "scale": 0.8,
 		"temper": "hostile", "aggro": 280.0, "rarity": 0.0, "xp": 1.3,
 		"attacks": [{"type": "aoe_target", "trigger": 280.0, "windup": 1.0, "recover": 0.9, "cd": 3.0, "radius": 50.0, "dmg": 1.4, "color": [1.0, 0.5, 0.15], "effect": {"burn": 3.0}}],
-		"traits": {"keep_away": 150.0}, "drops": [["kobold_scale", 1, 2, 0.7], ["fire_gland", 1, 1, 0.2], ["fire_bomb", 1, 1, 0.12]]},
+		"traits": {"keep_away": 150.0}, "drops": [["kobold_scale", 1, 2, 0.7], ["fire_gland", 1, 1, 0.2], ["fire_bomb", 1, 1, 0.12], ["blast_powder", 1, 3, 0.6]]},
 	"giant_rat": {"name": "Giant Rat", "lvl": [14, 32], "hp": 0.5, "dmg": 0.6, "speed": 138.0, "radius": 6.0, "scale": 0.75,
 		"temper": "hostile", "aggro": 220.0, "rarity": 0.0, "xp": 0.6,
 		"attacks": [{"type": "bite", "trigger": 24.0, "windup": 0.3, "recover": 0.4, "reach": 36.0, "cone": 50.0, "effect": {"poison": 3.0}}],
@@ -836,12 +836,21 @@ static func get_def(kind: String) -> Dictionary:
 # level-40 beast has ~1.6x the health of a flat curve and hits ~1.2x harder.
 static func hp_at(def: Dictionary, level: int) -> float:
 	var l := float(level - 1)
-	return roundf((32.0 + 10.5 * l + 0.15 * l * l) * float(def.hp))
+	return roundf((32.0 + 10.5 * l + 0.15 * l * l) * float(def.hp) * world_mult(def, WORLD_HP))
 
 
 static func dmg_at(def: Dictionary, level: int) -> float:
 	var l := float(level - 1)
-	return (5.0 + 1.25 * l + 0.006 * l * l) * float(def.dmg)
+	return (5.0 + 1.25 * l + 0.006 * l * l) * float(def.dmg) * world_mult(def, WORLD_DMG)
+
+
+# Per-world strength: medieval creatures are much easier to kill, sci-fi ones a bit tougher.
+const WORLD_HP := {"medieval": 0.6, "scifi": 1.1}
+const WORLD_DMG := {"medieval": 0.8, "scifi": 1.1}
+
+
+static func world_mult(def: Dictionary, table: Dictionary) -> float:
+	return float(table["scifi" if String(def.get("biome", "")) in SCIFI_ROSTERS else "medieval"])
 
 
 # Fighting above your level: once a creature is more than 3 levels above you,

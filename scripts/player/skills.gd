@@ -511,13 +511,13 @@ const DEFS := {
 	"dr_twin": {"class": "drone", "tier": 3, "kind": "passive", "name": "Twin Drones", "desc": "A second drone flies with you and fires too (60% damage)."},
 	# ================================================================ HUMAN: BATTLE ROBOT (engineer machine)
 	"robot_smash": {"class": "robot", "tier": 1, "kind": "kit", "name": "Robot Smash", "cd": 5.0,
-		"radius": 60.0, "mult": 1.5, "stun": 0.5, "desc": "Your robot leaps to the mouse and smashes the ground, stunning."},
+		"radius": 60.0, "mult": 1.2, "stun": 0.5, "desc": "Your robot leaps to the mouse and smashes the ground, stunning."},
 	"robot_taunt": {"class": "robot", "tier": 2, "kind": "kit", "name": "Taunt Protocol", "cd": 12.0,
 		"desc": "Your robot blares a siren: enemies nearby attack it instead of you for 5s, and it repairs 50% of its health."},
-	"rocket_fists": {"class": "robot", "tier": 3, "kind": "kit", "name": "Rocket Fists", "cd": 9.0,
-		"mult": 1.4, "desc": "Your robot launches both fists at the mouse. They explode."},
+	"rocket_fists": {"class": "robot", "tier": 3, "kind": "kit", "name": "Rocket Fists", "cd": 10.0,
+		"mult": 1.15, "desc": "Your robot launches both fists at the mouse. They explode."},
 	"robot_overdrive": {"class": "robot", "tier": 4, "kind": "kit", "name": "Overdrive", "cd": 16.0,
-		"desc": "Your robot grows, fully repairs and hits twice as hard for 8s."},
+		"desc": "Your robot grows, fully repairs and hits 50% harder for 8s."},
 	"rb_armor": {"class": "robot", "tier": 2, "kind": "passive", "name": "Heavy Plating", "desc": "Your robot has 50% more health."},
 	"rb_servos": {"class": "robot", "tier": 3, "kind": "passive", "name": "Fast Servos", "desc": "+15% attack speed with a Battle Robot."},
 	# ================================================================ HUMAN: AIRCRAFT (engineer machine)

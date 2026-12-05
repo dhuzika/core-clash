@@ -67,7 +67,7 @@ const PVP_DAMAGE_MULT := 0.6     # every hit from the other player deals 60% (Pv
 const PVP_CLASS_MULT := {"alien": 1.2, "human": 1.2}
 const PVP_WEAPON_MULT := {"rifle": 0.8, "launcher": 0.85, "runes": 0.85, "scepter": 0.92,
 	"lash": 1.2, "psi": 1.2, "knife": 1.7, "glaive": 1.15, "smg": 1.3, "claws": 1.1, "blade": 1.2, "fist": 1.4,
-	"spear": 1.2, "sling": 1.35, "minigun": 1.15, "flamer": 1.2}
+	"spear": 1.2, "sling": 1.35, "minigun": 1.15, "flamer": 1.2, "robot": 0.85}
 const PVP_SUMMON_MULT := 0.6     # companions, undead, robots and other summons hitting a player (= a player's own hits)
 const PVP_TAKEN_MULT := {"bastion": 0.75, "juggernaut": 0.85, "chronomancer": 0.9}   # by your Main Order: damage you take from players
 # heavy guns that must stand still to fire (they can't kite or dodge): their users take less from players

@@ -464,7 +464,7 @@ func machine_attack(t: Creature, mult: float) -> bool:
 			if Game.world.is_walkable_static(Game.world.world_to_cell(land)):
 				m0.global_position = land
 			Effect.burst(t.global_position, Skills.CLASS_COLORS.robot, 18.0)
-			p._basic_hit(t, true, mult * (2.0 if overdrive_t > 0.0 else 1.0))
+			p._basic_hit(t, true, mult * (1.5 if overdrive_t > 0.0 else 1.0))
 		"aircraft":
 			for i in machines.size():
 				var spot := t.global_position + (Vector2.ZERO if i == 0 else Vector2.from_angle(randf() * TAU) * 22.0)
@@ -545,7 +545,7 @@ func kit_skill(id: String, d: Dictionary, aim: Vector2) -> bool:
 				m0.global_position = land
 			Effect.ring(m0.global_position, col, float(d.radius), 0.35)
 			for e in Skills.in_circle(m0.global_position, float(d.radius), p.team):
-				Skills.hit(p, e, float(d.mult) * (2.0 if overdrive_t > 0.0 else 1.0), d)
+				Skills.hit(p, e, float(d.mult) * (1.5 if overdrive_t > 0.0 else 1.0), d)
 		"robot_taunt":
 			m0.taunt = true
 			m0.heal(m0.max_hp * 0.5)
@@ -607,7 +607,7 @@ func _fist_boom(me: Player, at: Vector2, d: Dictionary) -> void:
 		return
 	Effect.burst(at, Color(1.0, 0.55, 0.25), 40.0)
 	for e in Skills.in_circle(at, 40.0, me.team):
-		Skills.hit(me, e, float(d.mult) * (2.0 if overdrive_t > 0.0 else 1.0), d)
+		Skills.hit(me, e, float(d.mult) * (1.5 if overdrive_t > 0.0 else 1.0), d)
 
 
 # ================================================================ ultimates

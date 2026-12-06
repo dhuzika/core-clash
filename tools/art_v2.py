@@ -822,20 +822,20 @@ def _lit(c, nx):
     return shade(c, 1.12 if nx < -0.45 else (0.8 if nx > 0.45 else 1.0))
 
 
-PROFILE_HEAD = [   # facing right; H hair, h dark hair, L hair light, S skin, s skin shade, e ear, N nose, M cheek, E eye, W eye white
-    "....hhHHHh....",
-    "..hHHHHLLLHh..",
+PROFILE_HEAD = [   # facing right; H hair, h dark hair, L hair light, S skin, s skin shade, e ear, M cheek, E eye
+    "....hhhhhh....",
+    "..hhHHHHHHhh..",
     ".hHHHHHHLLLHh.",
+    ".hHHHHHHHLLLHh",
     "hHHHHHHHHHHHHh",
     "hHHHHHHHHHHHHh",
-    "hHHHHHHHHHSHS.",
-    "hHHHHHHHSSSSS.",
-    "hHHHHHHeSSWES.",
-    "hHHHHHHeSSSES.",
-    "hhHHHHHsSSSSSN",
-    ".hhHHHHsSSSMS.",
-    "..hhhHsSSSSS..",
-    "......sSSs....",
+    "hHHHHHHhHHhHh.",
+    "hHHHHHsSSSSSS.",
+    "hHHHHeSSSSESS.",
+    "hhHHHeSSSSESS.",
+    ".hhHHsSSSSSSS.",
+    "..hhhsSSSSMS..",
+    "......sSSSs...",
 ]
 
 
@@ -1007,8 +1007,6 @@ def outfit_adventurer(img, d, f):
             _hl(img, x0, x0 + 1, 18 + yo, CREAM); _hl(img, x0, x0 + 1, 19 + yo, shade(CREAM, 0.85))
         for x in (12, 13, 19, 20):                            # cape edges at the shoulders
             _px(img, x, 14, CAPE)
-        for x in (14, 18):                                    # tousled hair on top
-            _px(img, x, 2, hexc("5a3a1e")); _px(img, x + 1, 1, hexc("6a4626"))
     elif d == "up":
         for y in range(14, 25):                               # short cape
             a, b = (13, 19) if y == 14 else (12, 20)
@@ -1018,7 +1016,6 @@ def outfit_adventurer(img, d, f):
                 if y == 24 and x % 2:
                     continue
                 _px(img, x, y, shade(c, 0.85) if (x - 16) % 3 == 0 and y > 16 else c)
-        _px(img, 14, 2, hexc("5a3a1e")); _px(img, 17, 1, hexc("6a4626"))
     else:  # right
         for y in range(14, 24):                               # cape behind
             _px(img, 12, y, shade(CAPE, 0.8)); _px(img, 11, y + 1, shade(CAPE, 0.65))
@@ -1028,8 +1025,7 @@ def outfit_adventurer(img, d, f):
         for k in range(6):
             _px(img, 14 + k // 2, 15 + k, LEATHER)
         ax = AXS[f]
-        _hl(img, 16 + ax, 17 + ax, 18, CREAM); _hl(img, 16 + ax, 17 + ax, 19, shade(CREAM, 0.85))
-        _px(img, 15, 2, hexc("5a3a1e")); _px(img, 17, 1, hexc("6a4626"))
+        _hl(img, 16 + ax, 17 + ax, 19, shade(CREAM, 0.9))
 
 
 def outfit_colonist(img, d, f):
@@ -1072,7 +1068,7 @@ def outfit_colonist(img, d, f):
         _hl(img, 13, 19, 21, BELT)
         ax = AXS[f]
         _hl(img, 16 + ax, 17 + ax, 15, PAD); _hl(img, 16 + ax, 17 + ax, 20, BELT)
-        _px(img, 15, 9, MIC); _px(img, 16, 10, MIC); _px(img, 17, 11, MIC)
+        _px(img, 15, 10, MIC); _px(img, 15, 11, MIC); _px(img, 16, 12, shade(MIC, 1.3))   # ear cup + short boom
         _px(img, 16, 25, PAD); _px(img, 15, 25, PAD)
 
 

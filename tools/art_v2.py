@@ -800,6 +800,167 @@ def frame_pass(fr):
     return res
 
 
+# ================================================================= new humanoid body
+def _ell(img, cx, cy, rx, ry, col_fn):
+    for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
+        for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
+            nx, ny = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+            if nx * nx + ny * ny <= 1.0 and 0 <= x < 32 and 0 <= y < 32:
+                c = col_fn(nx, ny)
+                if c is not None:
+                    img.putpixel((x, y), c)
+
+
+def _hl(img, x0, x1, y, c):
+    for x in range(x0, x1 + 1):
+        if 0 <= x < 32 and 0 <= y < 32:
+            img.putpixel((x, y), c)
+
+
+def _lit(c, nx):
+    """Left side lit, right side shaded (round forms)."""
+    return shade(c, 1.12 if nx < -0.45 else (0.8 if nx > 0.45 else 1.0))
+
+
+def draw_humanoid_v2(img, p, d, frame, skel):
+    S, H, T, P, B = p["skin"], p["hair"], p["shirt"], p["pants"], p["boots"]
+    EYE = hexc("1d1d1d")
+    G.shadow(img, 16, 29, 7, 2.5)
+    rib = lambda c, y: shade(c, 0.55) if skel and y % 3 == 0 else c
+    if d in ("down", "up"):
+        lift = {0: (0, 0), 1: (2, 0), 2: (0, 2)}[frame]
+        sw = {0: (0, 0), 1: (1, -1), 2: (-1, 1)}[frame]
+        for i, x0 in enumerate((13, 17)):                   # legs (split below the hips) + boots
+            y1 = 29 - lift[i]
+            for y in range(23, y1 + 1):
+                for x in range(x0, x0 + 3):
+                    c = P if y < y1 - 2 else B
+                    c = shade(c, 1.12 if x == x0 else (0.8 if x == x0 + 2 else 1.0))
+                    img.putpixel((x, y), c)
+            _hl(img, x0 - (1 if i == 0 else 0), x0 + 2 + (1 if i == 1 else 0), y1, shade(B, 0.78))   # boot sole
+            _hl(img, x0 - (1 if i == 0 else 0), x0 + 2 + (1 if i == 1 else 0), y1 - 1, B)
+            if d == "down":
+                img.putpixel((x0 + 1, y1 - 2), shade(B, 1.35))
+        for x in range(13, 20):                             # hips
+            img.putpixel((x, 22), shade(P, 1.1 if x == 13 else (0.8 if x == 19 else 1.0)))
+        img.putpixel((16, 23), shade(P, 0.6))
+        for i, x0 in enumerate((10, 21)):                   # arms hugging the body
+            yo = sw[i]
+            for y in range(15 + yo, 21 + yo):
+                for x in (x0, x0 + 1):
+                    img.putpixel((x, y), shade(T, (1.02 if x == x0 else 0.8) if i == 0 else (0.82 if x == x0 else 0.7)))
+            _hl(img, x0, x0 + 1, 21 + yo, S); _hl(img, x0, x0 + 1, 22 + yo, shade(S, 0.78))
+        rows = {14: (13, 19), 15: (12, 20), 16: (12, 20), 17: (12, 20), 18: (12, 20), 19: (13, 19), 20: (13, 19), 21: (13, 19)}
+        for y, (a, b) in rows.items():                      # tapered torso
+            for x in range(a, b + 1):
+                t = (x - a) / max(1, b - a)
+                c = rib(T, y)
+                c = shade(c, 1.12 if t < 0.2 else (0.8 if t > 0.82 else 1.0))
+                img.putpixel((x, y), c)
+        _hl(img, 13, 19, 21, shade(P, 0.7))                 # belt
+        if d == "down":
+            img.putpixel((16, 21), hexc("c8a040") if not skel else shade(P, 0.6))
+            if not skel:
+                _hl(img, 15, 17, 14, shade(S, 0.9)); img.putpixel((16, 15), shade(S, 0.85))   # collar
+                for y in range(17, 21):
+                    img.putpixel((16, y), shade(T, 0.88))  # fold
+        else:
+            _hl(img, 15, 17, 14, shade(S, 0.75))           # back of the neck
+        # head
+        if d == "down":
+            _ell(img, 16, 8.4, 6.4, 6.0, lambda nx, ny: shade(S, 1.08 if nx < -0.4 else (0.84 if nx > 0.5 or ny > 0.7 else 1.0)))
+            if not skel:
+                _ell(img, 16, 6.2, 6.8, 4.6, lambda nx, ny: _lit(H, nx) if ny < 0.25 else None)          # hair cap
+                for x in range(10, 23):                                                                   # fringe
+                    if (x * 7) % 5 < 3:
+                        img.putpixel((x, 6 + (x % 2)), _lit(H, (x - 16) / 6))
+                for y in range(6, 11):                                                                    # side locks
+                    img.putpixel((10, y), shade(H, 1.05)); img.putpixel((22, y), shade(H, 0.8))
+                img.putpixel((11, 7), H); img.putpixel((21, 7), shade(H, 0.85))
+                for x in (13, 18):
+                    img.putpixel((x, 8), EYE); img.putpixel((x, 9), EYE); img.putpixel((x + 1, 8), hexc("f4f4f4"))
+                img.putpixel((12, 10), blend(S, hexc("e07070"), 0.35)); img.putpixel((20, 10), blend(S, hexc("e07070"), 0.35))
+                _hl(img, 15, 17, 12, shade(S, 0.78))       # mouth / chin shade
+            else:
+                for (x0, x1) in ((13, 14), (17, 18)):
+                    for y in (7, 8, 9):
+                        _hl(img, x0, x1, y, EYE)
+                _hl(img, 14, 17, 11, hexc("4a4a4a"))
+        else:
+            _ell(img, 16, 8.4, 6.4, 6.0, lambda nx, ny: shade(S, 0.9))
+            if not skel:
+                _ell(img, 16, 8.0, 6.6, 6.1, lambda nx, ny: _lit(shade(H, 0.95 if ny > 0.5 else 1.0), nx))
+                for y in (5, 8, 11):
+                    img.putpixel((15 + y % 2, y), shade(H, 0.8))   # strands
+    else:  # right profile
+        legs = {0: ((14, 0, 0),), 1: ((12, 0, -1), (17, 0, 1)), 2: ((13, 1, 0), (16, 0, 0))}[frame]
+        for x0, up, lean in legs:
+            for y in range(22, 30 - up):
+                xx = x0 + (lean if y > 25 else 0)
+                for x in range(xx, xx + 3):
+                    c = P if y < 27 - up else B
+                    img.putpixel((x, y), shade(c, 1.1 if x == xx else (0.82 if x == xx + 2 else 1.0)))
+            _hl(img, x0 + lean, x0 + lean + 3, 29 - up, shade(B, 0.85))               # boot with toe forward
+        ax = {0: 0, 1: 2, 2: -2}[frame]
+        for y in range(15, 21):                              # back arm (behind)
+            img.putpixel((15 - ax, y), shade(T, 0.62))
+        img.putpixel((15 - ax, 21), shade(S, 0.7))
+        rows = {14: (14, 18), 15: (13, 19), 16: (13, 20), 17: (13, 20), 18: (13, 19), 19: (13, 19), 20: (13, 19), 21: (13, 19)}
+        for y, (a, b) in rows.items():
+            for x in range(a, b + 1):
+                t = (x - a) / max(1, b - a)
+                img.putpixel((x, y), shade(rib(T, y), 0.8 if t < 0.2 else (1.1 if t > 0.75 else 1.0)))
+        _hl(img, 13, 19, 21, shade(P, 0.7))
+        for y in range(15, 21):                              # front arm
+            img.putpixel((16 + ax, y), shade(T, 1.05)); img.putpixel((17 + ax, y), shade(T, 0.86))
+        _hl(img, 16 + ax, 17 + ax, 21, S); _hl(img, 16 + ax, 17 + ax, 22, shade(S, 0.8))
+        _ell(img, 16.6, 8.6, 5.6, 5.8, lambda nx, ny: shade(S, 1.08 if nx > 0.3 else (0.85 if ny > 0.7 else 1.0)))
+        img.putpixel((22, 9), S); img.putpixel((22, 10), shade(S, 0.85))           # nose
+        if not skel:
+            _ell(img, 15.4, 6.6, 5.6, 4.6, lambda nx, ny: _lit(H, -nx) if (ny < 0.2 or nx < -0.1) else None)
+            for y in range(7, 13):
+                img.putpixel((11, y), shade(H, 0.85)); img.putpixel((12, y), H)
+            img.putpixel((19, 8), EYE); img.putpixel((19, 9), EYE); img.putpixel((20, 8), hexc("f4f4f4"))
+            img.putpixel((19, 11), blend(S, hexc("e07070"), 0.3))
+        else:
+            for y in (7, 8, 9):
+                _hl(img, 18, 19, y, EYE)
+
+
+def build_humanoids():
+    """Re-render every sheet that uses the humanoid body with draw_humanoid_v2, into art_src.
+    The old body is still drawn off-screen so gen_art's shared random stream stays in step:
+    only the humanoid sheets come out different, and those are the ones written."""
+    old = G.draw_humanoid
+
+    def collect():
+        G.rnd.seed(1337)
+        F = G.hexc
+        sh = {"player": G.humanoid({"skin": F("f1c27d"), "hair": F("5a3a1e"), "shirt": F("3b6fd1"),
+                                    "pants": F("4a3a2a"), "boots": F("2a1e14")}),
+              "skeleton": G.humanoid({"skin": F("e8e2d0"), "hair": F("e8e2d0"), "shirt": F("d8d2c0"),
+                                      "pants": F("c8c2b0"), "boots": F("b8b2a0")}, skeleton=True)}
+        for f in (G.bestiary, G.dungeon_bestiary, G.snow_bestiary, G.desert_bestiary, G.jungle_bestiary,
+                  G.scifi_bestiary, G.archer_sheets, G.mage_sheets, G.alien_sheets, G.android_sheets, G.human_sheets):
+            sh.update(f())
+        return sh
+
+    base = collect()
+
+    def patched(img, p, d, frame, skel):
+        old(new(32), p, d, frame, skel)       # keep the random stream identical
+        draw_humanoid_v2(img, p, d, frame, skel)
+    G.draw_humanoid = patched
+    try:
+        fresh = collect()
+    finally:
+        G.draw_humanoid = old
+    changed = [n for n in fresh if fresh[n].tobytes() != base[n].tobytes()]
+    for n in changed:
+        fresh[n].save(os.path.join(CREATURE_SRC, n + ".png"))
+    return changed
+
+
 def build_creatures(only=None):
     n = 0
     for f in sorted(os.listdir(CREATURE_SRC)):
@@ -838,6 +999,10 @@ def preview(out, names, before=None):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if "--humanoids" in args:     # re-render the humanoid bodies into art_src (then run without flags)
+        ch = build_humanoids()
+        print("humanoid sheets:", len(ch), " ".join(sorted(ch)))
+        sys.exit(0)
     if "--preview" in args:
         k = args.index("--preview")
         before = Image.open(args[k + 2]).convert("RGBA") if len(args) > k + 2 else None

@@ -404,7 +404,8 @@ scripts/ui/hud.gd               side panel, hotbar, messages, crafting
 tools/gen_art.py                draws the base pixel art (python3 tools/gen_art.py)
 tools/art_v2.py                 art pass 2, painted into the atlases: natural ground textures + rounded
                                 edges (12 per ground), redrawn trees / rocks / bushes, outline + shading
-                                pass on every creature sheet (reads tools/art_src/creatures)
+                                pass on every creature sheet (reads tools/art_src/creatures); --humanoids re-renders the
+                                85 humanoid sheets with the new body (draw_humanoid_v2) into art_src
 shaders/ground.gdshader         big soft light / dark patches over the ground in world space
 ```
 

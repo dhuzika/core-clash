@@ -822,23 +822,108 @@ def _lit(c, nx):
     return shade(c, 1.12 if nx < -0.45 else (0.8 if nx > 0.45 else 1.0))
 
 
-PROFILE_HEAD = [   # facing right, x 10..22, y 2..14 -- the front view turned 90 degrees: same short hair
-    # (cap to the brow, nape at ear level), ear mid-head at eye level, face front at x 22, chin at y 14
-    # H hair, h dark hair, L hair light, S skin, s skin shade, e ear, M cheek, E eye, W eye white
-    "...hhHHHHh...",
-    "..hHHHHLLHh..",
-    ".hHHHHHHLLHh.",
-    ".hHHHHHHHHHHh",
-    "hHHHHHHHHHHHh",
-    "hHHHHHHhHhShS",
-    "hHHHHeSSSSWES",
-    "hHHHHeSSSSSES",
-    ".hHHHsSSSSMSS",
-    "..hhhsSSSSSS.",
-    ".....sSSSSS..",
-    "......sSSS...",
-    "......sSS....",
+# ---- side view (facing right), hand-drawn: rows of (x, "letters") runs, y = start row + index.
+# Same person as the front: short hair (cap to the brow, nape at ear level), ear mid-head at eye level,
+# eye set back from a small nose, chin, neck. Walk frames 1 / 2 are opposite strides (the game alternates them).
+#   H h L hair (base / shadow / light)      S s skin, e ear inside, M cheek, E eye, W eye white, f far hand
+#   T t U shirt (lit back / base / shadow)  A near arm, a far arm      K belt
+#   P p pants (near leg), q far leg         B b boots, O sole, c far boot, o far sole
+SIDE_HEAD = [   # y = 2 ..
+    [(13, "HHHHHH")],
+    [(12, "HLLLHHHH")],
+    [(11, "HLLHHHHHHH")],
+    [(11, "HHHHHHHHHHH")],
+    [(10, "HHHHHHHHHHHH")],
+    [(10, "HHHHHHHHHhHS")],
+    [(10, "HHHhsSHSWESS")],
+    [(10, "HHHhSehSSESSS")],
+    [(10, "hHHhsssSSMSSs")],
+    [(11, "hhhsSSSSSSs")],
+    [(12, "hhsSSSSSS")],
+    [(15, "sSSSs")],
 ]
+SIDE_SKULL = [
+    [(13, "sSSSs")],
+    [(12, "sSSSSSSs")],
+    [(11, "sSSSSSSSSs")],
+    [(11, "SSSSSSSSSSs")],
+    [(10, "sSSSSSSSSSSs")],
+    [(10, "sSSSSSSSEESs")],
+    [(10, "sSSSSSSSEESS")],
+    [(10, "sSSSSSSSEESSS")],
+    [(11, "sSSSSSSSSES")],
+    [(12, "sSSSSSSSS")],
+    [(14, "sSEsEsS")],
+    [(15, "sSSSs")],
+]
+SIDE_BODY = {   # y = 14 .. 29
+    0: [
+        [(14, "TtSStU")],
+        [(14, "TtAAtU")],
+        [(14, "TtAAttU")],
+        [(14, "TUAAUtU")],
+        [(14, "TUAAUU")],
+        [(14, "TUAAUU")],
+        [(14, "TUAAUU")],
+        [(14, "KKSSKK")],
+        [(14, "PPssPP")],
+        [(14, "pPPPPp")],
+        [(15, "PPPp")],
+        [(15, "PPPp")],
+        [(15, "PPPp")],
+        [(15, "BBBb")],
+        [(15, "BBBBb")],
+        [(15, "OOOOOO")],
+    ],
+    1: [   # near arm forward, near leg back, far leg forward, far arm back
+        [(14, "TtSStU")],
+        [(14, "TtAAtU")],
+        [(14, "TtAAttU")],
+        [(14, "TttAAtU")],
+        [(14, "TttAAU")],
+        [(13, "a"), (14, "TttUAA")],
+        [(13, "a"), (14, "TttUAA")],
+        [(12, "ff"), (14, "KKKKK"), (19, "SS")],
+        [(14, "PPPPP"), (19, "ss")],
+        [(14, "PPPp"), (18, "qq")],
+        [(13, "PPPp"), (18, "qqq")],
+        [(13, "PPPp"), (18, "qqq")],
+        [(12, "PPPp"), (19, "qqq")],
+        [(12, "BBBb"), (19, "ccc")],
+        [(12, "BBBBb"), (19, "cccc")],
+        [(12, "OOOOO"), (19, "oooo")],
+    ],
+    2: [   # near arm back, near leg forward, far leg back, far arm forward
+        [(14, "TtSStU")],
+        [(14, "TtAAtU")],
+        [(14, "TtAAttU")],
+        [(14, "TAAUttU")],
+        [(14, "TAAUtU")],
+        [(14, "AAUttU")],
+        [(14, "AAUttU")],
+        [(13, "SS"), (15, "KKKKK")],
+        [(13, "ss"), (15, "PPPPP")],
+        [(14, "qq"), (16, "PPPp")],
+        [(13, "qqq"), (17, "PPPp")],
+        [(13, "qqq"), (17, "PPPp")],
+        [(12, "qqq"), (18, "PPPp")],
+        [(12, "ccc"), (18, "BBBb")],
+        [(12, "cccc"), (18, "BBBBb")],
+        [(12, "oooo"), (18, "OOOOO")],
+    ],
+}
+SIDE_ROLES = {}   # (x, y) -> letter of the last side frame drawn (outfits paint by body part)
+OPTS = {}         # the humanoid2 extras of the sheet being drawn (a helmet hides the nose)
+
+
+def paint_rows(img, rows, y0, colors, roles):
+    for j, runs in enumerate(rows):
+        for (x0, letters) in runs:
+            for i, ch in enumerate(letters):
+                c = colors.get(ch)
+                if c is not None:
+                    img.putpixel((x0 + i, y0 + j), c)
+                    roles[(x0 + i, y0 + j)] = ch
 
 
 def draw_humanoid_v2(img, p, d, frame, skel):
@@ -911,40 +996,29 @@ def draw_humanoid_v2(img, p, d, frame, skel):
                 _ell(img, 16, 8.0, 6.6, 6.1, lambda nx, ny: None if ny > 0.74 - 0.41 * nx * nx else _lit(shade(H, 0.82 if ny > 0.5 - 0.3 * nx * nx else 1.0), nx))   # short: sides at the ears, nape in the middle
                 for y in (5, 8, 11):
                     img.putpixel((15 + y % 2, y), shade(H, 0.8))   # strands
-    else:  # right profile
-        legs = {0: ((14, 0, 0),), 1: ((12, 0, -1), (17, 0, 1)), 2: ((13, 1, 0), (16, 0, 0))}[frame]
-        for x0, up, lean in legs:
-            for y in range(22, 30 - up):
-                xx = x0 + (lean if y > 25 else 0)
-                for x in range(xx, xx + 3):
-                    c = P if y < 27 - up else B
-                    img.putpixel((x, y), shade(c, 1.1 if x == xx else (0.82 if x == xx + 2 else 1.0)))
-            _hl(img, x0 + lean, x0 + lean + 3, 29 - up, shade(B, 0.85))               # boot with toe forward
-        ax = {0: 0, 1: 2, 2: -2}[frame]
-        for y in range(15, 21):                              # back arm (behind)
-            img.putpixel((15 - ax, y), shade(T, 0.62))
-        img.putpixel((15 - ax, 21), shade(S, 0.7))
-        rows = {14: (14, 18), 15: (13, 19), 16: (13, 20), 17: (13, 20), 18: (13, 19), 19: (13, 19), 20: (13, 19), 21: (13, 19)}
-        for y, (a, b) in rows.items():
-            for x in range(a, b + 1):
-                t = (x - a) / max(1, b - a)
-                img.putpixel((x, y), shade(rib(T, y), 0.8 if t < 0.2 else (1.1 if t > 0.75 else 1.0)))
-        _hl(img, 13, 19, 21, shade(P, 0.7))
-        for y in range(15, 21):                              # front arm
-            img.putpixel((16 + ax, y), shade(T, 1.05)); img.putpixel((17 + ax, y), shade(T, 0.86))
-        _hl(img, 16 + ax, 17 + ax, 21, S); _hl(img, 16 + ax, 17 + ax, 22, shade(S, 0.8))
-        if not skel:
-            for j, row in enumerate(PROFILE_HEAD):            # hand-drawn side head (x 10..23, y 2..14)
-                for i, ch in enumerate(row):
-                    c = {"H": H, "h": shade(H, 0.72), "L": shade(H, 1.22), "S": S, "s": shade(S, 0.84),
-                         "e": shade(S, 0.72), "N": shade(S, 1.04), "M": blend(S, hexc("e07070"), 0.3),
-                         "E": EYE, "W": hexc("f4f4f4")}.get(ch)
-                    if c is not None:
-                        img.putpixel((10 + i, 2 + j), c)
+    else:  # right profile: hand-drawn templates
+        T0 = T
+        colors = {"H": H, "h": shade(H, 0.72), "L": shade(H, 1.22),
+                  "S": S, "s": shade(S, 0.84), "e": shade(S, 0.68), "M": blend(S, hexc("e07070"), 0.3),
+                  "E": EYE, "W": hexc("f4f4f4"), "f": shade(S, 0.62),
+                  "T": shade(T0, 1.12), "t": T0, "U": shade(T0, 0.78), "A": shade(T0, 1.04), "a": shade(T0, 0.58),
+                  "K": shade(P, 0.7), "P": P, "p": shade(P, 0.8), "q": shade(P, 0.6),
+                  "B": B, "b": shade(B, 0.78), "O": shade(B, 0.6), "c": shade(B, 0.6), "o": shade(B, 0.45)}
+        SIDE_ROLES.clear()
+        body = SIDE_BODY[frame]
+        if skel:   # ribs on the shirt colours
+            for k in ("T", "t", "U", "A"):
+                colors[k + "_rib"] = shade(colors[k], 0.55)
+        paint_rows(img, body, 14, colors, SIDE_ROLES)
         if skel:
-            _ell(img, 16.6, 8.6, 5.6, 5.8, lambda nx, ny: shade(S, 1.08 if nx > 0.3 else (0.85 if ny > 0.7 else 1.0)))
-            for y in (7, 8, 9):
-                _hl(img, 18, 19, y, EYE)
+            for (x, y), ch in list(SIDE_ROLES.items()):
+                if ch in ("T", "t", "U", "A") and y % 3 == 0:
+                    img.putpixel((x, y), colors[ch + "_rib"])
+        paint_rows(img, SIDE_SKULL if skel else SIDE_HEAD, 2, colors, SIDE_ROLES)
+        if OPTS.get("helmet") and not skel:     # the helmet's front is flat: no nose poking out of it
+            for y in (9, 10):
+                img.putpixel((22, y), (0, 0, 0, 0))
+                SIDE_ROLES.pop((22, y), None)
 
 
 def build_humanoids():
@@ -952,6 +1026,16 @@ def build_humanoids():
     The old body is still drawn off-screen so gen_art's shared random stream stays in step:
     only the humanoid sheets come out different, and those are the ones written."""
     old = G.draw_humanoid
+    old_h2 = G.humanoid2
+
+    def h2(pal, **o):                     # remember the extras while this sheet is drawn
+        global OPTS
+        OPTS = o
+        try:
+            return old_h2(pal, **o)
+        finally:
+            OPTS = {}
+    G.humanoid2 = h2
 
     def collect():
         G.rnd.seed(1337)
@@ -975,6 +1059,7 @@ def build_humanoids():
         fresh = collect()
     finally:
         G.draw_humanoid = old
+        G.humanoid2 = old_h2
     changed = [n for n in fresh if fresh[n].tobytes() != base[n].tobytes() and n not in CUSTOM_HUMANS]
     for n in changed:
         fresh[n].save(os.path.join(CREATURE_SRC, n + ".png"))
@@ -1018,16 +1103,32 @@ def outfit_adventurer(img, d, f):
                 if y == 24 and x % 2:
                     continue
                 _px(img, x, y, shade(c, 0.85) if (x - 16) % 3 == 0 and y > 16 else c)
-    else:  # right
-        for y in range(14, 24):                               # cape behind
-            _px(img, 12, y, shade(CAPE, 0.8)); _px(img, 11, y + 1, shade(CAPE, 0.65))
-        for x in range(13, 20):
-            _px(img, x, 22, shade(T, 0.9)); _px(img, x, 23, shade(T, 0.7))
-        _hl(img, 13, 19, 21, LEATHER); _px(img, 18, 21, BUCKLE)
-        for k in range(6):
-            _px(img, 14 + k // 2, 15 + k, LEATHER)
-        ax = AXS[f]
-        _hl(img, 16 + ax, 17 + ax, 19, shade(CREAM, 0.9))
+    else:  # right: paint by body part (SIDE_ROLES from the side template)
+        R = SIDE_ROLES
+        behind = (None, "a", "f", "q", "c", "o")
+        for y in range(15, 26):                               # short cape behind the back (near limbs stay in front)
+            for x, k in ((13, 0.82), (12, 0.64)):
+                if (x == 12 and y < 16) or (y == 25 and x == 13) or R.get((x, y)) not in behind:
+                    continue
+                _px(img, x, y, shade(CAPE, k))
+        for (x, y), ch in R.items():
+            if ch == "K":
+                _px(img, x, y, LEATHER)                       # belt
+            elif y == 22 and ch in ("P", "p"):
+                _px(img, x, y, shade(T, 1.08 if x == 14 else 0.95))   # tunic over the hips
+            elif y == 23 and 14 <= x <= 19 and ch in ("P", "p", "q"):
+                _px(img, x, y, shade(T, 0.7))                 # tunic hem
+        if R.get((18, 21)) == "K":
+            _px(img, 18, 21, BUCKLE)
+        for (x, y) in ((15, 15), (16, 16), (17, 17), (18, 18), (19, 19), (19, 20)):   # satchel strap
+            if R.get((x, y)) in ("T", "t", "U"):
+                _px(img, x, y, LEATHER)
+        arm = [y for (x, y), ch in R.items() if ch == "A"]
+        if arm:                                               # rolled sleeve at the cuff
+            cy = max(arm)
+            for (x, y), ch in R.items():
+                if ch == "A" and y == cy:
+                    _px(img, x, y, CREAM)
 
 
 def outfit_colonist(img, d, f):
@@ -1061,17 +1162,42 @@ def outfit_colonist(img, d, f):
         for x0 in (13, 17):
             _hl(img, x0, x0 + 2, 25, shade(PAD, 0.8))
         _px(img, 10, 9, MIC); _px(img, 22, 9, MIC)
-    else:  # right
+    else:  # right: paint by body part
+        R = SIDE_ROLES
+        behind = (None, "a", "f", "q", "c", "o")
         for y in range(15, 22):                               # pack on the back
-            _px(img, 11, y, shade(PAD, 0.75)); _px(img, 12, y, PAD)
-        _px(img, 12, 17, LIGHT)
-        _hl(img, 14, 18, 14, shade(T, 0.75))
-        _hl(img, 14, 19, 17, STRIPE); _hl(img, 14, 19, 18, shade(STRIPE, 0.75))
-        _hl(img, 13, 19, 21, BELT)
-        ax = AXS[f]
-        _hl(img, 16 + ax, 17 + ax, 15, PAD); _hl(img, 16 + ax, 17 + ax, 20, BELT)
-        _px(img, 15, 10, MIC); _px(img, 15, 11, MIC); _px(img, 16, 12, shade(MIC, 1.3))   # ear cup + short boom
-        _px(img, 16, 25, PAD); _px(img, 15, 25, PAD)
+            for x, k in ((13, 1.0), (12, 0.74)):
+                if R.get((x, y)) in behind:
+                    _px(img, x, y, shade(PAD, k * (0.8 if y == 21 else 1.0)))
+        if R.get((13, 17)) in behind:
+            _px(img, 13, 17, LIGHT)
+        arm = [y for (x, y), ch in R.items() if ch == "A"]
+        cy = max(arm) if arm else -1
+        for (x, y), ch in R.items():
+            if y == 14 and ch in ("T", "t", "U", "S"):
+                _px(img, x, y, shade(T, 0.75))                # high collar over the neck
+            elif ch in ("T", "t", "U") and y == 17:
+                _px(img, x, y, STRIPE)
+            elif ch in ("T", "t", "U") and y == 18:
+                _px(img, x, y, shade(STRIPE, 0.75))
+            elif ch == "A" and y == 15:
+                _px(img, x, y, PAD)                           # shoulder pad
+            elif ch == "A" and y == 16:
+                _px(img, x, y, shade(PAD, 0.8))
+            elif ch == "A" and y == cy:
+                _px(img, x, y, BELT)                          # glove cuff
+            elif ch == "K":
+                _px(img, x, y, BELT)
+            elif y == 25 and ch in ("P", "p"):
+                _px(img, x, y, PAD)                           # knee pads
+            elif y == 25 and ch == "q":
+                _px(img, x, y, shade(PAD, 0.62))
+        for y in range(3, 8):                                 # headset: band over the hair, cup on the ear
+            if R.get((15, y)) in ("H", "L", "h"):
+                _px(img, 15, y, MIC)
+        for (x, y) in ((15, 8), (14, 9), (15, 9), (15, 10)):
+            _px(img, x, y, MIC)
+        _px(img, 14, 9, shade(MIC, 1.4))
 
 
 CUSTOM_HUMANS = {

@@ -822,6 +822,23 @@ def _lit(c, nx):
     return shade(c, 1.12 if nx < -0.45 else (0.8 if nx > 0.45 else 1.0))
 
 
+PROFILE_HEAD = [   # facing right; H hair, h dark hair, L hair light, S skin, s skin shade, e ear, N nose, M cheek, E eye, W eye white
+    "....hhHHHh....",
+    "..hHHHHLLLHh..",
+    ".hHHHHHHLLLHh.",
+    ".hHHHHHHHHHHHh",
+    "hHHHHHHHHHHHHh",
+    "hHHHHHHHSHHSS.",
+    "hHHHHHsSSSSSS.",
+    "hHHHeSSSSSWES.",
+    "hHHHesSSSSSES.",
+    ".hHHsSSSSSSSSN",
+    ".hhHsSSSSSSMS.",
+    "..hhssSSSSSS..",
+    "....ssSSSs....",
+]
+
+
 def draw_humanoid_v2(img, p, d, frame, skel):
     S, H, T, P, B = p["skin"], p["hair"], p["shirt"], p["pants"], p["boots"]
     EYE = hexc("1d1d1d")
@@ -914,15 +931,16 @@ def draw_humanoid_v2(img, p, d, frame, skel):
         for y in range(15, 21):                              # front arm
             img.putpixel((16 + ax, y), shade(T, 1.05)); img.putpixel((17 + ax, y), shade(T, 0.86))
         _hl(img, 16 + ax, 17 + ax, 21, S); _hl(img, 16 + ax, 17 + ax, 22, shade(S, 0.8))
-        _ell(img, 16.6, 8.6, 5.6, 5.8, lambda nx, ny: shade(S, 1.08 if nx > 0.3 else (0.85 if ny > 0.7 else 1.0)))
-        img.putpixel((22, 9), S); img.putpixel((22, 10), shade(S, 0.85))           # nose
         if not skel:
-            _ell(img, 15.4, 6.6, 5.6, 4.6, lambda nx, ny: _lit(H, -nx) if (ny < 0.2 or nx < -0.1) else None)
-            for y in range(7, 13):
-                img.putpixel((11, y), shade(H, 0.85)); img.putpixel((12, y), H)
-            img.putpixel((19, 8), EYE); img.putpixel((19, 9), EYE); img.putpixel((20, 8), hexc("f4f4f4"))
-            img.putpixel((19, 11), blend(S, hexc("e07070"), 0.3))
-        else:
+            for j, row in enumerate(PROFILE_HEAD):            # hand-drawn side head (x 10..23, y 2..14)
+                for i, ch in enumerate(row):
+                    c = {"H": H, "h": shade(H, 0.72), "L": shade(H, 1.22), "S": S, "s": shade(S, 0.84),
+                         "e": shade(S, 0.72), "N": shade(S, 1.04), "M": blend(S, hexc("e07070"), 0.3),
+                         "E": EYE, "W": hexc("f4f4f4")}.get(ch)
+                    if c is not None:
+                        img.putpixel((10 + i, 2 + j), c)
+        if skel:
+            _ell(img, 16.6, 8.6, 5.6, 5.8, lambda nx, ny: shade(S, 1.08 if nx > 0.3 else (0.85 if ny > 0.7 else 1.0)))
             for y in (7, 8, 9):
                 _hl(img, 18, 19, y, EYE)
 

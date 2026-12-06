@@ -822,20 +822,22 @@ def _lit(c, nx):
     return shade(c, 1.12 if nx < -0.45 else (0.8 if nx > 0.45 else 1.0))
 
 
-PROFILE_HEAD = [   # facing right; H hair, h dark hair, L hair light, S skin, s skin shade, e ear, M cheek, E eye
-    "....hhhhhh....",
-    "..hhHHHHHHhh..",
-    ".hHHHHHHLLLHh.",
-    ".hHHHHHHHLLLHh",
-    "hHHHHHHHHHHHHh",
-    "hHHHHHHHHHHHHh",
-    "hHHHHHHhHHhHh.",
-    "hHHHHHsSSSSSS.",
-    "hHHHHeSSSSESS.",
-    "hhHHHeSSSSESS.",
-    ".hhHHsSSSSSSS.",
-    "..hhhsSSSSMS..",
-    "......sSSSs...",
+PROFILE_HEAD = [   # facing right, x 10..22, y 2..14 -- the front view turned 90 degrees: same short hair
+    # (cap to the brow, nape at ear level), ear mid-head at eye level, face front at x 22, chin at y 14
+    # H hair, h dark hair, L hair light, S skin, s skin shade, e ear, M cheek, E eye, W eye white
+    "...hhHHHHh...",
+    "..hHHHHLLHh..",
+    ".hHHHHHHLLHh.",
+    ".hHHHHHHHHHHh",
+    "hHHHHHHHHHHHh",
+    "hHHHHHHhHhShS",
+    "hHHHHeSSSSWES",
+    "hHHHHeSSSSSES",
+    ".hHHHsSSSSMSS",
+    "..hhhsSSSSSS.",
+    ".....sSSSSS..",
+    "......sSSS...",
+    "......sSS....",
 ]
 
 
@@ -904,9 +906,9 @@ def draw_humanoid_v2(img, p, d, frame, skel):
                         _hl(img, x0, x1, y, EYE)
                 _hl(img, 14, 17, 11, hexc("4a4a4a"))
         else:
-            _ell(img, 16, 8.4, 6.4, 6.0, lambda nx, ny: shade(S, 0.9))
+            _ell(img, 16, 8.4, 6.4, 6.0, lambda nx, ny: None if (not skel and ny > 0.45 and abs(nx) > 0.62 - (ny - 0.45) * 0.9) else shade(S, 0.8 if ny > 0.7 else 0.9))
             if not skel:
-                _ell(img, 16, 8.0, 6.6, 6.1, lambda nx, ny: _lit(shade(H, 0.95 if ny > 0.5 else 1.0), nx))
+                _ell(img, 16, 8.0, 6.6, 6.1, lambda nx, ny: None if ny > 0.74 - 0.41 * nx * nx else _lit(shade(H, 0.82 if ny > 0.5 - 0.3 * nx * nx else 1.0), nx))   # short: sides at the ears, nape in the middle
                 for y in (5, 8, 11):
                     img.putpixel((15 + y % 2, y), shade(H, 0.8))   # strands
     else:  # right profile

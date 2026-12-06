@@ -40,6 +40,8 @@ func _ready() -> void:
 	for a in _args:
 		if a.begins_with("--nettest="):
 			add_child(load("res://scripts/tests/nettest.gd").new())
+		if a.begins_with("--nettest2="):
+			add_child(load("res://scripts/tests/nettest2.gd").new())
 	if "--duelsim" in _args:   # PvP balance lab (scripts/tests/duel_sim.gd)
 		add_child(load("res://scripts/tests/duel_sim.gd").new())
 		return

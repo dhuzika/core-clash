@@ -20,7 +20,7 @@ var _camp_t := 0.0
 func _process(delta: float) -> void:
 	if Game.net and Game.net.in_raid_view:
 		return
-	var p := Game.player
+	var p := _focus()
 	if p == null or p.dead or Game.cheats.get("no_spawns", false) or Game.world.is_dungeon(p.cell()):
 		return
 	_camp_t -= delta
@@ -272,3 +272,20 @@ func _update_camps(p: Player) -> void:
 						Game.message("Cleared! Destroy the %s so they don't come back." % Defs.obj(w.get_object(poi.core)).get("name", "nest"), Color(1, 0.9, 0.5))
 					else:
 						Game.message("Area cleared!", Color(1, 0.9, 0.5)))
+
+
+var _focus_i := 0
+
+
+func _focus() -> Player:
+	## Who creatures spawn around: us, and (2v2) a teammate playing on our island, taking turns.
+	if Game.net == null or Game.net.guests.is_empty():
+		return Game.player
+	var all: Array = [Game.player]
+	for g in Game.net.guests.values():
+		if is_instance_valid(g) and not g.dead:
+			all.append(g)
+	if _t > 0.05:   # same focus until the next spawn attempt
+		return all[_focus_i % all.size()]
+	_focus_i += 1
+	return all[_focus_i % all.size()]

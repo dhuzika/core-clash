@@ -38,7 +38,7 @@ static func build_snapshot(raider: Player) -> Dictionary:
 		var sheet: String = cr.sprite.texture.resource_path.get_file().get_basename() if cr.sprite.texture else ""
 		creatures.append([cr.get_instance_id(), sheet, cr.global_position.round(), cr.sprite.frame, snappedf(cr.sprite.scale.x, 0.01),
 			roundi(cr.sprite.offset.y), cr.sprite.modulate.to_rgba32(), roundi(cr.hp), roundi(cr.max_hp), cr.display_name,
-			cr.level, cr.team, cr.disguised, cr.dead or not cr.visible, mount, mframe, String(cr.get("state")) if cr is Enemy else ""])
+			cr.level, cr.team, cr.disguised, cr.dead or not cr.visible, mount, mframe, String(cr.get("state")) if cr is Enemy else "", cr is Player])
 	var shots := []
 	var zones := []
 	for n in w.overlay.get_children():
@@ -247,6 +247,7 @@ class Puppet extends Node2D:
 	var lvl := 0
 	var state := ""
 	var hidden_bar := false
+	var is_player := false
 	var _target := Vector2.ZERO
 	var _path := ""
 
@@ -279,6 +280,7 @@ class Puppet extends Node2D:
 		hidden_bar = e[12]
 		visible = not e[13]
 		state = e[16]
+		is_player = e.size() > 17 and bool(e[17])
 		if e[14] != "":
 			mount.visible = true
 			var mpath := "res://assets/creatures/%s.png" % e[14]
@@ -304,13 +306,23 @@ class Puppet extends Node2D:
 		var y := 4.0 - 30.0 * sprite.scale.x - 6.0
 		var k := hp / max_hp
 		var col := Color(0.2, 0.85, 0.2) if k > 0.6 else (Color(0.95, 0.8, 0.2) if k > 0.3 else Color(0.95, 0.2, 0.2))
-		if team == "player":
-			col = Color(1.0, 0.35, 0.3)   # the defender, seen by the raider
+		var mine := Game.player.team if Game.player else "raider"
+		var ally := is_player and team == mine
+		if ally:
+			col = Color(0.35, 0.7, 1.0)   # a teammate
+		elif team != mine and (team == "player" or is_player):
+			col = Color(1.0, 0.35, 0.3)   # an enemy player
 		draw_rect(Rect2(-14, y, 28, 5), Color(0, 0, 0, 0.85))
 		draw_rect(Rect2(-13, y + 1, 26 * k, 3), col)
 		var f := ThemeDB.fallback_font
 		var t := ("%s  %d" % [label, lvl]) if lvl > 0 else label
-		if team == "player":
+		if ally:
+			t = "%s  %d" % [label, lvl]
+		elif is_player and team == "player":
+			t = "Defender  %d" % lvl
+		elif is_player:
+			t = "%s  %d" % [label if label != "" else "Raider", lvl]
+		elif team == "player" and mine != "player":
 			t = "Defender  %d" % lvl
 		draw_string_outline(f, Vector2(-60, y - 2), t, HORIZONTAL_ALIGNMENT_CENTER, 120, 8, 3, Color(0, 0, 0, 0.9))
 		draw_string(f, Vector2(-60, y - 2), t, HORIZONTAL_ALIGNMENT_CENTER, 120, 8, Color(1, 1, 1))

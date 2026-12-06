@@ -34,9 +34,12 @@ var is_host := false
 var core_cell := Vector2i(-99999, -99999)
 var zone_center := Vector2.INF
 var base_center := Vector2.INF
-var raider: Player = null
-var lives := ATTACKER_LIVES
-var defender_deaths := 0
+var raider: Player = null    # the (first) raider on the host
+var raiders: Array = []      # every raider on the host (2v2: both attackers)
+var raider_lives := {}       # host: raider Player -> lives left
+var lives := ATTACKER_LIVES  # attackers' lives left in total (shown to everyone)
+var defender_deaths := 0     # host: the host's own deaths
+var _def_deaths := {}        # host (2v2): defender 2's deaths
 var core_hp := 0.0
 var core_max := 0.0
 var core_phase := 0          # core-break phases done (2 = broken)
@@ -69,22 +72,58 @@ func _ready() -> void:
 
 
 # ================================================================ start
+func is_2v2() -> bool:
+	return String(cfg.get("mode", "1v1")) == "2v2"
+
+
 func begin(c: Dictionary, host: bool) -> void:
 	cfg.merge(c, true)
 	is_host = host
 	role = "defender" if host else "attacker"
+	if is_2v2() and not host and Game.net:
+		role = Game.net.team_of(Game.net.my_id())
+	lives = ATTACKER_LIVES * (2 if is_2v2() else 1)
 	phase = "prep"
 	time_left = float(cfg.prep)
 	_label.visible = true
 	get_tree().paused = false
-	for m in get_tree().get_nodes_in_group("main_menu"):
+	var menus := get_tree().get_nodes_in_group("main_menu")
+	for m in menus:
 		m.close_for_match()
+	if menus.is_empty():   # no class screen (tests / --skip-class): the class is already set
+		on_class_chosen.call_deferred()
 	var p := Game.player
+	var mins := ceili(time_left / 60.0)
+	if is_2v2():
+		if Game.net:   # how your teammate's screen labels you
+			p.display_name = "Defender 1" if host else ("Attacker 1" if Game.net.captain() == Game.net.my_id() else p.display_name)
+		if host:
+			p.inventory.add("core", 1)
+			Game.message("2v2 started! Your team DEFENDS. Place your Core (in your backpack) and build defenses with your teammate: the raiders arrive in %d min." % mins, Color(0.6, 0.9, 1))
+		elif role == "defender":
+			Game.message("2v2 started! Your team DEFENDS. Pick your class: you'll join the host's island. The raiders arrive in %d min." % mins, Color(0.6, 0.9, 1))
+		elif Game.net and Game.net.captain() == Game.net.my_id():
+			Game.message("2v2 started! Your team ATTACKS. Your island runs on this computer and your teammate joins it. In %d min you're both sent to the defenders' base." % mins, Color(1, 0.75, 0.5))
+		else:
+			Game.message("2v2 started! Your team ATTACKS. Pick your class: you'll join your teammate's island. In %d min you're both sent to the defenders' base." % mins, Color(1, 0.75, 0.5))
+		return
 	if role == "defender":
 		p.inventory.add("core", 1)
-		Game.message("1v1 started! You DEFEND. Place your Core (in your backpack) and build defenses: the raider arrives in %d min." % ceili(time_left / 60.0), Color(0.6, 0.9, 1))
+		Game.message("1v1 started! You DEFEND. Place your Core (in your backpack) and build defenses: the raider arrives in %d min." % mins, Color(0.6, 0.9, 1))
 	else:
-		Game.message("1v1 started! You ATTACK. Gear up in your own world: in %d min you'll be sent next to the defender's base." % ceili(time_left / 60.0), Color(1, 0.75, 0.5))
+		Game.message("1v1 started! You ATTACK. Gear up in your own world: in %d min you'll be sent next to the defender's base." % mins, Color(1, 0.75, 0.5))
+
+
+func on_class_chosen() -> void:
+	## Our class is picked (our world won't be replaced any more). 2v2: open our isle to our guest, or
+	## take our character to the isle our teammate runs.
+	if not is_2v2() or Game.net == null or phase != "prep":
+		return
+	var me: int = Game.net.my_id()
+	if Game.net.isle_owner_of(me) == me:
+		Game.net.set_isle_ready()
+	else:
+		Game.net.join_isle()
 
 
 func phase_text() -> String:
@@ -93,11 +132,11 @@ func phase_text() -> String:
 		t += "   ·   ping %d ms" % Game.net.ping_ms()
 	match phase:
 		"prep":
-			return "PREP  %s   ·   you %s%s" % [t, role.to_upper(), "   ·   place your Core!" if role == "defender" and core_cell.x < -9999 else ""]
+			return "PREP  %s   ·   you %s%s" % [t, role.to_upper(), "   ·   place your Core!" if is_host and core_cell.x < -9999 else ""]
 		"staging":
 			return "STAGING  %s   ·   %s" % [t, "build your siege inside the orange zone" if role == "attacker" else "the raider is setting up nearby — stay in your base"]
 		"raid":
-			return "RAID  %s   ·   Core: %s   ·   raider lives %d" % [t, core_state_text(), lives]
+			return "RAID  %s   ·   Core: %s   ·   %s lives %d" % [t, core_state_text(), "attackers'" if is_2v2() else "raider", lives]
 		"over":
 			return ""
 	return ""
@@ -184,10 +223,22 @@ func _process(delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if not is_host or phase != "staging":
 		return
-	# staging: the attacker stays in the zone, the defender stays in the base
-	_confine(Game.player, base_center, BASE_RADIUS * World.TS)
-	if raider != null and is_instance_valid(raider):
-		_confine(raider, zone_center, ZONE_RADIUS * World.TS)
+	# staging: the attackers stay in the zone, the defenders stay in the base
+	for d in defenders():
+		_confine(d, base_center, BASE_RADIUS * World.TS)
+	for r in raiders:
+		if is_instance_valid(r):
+			_confine(r, zone_center, ZONE_RADIUS * World.TS)
+
+
+func defenders() -> Array:
+	## Host: the defending players in our world (us, and in a 2v2 our teammate).
+	var out := [Game.player]
+	if Game.net:
+		for g in Game.net.guests.values():
+			if is_instance_valid(g) and g.team == "player":
+				out.append(g)
+	return out
 
 
 func _confine(p: Player, center: Vector2, r: float) -> void:
@@ -218,7 +269,7 @@ func apply_info(info: Dictionary) -> void:
 	zone_center = info.zone
 	base_center = info.base
 	if old != phase and phase == "raid":
-		Game.message("THE RAID BEGINS! Break the core within %d minutes. You have %d lives." % [maxi(1, roundi(time_left / 60.0)), lives], Color(1, 0.5, 0.4))
+		Game.message("THE RAID BEGINS! Break the core within %d minutes. You have %d lives." % [maxi(1, roundi(time_left / 60.0)), ATTACKER_LIVES], Color(1, 0.5, 0.4))
 
 
 # ================================================================ phases (host)
@@ -245,10 +296,14 @@ func _start_staging() -> void:
 	phase = "staging"
 	time_left = float(cfg.stage)
 	_attach_rings()
-	if p.global_position.distance_to(base_center) > BASE_RADIUS * World.TS:
-		p.teleport(base_center + Vector2(0, 40), true)
-	Game.message("STAGING: the raider is arriving! You can't leave your base for %d min." % ceili(time_left / 60.0), Color(1, 0.75, 0.5))
-	Game.message("Last chance to build walls: once the raid starts you can only place traps.", Color(1, 0.75, 0.5))
+	var k := 0
+	for d in defenders():
+		if d.global_position.distance_to(base_center) > BASE_RADIUS * World.TS:
+			d.teleport(base_center + Vector2(-30 + 60 * k, 40), true)
+		k += 1
+		var who := "raiders are" if is_2v2() else "raider is"
+		d.msg("STAGING: the %s arriving! You can't leave your base for %d min." % [who, ceili(time_left / 60.0)], Color(1, 0.75, 0.5))
+		d.msg("Last chance to build walls: once the raid starts you can only place traps.", Color(1, 0.75, 0.5))
 	if Game.net:
 		Game.net.request_raider()
 
@@ -281,8 +336,11 @@ func spawn_raider(state: Dictionary, peer: int) -> void:
 	r.remote = true
 	r.peer_id = peer
 	r.team = "raider"
-	r.name = "Raider"
-	r.global_position = zone_center
+	r.name = "Raider%d" % peer
+	var spot := zone_center + Vector2(-24 + 48 * raiders.size(), 0)
+	if not w.is_walkable_static(w.world_to_cell(spot)):
+		spot = zone_center
+	r.global_position = spot
 	w.ysort.add_child(r)
 	r.import_state(state)
 	var mercs := 0
@@ -293,16 +351,20 @@ func spawn_raider(state: Dictionary, peer: int) -> void:
 				r.hire_merc(String(Items.get_def(it["id"]).merc), true)
 				mercs += 1
 			r.inventory.slots[i] = null
-	r.display_name = "Raider"
+	r.display_name = "Raider %d" % (raiders.size() + 1) if is_2v2() else "Raider"
 	r.hp = r.max_hp
 	r.respawn_point = zone_center
-	raider = r
-	var edits := []
-	for c in w.edited:
-		edits.append([c, w.get_ground(c), w.get_object(c)])
-	Game.net.send_world(Game.world_seed, edits, {"zone": zone_center, "base": base_center, "core": core_cell,
-		"owners": w.owners, "t": time_left, "kind": w.kind})
-	Game.message("The raider has arrived to the %s%s." % [_direction(zone_center - base_center), (" with %d mercenar%s" % [mercs, "y" if mercs == 1 else "ies"]) if mercs > 0 else ""], Color(1, 0.6, 0.4))
+	if raider == null or not is_instance_valid(raider):
+		raider = r
+	raiders.append(r)
+	raider_lives[r] = ATTACKER_LIVES
+	if Game.net:
+		Game.net.guests[peer] = r
+		Game.net.send_world(peer, Game.world_seed, Game.net._edits(), {"zone": zone_center, "base": base_center, "core": core_cell,
+			"owners": w.owners, "t": time_left, "kind": w.kind, "pos": spot})
+	var who := ("A raider (%s)" % r.char_class.capitalize()) if is_2v2() else "The raider"
+	for d in defenders():
+		d.msg("%s has arrived to the %s%s." % [who, _direction(zone_center - base_center), (" with %d mercenar%s" % [mercs, "y" if mercs == 1 else "ies"]) if mercs > 0 else ""], Color(1, 0.6, 0.4))
 	if mercs > 0:
 		r.msg("%d mercenar%s came with you." % [mercs, "y" if mercs == 1 else "ies"], Color(1, 0.85, 0.5))
 
@@ -316,13 +378,15 @@ static func _direction(v: Vector2) -> String:
 func _start_raid() -> void:
 	phase = "raid"
 	time_left = float(cfg.raid)
-	Game.message("THE RAID BEGINS! Protect your core for %d minutes." % maxi(1, roundi(time_left / 60.0)), Color(1, 0.5, 0.4))
-	if role != "attacker":
-		Game.message("No more walls, doors or towers now - traps only.", Color(1, 0.7, 0.5))
+	for d in defenders():
+		d.msg("THE RAID BEGINS! Protect your core for %d minutes." % maxi(1, roundi(time_left / 60.0)), Color(1, 0.5, 0.4))
+		d.msg("No more walls, doors or towers now - traps only.", Color(1, 0.7, 0.5))
 
 
 # ================================================================ attacker: load the defender's world
-func enter_defender_world(seed_v: int, edits: Array, info: Dictionary) -> void:
+func _load_remote_world(seed_v: int, edits: Array, info: Dictionary, wname: String) -> void:
+	## Show a world another computer runs: rebuild it from its seed + edits, our character becomes a
+	## mirror of the copy that lives there (input goes there), and a NetView draws everything else.
 	var old: World = Game.world
 	var main := old.get_parent()
 	var p := Game.player
@@ -330,7 +394,7 @@ func enter_defender_world(seed_v: int, edits: Array, info: Dictionary) -> void:
 		c.queue_free()
 	old.ysort.remove_child(p)
 	var w := World.new()
-	w.name = "DefenderWorld"
+	w.name = wname
 	main.add_child(w)
 	main.move_child(w, old.get_index())
 	Game.world = w
@@ -349,12 +413,7 @@ func enter_defender_world(seed_v: int, edits: Array, info: Dictionary) -> void:
 	p.collision_mask = 0
 	if p.kit:
 		p.kit.set_process(false)
-	p.global_position = info.zone
-	p.team = "raider"
-	zone_center = info.zone
-	base_center = info.base
-	core_cell = info.core
-	phase = "staging"
+	p.global_position = info.get("pos", info.get("zone", Vector2.ZERO))
 	time_left = float(info.t)
 	var v := NetView.new()
 	v.z_index = 20
@@ -362,10 +421,27 @@ func enter_defender_world(seed_v: int, edits: Array, info: Dictionary) -> void:
 	Game.net.view = v
 	if Game.hud:
 		Game.hud.rebind_world()
-	_attach_rings()
 	var cam := p.get_viewport().get_camera_2d()
 	if cam:
 		cam.reset_smoothing()
+
+
+func enter_isle(seed_v: int, edits: Array, info: Dictionary) -> void:
+	## 2v2 guest: we play on our teammate's isle for the prep (their computer runs it).
+	_load_remote_world(seed_v, edits, info, "TeamIsle")
+	Game.player.team = String(info.get("team", "player"))
+	Game.message("You're on your team's island. Gear up together: %s" % (
+		"defend the core your teammate places." if role == "defender" else "in %d min you're both sent to the defenders' base." % ceili(time_left / 60.0)), Color(0.7, 0.9, 1))
+
+
+func enter_defender_world(seed_v: int, edits: Array, info: Dictionary) -> void:
+	_load_remote_world(seed_v, edits, info, "DefenderWorld")
+	Game.player.team = "raider"
+	zone_center = info.zone
+	base_center = info.base
+	core_cell = info.core
+	phase = "staging"
+	_attach_rings()
 	Game.message("You arrive near the defender's base (the blue ring). Build your siege inside the orange zone: the raid starts in %d min." % ceili(time_left / 60.0), Color(1, 0.75, 0.5))
 
 
@@ -457,31 +533,54 @@ func build_block_reason(p: Player, c: Vector2i, item: Dictionary) -> String:
 func on_player_died(p: Player) -> void:
 	if not is_host or phase == "over":
 		return
-	if p == raider:
-		lives -= 1
-		Game.message("The raider fell! (%d lives left)" % lives, Color(0.6, 1, 0.6))
-		p.msg("You died! %d lives left." % lives, Color(1, 0.4, 0.3))
+	if p in raiders:
+		raider_lives[p] = int(raider_lives.get(p, ATTACKER_LIVES)) - 1
+		lives = 0
+		for r in raiders:
+			lives += maxi(0, int(raider_lives.get(r, 0)))
+		var left := int(raider_lives[p])
+		var name_s := p.display_name if is_2v2() else "The raider"
+		for d in defenders():
+			d.msg("%s fell! (%d %s left)" % [name_s, left if not is_2v2() else lives, "lives" if not is_2v2() else "attacker lives"], Color(0.6, 1, 0.6))
 		if lives <= 0 and phase == "raid":
-			finish("defender", "The raider died 3 times.")
+			finish("defender", "The raider died %d times." % ATTACKER_LIVES if not is_2v2() else "Both raiders are out of lives.")
 			return
+		if left <= 0 and phase == "raid":   # 2v2: out of lives, the teammate fights on alone
+			p.msg("You died and you're out of lives. Your teammate fights on!", Color(1, 0.4, 0.3))
+			p._respawn_t = 1e9
+			for r in raiders:
+				if r != p and is_instance_valid(r):
+					r.msg("Your teammate is out of lives: it's up to you!", Color(1, 0.6, 0.4))
+			return
+		p.msg("You died! %d lives left." % maxi(0, left), Color(1, 0.4, 0.3))
 		p._respawn_t = 6.0
 		p.respawn_point = zone_center
-	elif p == Game.player:
-		defender_deaths += 1
-		var wait := 10.0 * defender_deaths
+	elif p == Game.player or p.team == "player":
+		var deaths := 0
+		if p == Game.player:
+			defender_deaths += 1
+			deaths = defender_deaths
+		else:
+			_def_deaths[p] = int(_def_deaths.get(p, 0)) + 1
+			deaths = int(_def_deaths[p])
+		var wait := 10.0 * deaths
 		p._respawn_t = wait
-		p.respawn_point = defender_respawn_point()
-		Game.message("You'll respawn %s in %ds (longer every death). Press C to switch between outside the base and your core." % [
-			"at your core" if respawn_at_core else "outside your base", int(wait)], Color(1, 0.6, 0.5))
-		if raider:
-			raider.msg("The defender fell! Back in %ds — go for the core!" % int(wait), Color(0.6, 1, 0.6))
+		p.respawn_point = defender_respawn_point(p == Game.player)
+		if p == Game.player:
+			Game.message("You'll respawn %s in %ds (longer every death). Press C to switch between outside the base and your core." % [
+				"at your core" if respawn_at_core else "outside your base", int(wait)], Color(1, 0.6, 0.5))
+		else:
+			p.msg("You'll respawn outside your base in %ds (longer every death)." % int(wait), Color(1, 0.6, 0.5))
+		for r in raiders:
+			if is_instance_valid(r):
+				r.msg("%s fell! Back in %ds — go for the core!" % ["A defender" if is_2v2() else "The defender", int(wait)], Color(0.6, 1, 0.6))
 
 
-func defender_respawn_point() -> Vector2:
+func defender_respawn_point(for_host: bool = true) -> Vector2:
 	## Outside the base ring (so the defender isn't walled in by their own buildings), on the side away
 	## from the raider's zone; or at the core if they chose it.
 	var w := Game.world
-	if respawn_at_core or base_center == Vector2.INF or w == null:
+	if (for_host and respawn_at_core) or base_center == Vector2.INF or w == null:
 		return base_center + Vector2(0, 40)
 	var away := 0.0
 	if zone_center != Vector2.INF:

@@ -1987,7 +1987,9 @@ func _dungeon_use(c: Vector2i) -> void:
 	var dg := w.layout.dungeon_at(c)
 	if o.get("dungeon", "") == "enter":
 		var d := w.layout.dungeon_for_entrance(c)
-		if not d.is_empty():
+		if not d.is_empty() and remote:   # 2v2 guest: dungeons run for the island's owner only
+			msg("In a 2v2, only the teammate whose computer runs this island can enter dungeons (for now).", Color(1, 0.7, 0.5))
+		elif not d.is_empty():
 			Game.dungeons.enter(d)
 	elif o.get("dungeon", "") == "exit":
 		if not dg.is_empty():
@@ -2539,10 +2541,10 @@ func use_slot(i: int) -> void:
 		regen_buff(float(d.buff.regen), float(d.buff.time))
 		inventory.take_from_slot(i)
 	elif d.has("merc"):
-		if Game.in_match() and Game.match_mgr.role == "defender" and not remote:
-			msg("In a 1v1 only the attacker can hire mercenaries.", Color(1, 0.7, 0.5))
+		if Game.in_match() and match_role() == "defender":
+			msg("In a match only the attackers can hire mercenaries.", Color(1, 0.7, 0.5))
 			return
-		if Game.in_match() and (remote or net_proxy or Game.match_mgr.role == "attacker"):
+		if Game.in_match() and match_role() == "attacker":
 			msg("Keep it in your backpack: your mercenaries join you when the raid starts.", Color(1, 0.85, 0.5))
 			return
 		inventory.take_from_slot(i)
@@ -2551,11 +2553,11 @@ func use_slot(i: int) -> void:
 		if item_cd.get("spyglass", 0.0) > 0.0:
 			msg("Spyglass: %ds" % ceili(item_cd.spyglass), Color(0.8, 0.8, 1))
 			return
-		if not Game.in_match() or Game.match_mgr.role != "attacker" or Game.match_mgr.phase != "prep":
+		if not Game.in_match() or match_role() != "attacker" or Game.match_mgr.phase != "prep":
 			msg("Use it in a 1v1, as the attacker, during prep: it scouts the defender's base.", Color(0.8, 0.85, 1))
 			return
 		item_cd["spyglass"] = 120.0
-		Game.net.request_scout()
+		Game.net.request_scout(peer_id if remote else 0)
 		msg("You peer toward the defender's base...", Color(0.8, 0.9, 1))
 	elif d.get("use", "") == "escape":
 		var dg := Game.world.layout.dungeon_at(cell())
@@ -3204,3 +3206,15 @@ class OrderAura extends Node2D:
 					var p := Vector2(cos(a) * 18.0, sin(a) * 7.0 - 12.0)
 					var tw := 0.5 + 0.5 * sin(_t * 5.0 + i * 1.7)
 					draw_circle(p, 1.2 + tw, Color(0.85, 0.9, 1.0, 0.6 + 0.4 * tw))
+
+
+func match_role() -> String:
+	## "defender" / "attacker" in a 1v1 / 2v2 ("" outside a match). A remote player (driven by another
+	## computer) has the role of that computer's player.
+	if not Game.in_match():
+		return ""
+	if remote:
+		if Game.net and Game.net.mode == "2v2":
+			return Game.net.team_of(peer_id)
+		return "attacker"
+	return Game.match_mgr.role

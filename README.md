@@ -120,6 +120,22 @@ Both: pick any build for you and the bot (all six classes: Knight, Archer, Mage,
 damage and crowd control per skill. F2 changes the builds.
 Dev test: `godot --headless --path . -- --skip-class --nettest=host` + `... --nettest=client` (add `--ntmode=deaths|timeout`).
 
+## 2v2 over LAN
+
+Main menu -> **Host 2v2** (your team defends) or **Join 2v2** (type the host's IP, then pick DEFENDER or ATTACKER).
+The host's lobby lists both teams; Start unlocks with 1 defender + 2 attackers (port 7777 UDP, up to 3 friends).
+- **Two islands.** The host's computer runs the defenders' island; defender 2 plays on it from the start (their
+  screen mirrors the host's world, like the 1v1 raider's). The FIRST attacker to join runs the attackers' island on
+  their computer and attacker 2 plays on it. Each team preps together on its own island.
+- **When prep ends** both attackers are sent to the host's island, exactly like the 1v1 raider: same staging zone,
+  6-minute raid and core break (right click, 2 × 15s).
+- Each attacker has 3 lives; one out of lives stays down while the other fights on. The defenders win if the core
+  holds or both attackers run out of lives. Each defender's respawn wait grows on their own.
+- Build limits (towers etc.) are per team. Worlds: each island's host picks, or the host locks both islands.
+- For now only the player whose computer runs an island can enter its dungeons.
+- If someone leaves, their team loses.
+Dev test (four copies): `godot --headless --path . -- --skip-class --nettest2=host` + `--nettest2=a1`, `d2`, `a2` (add `--ntmode=deaths`).
+
 ## Archer
 
 Pick it on the class screen (dev: `-- --class=archer`). Basic attack = a real arrow you can dodge/miss.

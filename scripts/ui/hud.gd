@@ -755,7 +755,7 @@ func _on_slot_clicked(i: int, button: int) -> void:
 		return
 	# left click: pick up / put down / swap / merge
 	if p.net_proxy:   # the raider's screen mirrors the host: moving items goes through it
-		if Game.match_mgr and Game.match_mgr.phase == "staging" and i < Player.BAG:
+		if Game.match_mgr and Game.match_mgr.phase in ["prep", "staging"] and i < Player.BAG:
 			if _swap_from < 0 or _swap_from == i:
 				_swap_from = -1 if _swap_from == i else i
 				if _swap_from >= 0:

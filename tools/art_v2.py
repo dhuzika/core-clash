@@ -955,10 +955,132 @@ def build_humanoids():
         fresh = collect()
     finally:
         G.draw_humanoid = old
-    changed = [n for n in fresh if fresh[n].tobytes() != base[n].tobytes()]
+    changed = [n for n in fresh if fresh[n].tobytes() != base[n].tobytes() and n not in CUSTOM_HUMANS]
     for n in changed:
         fresh[n].save(os.path.join(CREATURE_SRC, n + ".png"))
     return changed
+
+
+# ================================================================= custom outfits (plain humans)
+SWING = {0: (0, 0), 1: (1, -1), 2: (-1, 1)}
+AXS = {0: 0, 1: 2, 2: -2}
+
+
+def _px(img, x, y, c):
+    if 0 <= x < 32 and 0 <= y < 32:
+        img.putpixel((x, y), c)
+
+
+def outfit_adventurer(img, d, f):
+    LEATHER, BUCKLE, CAPE, CREAM = hexc("7a4a24"), hexc("e0c050"), hexc("8a2a24"), hexc("e8dcc0")
+    T = hexc("3a62b8")
+    if d == "down":
+        for x in range(13, 20):                              # tunic hem over the hips
+            _px(img, x, 22, shade(T, 1.1 if x == 13 else (0.8 if x == 19 else 1.0)))
+            _px(img, x, 23, shade(T, 0.7))
+        for k in range(7):                                   # satchel strap, shoulder to hip
+            _px(img, 13 + k, 15 + k, LEATHER if k % 3 else shade(LEATHER, 1.25))
+        _hl(img, 13, 19, 21, LEATHER); _px(img, 16, 21, BUCKLE)
+        for (x, y) in ((19, 21), (20, 21), (19, 22), (20, 22)):   # pouch
+            _px(img, x, y, shade(LEATHER, 1.15 if y == 21 else 0.85))
+        _hl(img, 15, 17, 14, CREAM); _px(img, 16, 15, CREAM)  # undershirt collar
+        for i, x0 in enumerate((10, 21)):                     # rolled sleeves
+            yo = SWING[f][i]
+            _hl(img, x0, x0 + 1, 18 + yo, CREAM); _hl(img, x0, x0 + 1, 19 + yo, shade(CREAM, 0.85))
+        for x in (12, 13, 19, 20):                            # cape edges at the shoulders
+            _px(img, x, 14, CAPE)
+        for x in (14, 18):                                    # tousled hair on top
+            _px(img, x, 2, hexc("5a3a1e")); _px(img, x + 1, 1, hexc("6a4626"))
+    elif d == "up":
+        for y in range(14, 25):                               # short cape
+            a, b = (13, 19) if y == 14 else (12, 20)
+            for x in range(a, b + 1):
+                t = (x - a) / (b - a)
+                c = shade(CAPE, 1.12 if t < 0.2 else (0.78 if t > 0.8 else 1.0))
+                if y == 24 and x % 2:
+                    continue
+                _px(img, x, y, shade(c, 0.85) if (x - 16) % 3 == 0 and y > 16 else c)
+        _px(img, 14, 2, hexc("5a3a1e")); _px(img, 17, 1, hexc("6a4626"))
+    else:  # right
+        for y in range(14, 24):                               # cape behind
+            _px(img, 12, y, shade(CAPE, 0.8)); _px(img, 11, y + 1, shade(CAPE, 0.65))
+        for x in range(13, 20):
+            _px(img, x, 22, shade(T, 0.9)); _px(img, x, 23, shade(T, 0.7))
+        _hl(img, 13, 19, 21, LEATHER); _px(img, 18, 21, BUCKLE)
+        for k in range(6):
+            _px(img, 14 + k // 2, 15 + k, LEATHER)
+        ax = AXS[f]
+        _hl(img, 16 + ax, 17 + ax, 18, CREAM); _hl(img, 16 + ax, 17 + ax, 19, shade(CREAM, 0.85))
+        _px(img, 15, 2, hexc("5a3a1e")); _px(img, 17, 1, hexc("6a4626"))
+
+
+def outfit_colonist(img, d, f):
+    STRIPE, PAD, BELT, LIGHT = hexc("e88a30"), hexc("9aa6b2"), hexc("2a2e34"), hexc("60e0ff")
+    MIC = hexc("3a3e46")
+    T = hexc("4a5a6a")
+    if d == "down":
+        _hl(img, 13, 19, 14, shade(T, 0.75)); _px(img, 13, 15, shade(T, 0.7)); _px(img, 19, 15, shade(T, 0.7))   # high collar
+        _px(img, 16, 14, shade(T, 0.55))                      # zip
+        for y in range(15, 21):
+            _px(img, 16, y, shade(T, 0.8))
+        _hl(img, 12, 20, 17, STRIPE); _hl(img, 12, 20, 18, shade(STRIPE, 0.75))
+        _px(img, 14, 15, LIGHT); _px(img, 15, 15, shade(LIGHT, 0.7))   # badge
+        for i, x0 in enumerate((10, 21)):                     # shoulder pads
+            yo = SWING[f][i]
+            _hl(img, x0, x0 + 1, 15 + yo, PAD); _hl(img, x0, x0 + 1, 16 + yo, shade(PAD, 0.8))
+            _hl(img, x0, x0 + 1, 20 + yo, BELT)              # gloves cuff
+        _hl(img, 13, 19, 21, BELT); _px(img, 16, 21, shade(PAD, 1.2))
+        _px(img, 13, 22, shade(BELT, 1.4)); _px(img, 19, 22, shade(BELT, 1.4))   # pouches
+        for x0 in (13, 17):                                   # knee pads
+            _hl(img, x0, x0 + 2, 25, PAD)
+        _px(img, 10, 9, MIC); _px(img, 10, 10, MIC); _px(img, 10, 11, MIC)   # headset
+        _px(img, 22, 9, MIC); _px(img, 22, 10, MIC)
+    elif d == "up":
+        for y in range(15, 22):                               # back pack
+            for x in range(13, 20):
+                t = (x - 13) / 6
+                _px(img, x, y, shade(PAD, 1.1 if t < 0.2 else (0.72 if t > 0.8 or y == 21 else 0.9)))
+        _px(img, 16, 17, LIGHT); _px(img, 16, 18, shade(LIGHT, 0.7))
+        _hl(img, 13, 19, 14, shade(T, 0.75))
+        for x0 in (13, 17):
+            _hl(img, x0, x0 + 2, 25, shade(PAD, 0.8))
+        _px(img, 10, 9, MIC); _px(img, 22, 9, MIC)
+    else:  # right
+        for y in range(15, 22):                               # pack on the back
+            _px(img, 11, y, shade(PAD, 0.75)); _px(img, 12, y, PAD)
+        _px(img, 12, 17, LIGHT)
+        _hl(img, 14, 18, 14, shade(T, 0.75))
+        _hl(img, 14, 19, 17, STRIPE); _hl(img, 14, 19, 18, shade(STRIPE, 0.75))
+        _hl(img, 13, 19, 21, BELT)
+        ax = AXS[f]
+        _hl(img, 16 + ax, 17 + ax, 15, PAD); _hl(img, 16 + ax, 17 + ax, 20, BELT)
+        _px(img, 15, 9, MIC); _px(img, 16, 10, MIC); _px(img, 17, 11, MIC)
+        _px(img, 16, 25, PAD); _px(img, 15, 25, PAD)
+
+
+CUSTOM_HUMANS = {
+    # name: (palette, outfit)
+    "player": ({"skin": hexc("f1c27d"), "hair": hexc("5a3a1e"), "shirt": hexc("3a62b8"), "pants": hexc("5a4632"), "boots": hexc("3a2616")},
+               outfit_adventurer),
+    "human": ({"skin": hexc("e0b090"), "hair": hexc("3a2a1e"), "shirt": hexc("4a5a6a"), "pants": hexc("3e4c5a"), "boots": hexc("22262c")},
+              outfit_colonist),
+}
+
+
+def build_custom_humans():
+    for name, (pal, fit) in CUSTOM_HUMANS.items():
+        sheet = new(96, 128)
+        for row, d in enumerate(("down", "left", "right", "up")):
+            for col in range(3):
+                img = new(32)
+                dd = "right" if d == "left" else d
+                draw_humanoid_v2(img, pal, dd, col, False)
+                fit(img, dd, col)
+                if d == "left":
+                    img = img.transpose(Image.FLIP_LEFT_RIGHT)
+                sheet.paste(img, (col * 32, row * 32))
+        sheet.save(os.path.join(CREATURE_SRC, name + ".png"))
+    return list(CUSTOM_HUMANS)
 
 
 def build_creatures(only=None):
@@ -1000,7 +1122,7 @@ def preview(out, names, before=None):
 if __name__ == "__main__":
     args = sys.argv[1:]
     if "--humanoids" in args:     # re-render the humanoid bodies into art_src (then run without flags)
-        ch = build_humanoids()
+        ch = build_humanoids() + build_custom_humans()
         print("humanoid sheets:", len(ch), " ".join(sorted(ch)))
         sys.exit(0)
     if "--preview" in args:

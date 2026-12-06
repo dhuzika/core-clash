@@ -170,11 +170,15 @@ func generate(seed: int, w: int, h: int, p_kind: String = "") -> void:
 	ground_layer = TileMapLayer.new()
 	ground_layer.tile_set = _ground_tileset()
 	ground_layer.z_index = -10
+	var gmat := ShaderMaterial.new()
+	gmat.shader = load("res://shaders/ground.gdshader")
+	ground_layer.material = gmat
 	add_child(ground_layer)
 	var ets := _edge_tileset()
 	for k in 8:
 		var l := TileMapLayer.new()
 		l.tile_set = ets
+		l.material = gmat
 		l.z_index = -9
 		l.collision_enabled = false
 		add_child(l)
@@ -238,7 +242,7 @@ func _edge_tileset() -> TileSet:
 	src.texture_region_size = Vector2i(TS, TS)
 	ts.add_source(src, 0)
 	for row in Defs.GROUND_COUNT:
-		for k in 8:
+		for k in 12:   # N S E W, inner corners NE NW SE SW, rounded outer corners NE NW SE SW
 			src.create_tile(Vector2i(k, row))
 	return ts
 
@@ -259,11 +263,20 @@ func _draw_edges(c: Vector2i) -> void:
 		var d: Vector2i = EDGE_DIRS[k]
 		var ng := get_ground(c + d)
 		var npr: int = Defs.EDGE_PRIORITY.get(ng, -1)
-		var show := npr > pr
-		if show and k >= 4:  # corners only where both sides are something else
-			show = get_ground(c + Vector2i(d.x, 0)) != ng and get_ground(c + Vector2i(0, d.y)) != ng
+		var show := npr > pr or (npr == pr and ng > own)   # equal rank (sand / desert sand): the higher id spills
+		var col := k
+		if k >= 4:
+			var sx := get_ground(c + Vector2i(d.x, 0))
+			var sy := get_ground(c + Vector2i(0, d.y))
+			var spr: int = Defs.EDGE_PRIORITY.get(sx, -1)
+			if sx == sy and (spr > pr or (spr == pr and sx > own)):
+				show = true      # both sides the same higher ground: round this tile's corner off
+				col = k + 4
+				ng = sx
+			elif show:       # inner corner only where both sides are something else
+				show = sx != ng and sy != ng
 		if show:
-			layer.set_cell(c, 0, Vector2i(k, ng - 1))
+			layer.set_cell(c, 0, Vector2i(col, ng - 1))
 		else:
 			layer.erase_cell(c)
 

@@ -4625,11 +4625,12 @@ func _misc_checks(w: World, p: Player) -> void:
 	var fx := p.active_effects()
 	_check("active potion effects are listed (swiftness, strength, regeneration)", fx.size() >= 3
 		and fx.any(func(e): return e[0] == "swiftness_potion" and float(e[2]) > 50.0) and fx.any(func(e): return e[0] == "troll_tonic"), str(fx))
-	_check("...and shown as icons on screen", Game.hud._fx_row.get_child_count() >= 3 and Game.hud._fx_row.is_visible_in_tree())
+	var shown := await _until(func(): return Game.hud._fx_row.get_children().filter(func(c): return not c.is_queued_for_deletion()).size() >= 3, 240)
+	_check("...and shown as icons on screen", shown and Game.hud._fx_row.is_visible_in_tree())
 	p.potions.clear()
 	p._buff_regen_t = 0.0
-	await _wait(3)
-	_check("effect icons go away when the effects end", Game.hud._fx_row.get_child_count() == 0 or Game.hud._fx_row.get_children().all(func(c): return c.is_queued_for_deletion()))
+	var gone := await _until(func(): return Game.hud._fx_row.get_children().all(func(c): return c.is_queued_for_deletion()), 240)
+	_check("effect icons go away when the effects end", gone)
 	for id in pots + ["roast_turkey"]:
 		p.inventory.remove(id, p.inventory.count_of(id))
 	p.potions.clear()

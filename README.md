@@ -401,7 +401,11 @@ data/abilities.json             Q W E R ability numbers
 scripts/player/                 player controls + inventory
 scripts/entities/enemy.gd       monsters (stats in KINDS)
 scripts/ui/hud.gd               side panel, hotbar, messages, crafting
-tools/gen_art.py                draws ALL pixel art (python3 tools/gen_art.py)
+tools/gen_art.py                draws the base pixel art (python3 tools/gen_art.py)
+tools/art_v2.py                 art pass 2, painted into the atlases: natural ground textures + rounded
+                                edges (12 per ground), redrawn trees / rocks / bushes, outline + shading
+                                pass on every creature sheet (reads tools/art_src/creatures)
+shaders/ground.gdshader         big soft light / dark patches over the ground in world space
 ```
 
 ## Dev tools
@@ -414,4 +418,6 @@ godot --headless --path . -- --preview-area=area.png --seed=3   # top-down view 
 godot --headless --path . -- --census --seed=3        # count live monsters around the player
 ```
 
-After changing art: `python3 tools/gen_art.py && godot --headless --path . --import`
+After changing art: `python3 tools/art_v2.py && godot --headless --path . --import`.
+Re-running gen_art.py reshuffles every image (one shared random stream); if you must, copy the new creature
+sheets into tools/art_src/creatures and run art_v2.py after it. art_v2.py seeds each sprite by its name.

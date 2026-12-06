@@ -1,0 +1,850 @@
+#!/usr/bin/env python3
+"""Art pass 2: nicer ground and redrawn sprites, painted INTO the committed atlases.
+
+    python3 tools/art_v2.py
+    godot --headless --path . --import
+
+Unlike gen_art.py (one shared random stream: adding anything reshuffles every image), each
+sprite here gets its own random seed from its name, so re-running only changes what you edit.
+Only the images listed below are replaced; everything else in the atlases is left untouched.
+
+  ground.png        natural grounds get new textures (4 variants that tile with each other)
+  ground_edges.png  12 columns per ground: N S E W, inner corners NE NW SE SW, then rounded
+                    OUTER corners NE NW SE SW (world.gd draws those when both sides are the
+                    same higher ground), each with a dark lip and a soft shadow
+"""
+import colorsys
+import math
+import os
+import random
+import sys
+
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_art as G  # noqa: E402  (names / atlas order only: nothing is regenerated)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = os.path.join(ROOT, "assets")
+GROUND_NAMES = [n for n, _ in G.GROUND]
+OBJECT_NAMES = [n for n, _ in G.OBJECTS]
+
+
+def rng(name):
+    return random.Random(sum((i + 1) * ord(ch) for i, ch in enumerate(name)) * 7919 + len(name))
+
+
+# ================================================================= colour
+def hexc(h, a=255):
+    h = h.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
+
+
+def ramp(base, n=6, spread=0.5, hue_shift=0.06):
+    """Pixel-art colour ramp around `base`: darks lean cool, lights lean warm."""
+    r, g, b = [c / 255 for c in base[:3]]
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    out = []
+    for i in range(n):
+        t = i / (n - 1) - 0.5                       # -0.5 .. 0.5
+        hh = (h - t * hue_shift) % 1.0               # dark -> towards blue, light -> towards yellow
+        ll = min(0.95, max(0.04, l * (1 + t * spread * 1.6)))
+        ss = min(1.0, max(0.0, s * (1.0 - abs(t) * 0.25)))
+        rr, gg, bb = colorsys.hls_to_rgb(hh, ll, ss)
+        out.append((int(rr * 255), int(gg * 255), int(bb * 255), 255))
+    return out
+
+
+def mean_color(img):
+    px = [img.getpixel((x, y)) for y in range(img.height) for x in range(img.width) if img.getpixel((x, y))[3] > 0]
+    n = max(1, len(px))
+    return (sum(p[0] for p in px) // n, sum(p[1] for p in px) // n, sum(p[2] for p in px) // n, 255)
+
+
+def shade(c, f):
+    return (max(0, min(255, int(c[0] * f))), max(0, min(255, int(c[1] * f))), max(0, min(255, int(c[2] * f))), c[3])
+
+
+def blend(a, b, t):
+    return tuple(int(a[i] * (1 - t) + b[i] * t) for i in range(4))
+
+
+# ================================================================= tileable noise (period 32)
+def value_noise(seed, cells):
+    """Smooth noise on a 32x32 torus with `cells` lattice cells per side."""
+    r = random.Random(seed)
+    lat = [[r.random() for _ in range(cells)] for _ in range(cells)]
+
+    def f(x, y):
+        gx, gy = x / 32 * cells, y / 32 * cells
+        x0, y0 = int(gx) % cells, int(gy) % cells
+        x1, y1 = (x0 + 1) % cells, (y0 + 1) % cells
+        tx, ty = gx - int(gx), gy - int(gy)
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a = lat[y0][x0] * (1 - tx) + lat[y0][x1] * tx
+        b = lat[y1][x0] * (1 - tx) + lat[y1][x1] * tx
+        return a * (1 - ty) + b * ty
+    return f
+
+
+
+
+def field(seed):
+    """Shared by all 4 variants of a ground, so neighbouring tiles always line up."""
+    a, b = value_noise(seed, 4), value_noise(seed + 1, 8)
+    return lambda x, y: a(x, y) * 0.65 + b(x, y) * 0.35
+
+
+# ================================================================= ground painters
+def organic(name, pal, kind, var, density=1.0, accents=None):
+    """pal: dark..light ramp. kind: grass / soil / sand / snow / ash."""
+    img = Image.new("RGBA", (32, 32))
+    seed = rng(name).randrange(1 << 20)
+    fld = field(seed)
+    hi = value_noise(seed + 7, 16)                      # fine grain, also shared by the variants
+    r = rng(name + str(var))
+    mid = len(pal) // 2
+    for y in range(32):
+        for x in range(32):
+            v = fld(x, y)                               # 0..1 soft patches
+            d = hi(x, y) - 0.5
+            lvl = (v - 0.5) * 1.6 + d * 1.1 + r.uniform(-0.18, 0.18)
+            i = max(mid - 1, min(mid + 1, mid - 1 + int(round(lvl + 1.0))))
+            img.putpixel((x, y), pal[i])
+    px = img.load()
+
+    def put(x, y, c):
+        if 1 <= x <= 30 and 1 <= y <= 30:           # keep seams clean
+            px[x, y] = c
+
+    if kind == "grass":
+        for _ in range(int(22 * density)):          # blade tufts: dark stems, light tip
+            x, y = r.randrange(2, 30), r.randrange(3, 30)
+            h = r.choice((2, 2, 3))
+            lean = r.choice((-1, 0, 0, 1))
+            for k in range(h):
+                put(x + (lean if k == h - 1 else 0), y - k, pal[1] if k < h - 1 else pal[-1])
+            if r.random() < 0.5:
+                put(x + 1, y, pal[1]); put(x + 1, y - 1, pal[-1])
+        for _ in range(int(3 * density)):
+            put(r.randrange(2, 30), r.randrange(2, 30), pal[-1])
+    elif kind in ("soil", "sand", "ash"):
+        n = {"soil": 9, "sand": 6, "ash": 7}[kind]
+        for _ in range(int(n * density)):           # pebbles: light top, dark bottom
+            x, y = r.randrange(2, 29), r.randrange(2, 29)
+            w = r.choice((1, 2, 2, 3))
+            for k in range(w):
+                put(x + k, y, pal[-1] if kind != "ash" else pal[-2])
+                put(x + k, y + 1, pal[0])
+        if kind == "soil":
+            for _ in range(3):                      # little cracks
+                x, y = r.randrange(3, 28), r.randrange(3, 28)
+                for k in range(r.randint(2, 4)):
+                    put(x + k, y + r.choice((0, 0, 1)), pal[0])
+        if kind == "sand":
+            for _ in range(2):                      # wind ripples
+                x, y = r.randrange(2, 20), r.randrange(4, 28)
+                for k in range(r.randint(5, 9)):
+                    put(x + k, y + (1 if (k // 3) % 2 else 0), pal[mid - 1])
+                    put(x + k, y - 1 + (1 if (k // 3) % 2 else 0), pal[-1])
+    elif kind == "snow":
+        for _ in range(int(8 * density)):
+            x, y = r.randrange(2, 29), r.randrange(2, 29)
+            for k in range(r.randint(2, 4)):
+                put(x + k, y, pal[mid - 1])
+            put(x, y - 1, pal[-1])
+    for (col, n) in (accents or []):                # flowers, sparkles, glowing spores ...
+        for _ in range(n):
+            if r.random() < 0.55:
+                continue
+            x, y = r.randrange(3, 29), r.randrange(3, 29)
+            put(x, y, col); put(x, y + 1, shade(col, 0.6))
+    return img
+
+
+GROUND_STYLE = {
+    # name: (kind, base colour, extras)
+    "grass": ("grass", hexc("4f9a3c"), {"density": 0.8, "accents": [(hexc("f4e46a"), 1), (hexc("f0f0ff"), 1)]}),
+    "jungle_grass": ("grass", hexc("2f7a32"), {"density": 1.3, "accents": [(hexc("ff7a3a"), 1)]}),
+    "dry_grass": ("grass", hexc("8a9a4c"), {"density": 0.8}),
+    "xeno_moss": ("grass", hexc("5a3578"), {"accents": [(hexc("c070ff"), 2)]}),
+    "dirt": ("soil", hexc("8a6142"), {}),
+    "mud": ("soil", hexc("5a4a32"), {"density": 0.6}),
+    "rust_dirt": ("soil", hexc("7a6050"), {}),
+    "rock_ground": ("soil", hexc("8a8478"), {"density": 1.4}),
+    "cave_floor": ("soil", hexc("493f37"), {}),
+    "sand": ("sand", hexc("dcc58a"), {"accents": [(hexc("f8f0d8"), 1)]}),
+    "desert_sand": ("sand", hexc("e6c47c"), {}),
+    "grey_sand": ("sand", hexc("99958f"), {}),
+    "snow": ("snow", hexc("e8f0f6"), {}),
+    "ash": ("ash", hexc("4a4644"), {"accents": [(hexc("ff7a30"), 2)]}),
+}
+
+
+def build_ground():
+    path = os.path.join(ASSETS, "ground.png")
+    atlas = Image.open(path).convert("RGBA")
+    for name, (kind, base, extra) in GROUND_STYLE.items():
+        row = GROUND_NAMES.index(name)
+        spread = {"snow": 0.14, "sand": 0.2, "grass": 0.36}.get(kind, 0.34)
+        pal = ramp(base, 6, spread)
+        for v in range(4):
+            atlas.paste(organic(name, pal, kind, v, **extra), (v * 32, row * 32))
+    atlas.save(path)
+    return atlas
+
+
+# ================================================================= edges
+def wob_fn(seed, base=7.0):
+    """Edge depth along a side: smooth, and equal to `base` at both ends so tiles join."""
+    r = random.Random(seed)
+    a1, a2, p = r.uniform(1.2, 2.0), r.uniform(0.5, 1.0), r.uniform(0, math.tau)
+    return lambda t: base + a1 * math.sin(math.pi * t / 32) * math.sin(2 * math.pi * t / 32 * 1.5 + p) \
+        + a2 * math.sin(4 * math.pi * t / 32)
+
+
+R_OUT = 15.0   # radius of the rounded outer corner (in pixels)
+
+
+def edge_cover(kind, x, y, wob):
+    """How far inside the spilled shape pixel (x, y) is (> 0 = covered)."""
+    px, py = x + 0.5, y + 0.5
+    if kind == "N": return wob(px) - py
+    if kind == "S": return wob(px) - (32 - py)
+    if kind == "W": return wob(py) - px
+    if kind == "E": return wob(py) - (32 - px)
+    cx = 0.0 if "W" in kind else 32.0
+    cy = 0.0 if "N" in kind else 32.0
+    if kind.endswith("o"):     # outer corner: both sides covered, the inner corner rounded off
+        sx = 1 if cx == 0 else -1
+        sy = 1 if cy == 0 else -1
+        lx, ly = (px - cx) * sx, (py - cy) * sy   # distance from the corner along each side
+        w = wob(0)
+        if lx > R_OUT or ly > R_OUT:
+            return -9.0
+        dist = math.hypot(R_OUT - lx, R_OUT - ly)
+        return dist - (R_OUT - w)
+    return wob(0) + 1 - math.hypot(px - cx, py - cy)     # inner corner: a small quarter disc
+
+
+EDGE_KINDS = ("N", "S", "E", "W", "NE", "NW", "SE", "SW", "NEo", "NWo", "SEo", "SWo")
+
+
+def build_edges(ground):
+    path = os.path.join(ASSETS, "ground_edges.png")
+    edges = Image.new("RGBA", (32 * len(EDGE_KINDS), ground.height // 32 * 32))
+    wob = wob_fn(99)
+    for row in range(ground.height // 32):
+        tex = ground.crop((0, row * 32, 32, row * 32 + 32))
+        if tex.getbbox() is None:
+            continue
+        lip = ramp(mean_color(tex), 6, 0.5)[0]
+        for col, kind in enumerate(EDGE_KINDS):
+            tile = Image.new("RGBA", (32, 32))
+            for y in range(32):
+                for x in range(32):
+                    c = edge_cover(kind, x, y, wob)
+                    if c > 1.0:
+                        tile.putpixel((x, y), tex.getpixel((x, y)))
+                    elif c > 0.0:
+                        tile.putpixel((x, y), blend(tex.getpixel((x, y)), lip, 0.55))   # the dark lip
+                    elif c > -2.0:
+                        tile.putpixel((x, y), (0, 0, 0, 46 if c > -1.0 else 22))       # soft shadow below it
+            edges.paste(tile, (col * 32, row * 32))
+    edges.save(path)
+
+
+
+# ================================================================= sprite toolkit
+LIGHT = (-0.55, -0.65, 0.52)            # from the top-left, a bit in front
+_ll = math.sqrt(sum(c * c for c in LIGHT))
+LIGHT = tuple(c / _ll for c in LIGHT)
+
+
+def new(w=64, h=None):
+    return Image.new("RGBA", (w, h or w), (0, 0, 0, 0))
+
+
+def noise2(seed, cells, size=64):
+    """Smooth (non-tiling) noise over a size x size sprite."""
+    r = random.Random(seed)
+    n = cells + 2
+    lat = [[r.random() for _ in range(n)] for _ in range(n)]
+
+    def f(x, y):
+        gx, gy = max(0.0, x) / size * cells, max(0.0, y) / size * cells
+        x0, y0 = min(int(gx), n - 2), min(int(gy), n - 2)
+        tx, ty = gx - x0, gy - y0
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a = lat[y0][x0] * (1 - tx) + lat[y0][x0 + 1] * tx
+        b = lat[y0 + 1][x0] * (1 - tx) + lat[y0 + 1][x0 + 1] * tx
+        return a * (1 - ty) + b * ty
+    return f
+
+
+def pick(pal, v):
+    """v in 0..1 -> a colour of the ramp."""
+    return pal[max(0, min(len(pal) - 1, int(v * len(pal))))]
+
+
+def sphere_light(nx, ny, nz):
+    return max(0.0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2])
+
+
+def canopy(img, clusters, pal, seed, bump=0.16, grain=0.22, holes=0.0):
+    """Leafy crown: lumpy spheres painted back (top) to front (bottom), each lit from the top-left,
+    with a dark rim where a front clump overlaps the one behind it."""
+    r = random.Random(seed)
+    nz = noise2(seed, 10)
+    fine = noise2(seed + 3, 22)
+    px = img.load()
+    for (cx, cy, rad) in sorted(clusters, key=lambda c: c[1]):
+        ph = r.uniform(0, math.tau)
+        lumps = r.choice((5, 6, 7))
+
+        def edge(a):
+            return rad * (1 + bump * math.sin(lumps * a + ph) * 0.6 + bump * 0.4 * math.sin(lumps * 2.3 * a + ph * 2))
+        for y in range(int(cy - rad * 1.3) - 2, int(cy + rad * 1.3) + 3):
+            for x in range(int(cx - rad * 1.3) - 2, int(cx + rad * 1.3) + 3):
+                if not (0 <= x < img.width and 0 <= y < img.height):
+                    continue
+                dx, dy = x + 0.5 - cx, y + 0.5 - cy
+                d = math.hypot(dx, dy)
+                e = edge(math.atan2(dy, dx))
+                if d <= e:
+                    if holes and fine(x, y) > 1 - holes and d > e * 0.55:
+                        continue
+                    k = min(0.999, d / e)
+                    nx_, ny_ = dx / e, dy / e
+                    nzz = math.sqrt(max(0.0, 1 - k * k))
+                    lum = sphere_light(nx_, ny_, nzz)
+                    lum += (nz(x, y) - 0.5) * grain + (fine(x, y) - 0.5) * grain * 1.2
+                    lum = lum * 0.92 + 0.04
+                    px[x, y] = pick(pal[1:], lum)
+                elif d <= e + 1.4 and px[x, y][3] == 255:       # contact shadow on the clump behind
+                    px[x, y] = pal[0]
+
+
+def cylinder(img, x0, x1, y0, y1, pal, seed, lines=True, flare=0):
+    """A trunk / post: shaded round, darker under the crown, roots flaring at the bottom."""
+    r = random.Random(seed)
+    px = img.load()
+    for y in range(y0, y1 + 1):
+        fl = int(flare * max(0, y - (y1 - 4)) / 4) if flare else 0
+        a, b = x0 - fl, x1 + fl
+        for x in range(a, b + 1):
+            t = (x + 0.5 - a) / max(1, b - a + 1)        # 0 left .. 1 right
+            v = 0.85 - t * 0.75 + (0.08 if 0.2 < t < 0.4 else 0)
+            if lines and r.random() < 0.18:
+                v -= 0.25
+            if y < y0 + 3:
+                v -= 0.25                                 # in the crown's shade
+            px[x, y] = pick(pal, max(0, min(0.99, v)))
+
+
+def outline(img, strength=0.45, skip_bottom=False):
+    """Selective outline: every empty pixel touching the sprite gets a darker copy of its neighbour."""
+    src = img.copy()
+    s = src.load()
+    d = img.load()
+    w, h = img.size
+    for y in range(h):
+        for x in range(w):
+            if s[x, y][3] != 0:
+                continue
+            best = None
+            for ddx, ddy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                xx, yy = x + ddx, y + ddy
+                if 0 <= xx < w and 0 <= yy < h and s[xx, yy][3] == 255:
+                    c = s[xx, yy]
+                    if best is None or sum(c[:3]) < sum(best[:3]):
+                        best = c
+            if best is not None:
+                if skip_bottom and y >= h - 2:
+                    continue
+                d[x, y] = (int(best[0] * strength), int(best[1] * strength), int(best[2] * strength * 1.1) if best[2] * strength * 1.1 < 255 else 255, 255)
+
+
+def ground_shadow(cx, cy, rx, ry, a=80):
+    img = new()
+    px = img.load()
+    for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
+        for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
+            k = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2
+            if k <= 1 and 0 <= x < 64 and 0 <= y < 64:
+                px[x, y] = (10, 20, 10, int(a * (1.0 if k < 0.55 else 0.6)))
+    return img
+
+
+def compose(shadow, *layers):
+    out = shadow.copy()
+    for l in layers:
+        out.alpha_composite(l)
+    return out
+
+
+# ================================================================= palettes
+LEAF = [hexc(c) for c in ("16301e", "1f4a26", "2c6a2e", "3d8a36", "58a83e", "86c752", "b6e27a")]
+LEAF_DARK = [hexc(c) for c in ("0f2a1e", "163d26", "1f5530", "2a6e38", "3a8a42", "5aa652", "8cc86e")]
+LEAF_BIRCH = [hexc(c) for c in ("27401c", "3b6424", "56862e", "74a83a", "96c64a", "bce06a", "e0f4a0")]
+LEAF_JUNGLE = [hexc(c) for c in ("0c2618", "123a20", "1a5228", "246c30", "33883a", "4ea648", "7cc864")]
+PINE = [hexc(c) for c in ("0e2520", "16382c", "1f4e38", "2b6644", "3a8050", "56a062")]
+SNOWPINE = PINE
+BARK_P = [hexc(c) for c in ("2e1c12", "4a2e1a", "6b4423", "86592f", "a2733f")]
+BARK_OLD = [hexc(c) for c in ("241810", "3c2a1a", "5a3e26", "735236", "8e6a48")]
+BIRCH_P = [hexc(c) for c in ("6a6a66", "a8a69e", "d8d4c8", "eeeae0", "fbf8f0")]
+STONE = [hexc(c) for c in ("2e2e34", "4a4a50", "66656a", "84827f", "a3a09a", "c4c0b6")]
+
+
+# ================================================================= nature sprites
+def s_tree(seed="tree", pal=LEAF, big=1.0):
+    sh = ground_shadow(34, 58, 17 * big, 5)
+    img = new()
+    cylinder(img, 29, 35, 36, 59, BARK_P, seed, flare=2)
+    canopy(img, [(21, 32, 10 * big), (43, 32, 10 * big), (32, 22, 15 * big), (24, 15, 9 * big), (40, 14, 9 * big), (32, 34, 9 * big)],
+           pal, rng(seed).randrange(1 << 20))
+    outline(img)
+    return compose(sh, img)
+
+
+def s_oak_small(seed="oak_small"):
+    sh = ground_shadow(33, 58, 11, 3.5)
+    img = new()
+    cylinder(img, 30, 34, 44, 59, BARK_P, seed, flare=1)
+    canopy(img, [(32, 36, 9), (25, 41, 6), (39, 41, 6), (32, 30, 7)], LEAF, rng(seed).randrange(1 << 20))
+    outline(img)
+    return compose(sh, img)
+
+
+def s_birch(seed="birch"):
+    sh = ground_shadow(33, 59, 12, 4)
+    img = new()
+    px = img.load()
+    r = rng(seed)
+    for y in range(24, 60):                                  # white bark, black marks
+        mark = r.random() < 0.16
+        for x in range(30, 35):
+            v = 0.9 - (x - 30) * 0.17
+            c = pick(BIRCH_P, v)
+            if mark and x in (30 + y % 3, 31 + y % 3):
+                c = hexc("2a2a2a")
+            px[x, y] = c
+    canopy(img, [(32, 17, 11), (24, 24, 7.5), (40, 23, 7.5), (32, 27, 7)], LEAF_BIRCH, r.randrange(1 << 20), bump=0.2)
+    outline(img)
+    return compose(sh, img)
+
+
+def s_old_oak(seed="old_oak"):
+    sh = ground_shadow(33, 59, 23, 5.5)
+    img = new()
+    px = img.load()
+    r = rng(seed)
+    for y in range(30, 60):                                  # thick, flared, mossy trunk
+        w = 6 + max(0, y - 50) // 2
+        for x in range(32 - w, 33 + w):
+            t = (x - (32 - w)) / (2 * w)
+            v = 0.85 - t * 0.75 + (r.random() - 0.5) * 0.25
+            if (x * 3 + y) % 7 == 0:
+                v -= 0.3
+            px[x, y] = pick(BARK_OLD, max(0, min(0.99, v)))
+            if t < 0.35 and r.random() < 0.18:
+                px[x, y] = LEAF[3]
+    canopy(img, [(13, 29, 12), (51, 29, 12), (32, 20, 19), (19, 12, 10), (45, 11, 10), (32, 7, 9), (32, 31, 11)],
+           LEAF_DARK, r.randrange(1 << 20))
+    outline(img)
+    return compose(sh, img)
+
+
+def s_jungle_tree(seed="jungle_tree"):
+    sh = ground_shadow(33, 58, 18, 5)
+    img = new()
+    cylinder(img, 29, 35, 30, 59, BARK_OLD, seed, flare=3)
+    px = img.load()
+    for y in range(32, 58, 3):                               # hanging vines
+        px[28, y] = LEAF_JUNGLE[3]; px[36, y + 1] = LEAF_JUNGLE[4]
+    canopy(img, [(16, 24, 12), (48, 24, 12), (32, 16, 16), (32, 28, 10), (22, 10, 9), (42, 9, 9)],
+           LEAF_JUNGLE, rng(seed).randrange(1 << 20), bump=0.22)
+    outline(img)
+    return compose(sh, img)
+
+
+def pine_tiers(img, tiers, pal, seed, snow=False):
+    """Stacked jagged cones: each tier lit on the left, its zig-zag hem shading the tier below."""
+    r = random.Random(seed)
+    px = img.load()
+    for (top, bot, half) in tiers:
+        for y in range(top, bot + 1):
+            t = (y - top) / max(1, bot - top)
+            w = half * t + 1
+            for x in range(int(32 - w) - 1, int(32 + w) + 2):
+                dx = (x + 0.5 - 32) / max(1.0, w)
+                if abs(dx) > 1:
+                    continue
+                hem = bot - 2 + int(2 * abs(math.sin(x * 1.1 + top)))     # jagged bottom edge
+                if y > hem:
+                    continue
+                v = 0.62 - dx * 0.38 - (0.2 if y > hem - 2 else 0) + (r.random() - 0.5) * 0.18
+                v += (1 - t) * 0.12
+                c = pick(pal, max(0, min(0.99, v)))
+                if snow and (y < top + 2 + (1 - abs(dx)) * 3 or (y <= hem - 3 and y >= hem - 4 and dx < 0.4)) and r.random() < 0.85:
+                    c = hexc("eef4fa") if dx < 0.3 else hexc("c4d4e2")
+                px[x, y] = c
+
+
+def s_pine(seed="pine", snow=False):
+    sh = ground_shadow(33, 58, 13, 4.5)
+    img = new()
+    cylinder(img, 30, 34, 46, 59, BARK_P, seed, flare=1)
+    pine_tiers(img, [(3, 20, 8), (12, 32, 12), (22, 44, 15), (32, 52, 17)], SNOWPINE if snow else PINE,
+               rng(seed).randrange(1 << 20), snow)
+    outline(img)
+    return compose(sh, img)
+
+
+def s_dead_tree(seed="dead_tree"):
+    sh = ground_shadow(33, 58, 11, 3.5)
+    img = new()
+    px = img.load()
+    cylinder(img, 30, 34, 24, 59, BARK_OLD, seed, flare=2)
+    r = rng(seed)
+
+    def branch(x, y, dx, dy, n, w):
+        for i in range(n):
+            x += dx; y += dy
+            for k in range(w):
+                xx, yy = int(x) + k, int(y)
+                if 0 <= xx < 64 and 0 <= yy < 64:
+                    px[xx, yy] = BARK_OLD[2 if k == 0 else 1]
+            if r.random() < 0.25:
+                dx += r.uniform(-0.3, 0.3)
+    branch(32, 30, -0.9, -0.8, 12, 2); branch(32, 34, 0.9, -0.7, 13, 2); branch(32, 26, 0.1, -1.0, 16, 2)
+    branch(24, 22, -0.6, -1.0, 6, 1); branch(42, 25, 0.7, -0.9, 6, 1)
+    outline(img)
+    return compose(sh, img)
+
+
+def s_palm(seed="palm"):
+    sh = ground_shadow(36, 59, 12, 3.5)
+    img = new()
+    px = img.load()
+    for i in range(36):                                      # leaning, ringed trunk
+        y = 59 - i
+        x0 = 32 + int(5 * math.sin(i / 36 * 1.6))
+        for x in range(x0 - 2, x0 + 2):
+            v = 0.8 - (x - x0 + 2) * 0.2 - (0.25 if i % 4 == 0 else 0)
+            px[x, y] = pick(BARK_P[1:] + [hexc("c8a070")], max(0, min(0.99, v)))
+    tx, ty = 32 + int(5 * math.sin(1.6)), 23
+    pal = LEAF
+    for ang, ln in ((-2.8, 17), (-2.2, 15), (-1.4, 12), (-0.7, 15), (-0.2, 17), (2.6, 13), (0.5, 13), (1.6, 8)):
+        for i in range(ln):                                  # arching fronds with leaflets
+            t = i / ln
+            x = tx + math.cos(ang) * i
+            y = ty + math.sin(ang) * i * 0.6 + (t * t) * 9
+            for k in (-1, 0, 1):
+                xx, yy = int(x), int(y + k * (1 - t) * 1.5)
+                if 0 <= xx < 64 and 0 <= yy < 64:
+                    px[xx, yy] = pal[5 if k < 0 else (4 if k == 0 else 2)]
+    for (x, y) in ((tx - 1, ty + 1), (tx + 1, ty + 2), (tx, ty + 2)):
+        px[x, y] = hexc("6a4a1a")                           # coconuts
+    outline(img)
+    return compose(sh, img)
+
+
+def s_bush(seed="bush", berries=False):
+    sh = ground_shadow(33, 58, 14, 4)
+    img = new()
+    canopy(img, [(25, 50, 8), (40, 50, 8), (32, 44, 10), (32, 52, 8)], LEAF, rng(seed).randrange(1 << 20))
+    px = img.load()
+    if berries:
+        r = rng(seed + "b")
+        for _ in range(11):
+            x, y = r.randint(22, 42), r.randint(39, 55)
+            if px[x, y][3] and px[x + 1, y + 1][3]:
+                px[x, y] = hexc("ff8090"); px[x + 1, y] = hexc("d0283a")
+                px[x, y + 1] = hexc("b01830"); px[x + 1, y + 1] = hexc("7a0c20")
+    outline(img)
+    return compose(sh, img)
+
+
+def facet_rock(img, blobs, pal, seed, facets=9):
+    """Chunky rock: an ellipse union cut into flat facets, each lit by its own tilted normal."""
+    r = random.Random(seed)
+    px = img.load()
+    pts = []
+    for (cx, cy, rx, ry) in blobs:
+        for _ in range(max(3, facets // len(blobs))):
+            a, k = r.uniform(0, math.tau), math.sqrt(r.random())
+            pts.append((cx + math.cos(a) * rx * k * 0.85, cy + math.sin(a) * ry * k * 0.85, cx, cy, rx, ry))
+    for y in range(64):
+        for x in range(64):
+            inside = None
+            for (cx, cy, rx, ry) in blobs:
+                if ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1:
+                    inside = True
+            if not inside:
+                continue
+            best = min(pts, key=lambda p: (p[0] - x) ** 2 + (p[1] - y) ** 2)
+            fx, fy, cx, cy, rx, ry = best
+            nx, ny = (fx - cx) / rx, (fy - cy) / ry
+            nz = math.sqrt(max(0.05, 1 - nx * nx - ny * ny))
+            lum = 0.3 + 0.62 * sphere_light(nx, ny, nz) + (hash((int(fx), int(fy))) % 7 - 3) * 0.015
+            if y > cy + ry * 0.6:
+                lum -= 0.12                                  # the underside
+            px[x, y] = pick(pal, lum)
+    # crisp light edge between facets facing up
+    src = img.copy().load()
+    for y in range(1, 63):
+        for x in range(1, 63):
+            if src[x, y][3] and src[x, y - 1][3] and sum(src[x, y - 1][:3]) < sum(src[x, y][:3]) - 60 and r.random() < 0.6:
+                px[x, y] = pal[-1]
+
+
+def s_rock(seed="rock", ore=None, pal=STONE, blobs=None):
+    sh = ground_shadow(33, 58, 15, 4)
+    img = new()
+    facet_rock(img, blobs or [(32, 49, 14, 10.5), (26, 44, 7, 6), (39, 47, 8, 7)], pal, rng(seed).randrange(1 << 20))
+    px = img.load()
+    if ore:
+        r = rng(seed + "ore")
+        for _ in range(8):                                   # nuggets: a lit pixel, a body, a dark base
+            x, y = r.randint(21, 42), r.randint(41, 55)
+            if all(px[x + dx, y + dy][3] for dx in (0, 1) for dy in (0, 1)):
+                px[x, y] = ore[2]; px[x + 1, y] = ore[0]; px[x, y + 1] = ore[0]; px[x + 1, y + 1] = ore[1]
+    outline(img)
+    return compose(sh, img)
+
+
+def s_boulder(seed="boulder"):
+    sh = ground_shadow(33, 59, 21, 5)
+    img = new()
+    facet_rock(img, [(32, 46, 20, 14), (24, 38, 10, 8), (41, 41, 11, 9)], STONE, rng(seed).randrange(1 << 20), facets=14)
+    outline(img)
+    return compose(sh, img)
+
+
+def s_rock_cluster(seed="rock_cluster"):
+    sh = ground_shadow(33, 59, 17, 4)
+    img = new()
+    facet_rock(img, [(24, 52, 6, 5), (38, 50, 8, 6.5), (31, 56, 5, 4), (45, 56, 4, 3.5)], STONE, rng(seed).randrange(1 << 20), facets=12)
+    outline(img)
+    return compose(sh, img)
+
+
+def s_mossy_rock(seed="mossy_rock"):
+    sh = ground_shadow(33, 58, 15, 4)
+    img = new()
+    facet_rock(img, [(32, 49, 14, 10.5), (26, 44, 7, 6), (39, 47, 8, 7)], STONE, rng(seed).randrange(1 << 20))
+    px = img.load()
+    mz = noise2(rng(seed).randrange(1 << 20), 8)
+    for y in range(64):
+        for x in range(64):
+            if px[x, y][3] and mz(x, y) > 0.58 and y < 50:      # moss on the upper side
+                px[x, y] = LEAF[4] if (px[x, y - 1][3] == 0 or mz(x, y) > 0.66) else LEAF[3]
+    outline(img)
+    return compose(sh, img)
+
+
+def s_stump(seed="stump"):
+    sh = ground_shadow(33, 57, 10, 3)
+    img = new()
+    cylinder(img, 26, 38, 50, 58, BARK_P, seed, flare=1)
+    px = img.load()
+    for y in range(46, 53):                                  # cut top with rings
+        for x in range(26, 39):
+            k = ((x + 0.5 - 32.5) / 6.5) ** 2 + ((y + 0.5 - 49.5) / 3.2) ** 2
+            if k <= 1:
+                ring = int(math.sqrt(k) * 4)
+                px[x, y] = [hexc("e0b880"), hexc("c79a62"), hexc("d8ac72"), hexc("b08050")][ring % 4]
+    outline(img)
+    return compose(sh, img)
+
+
+def s_fallen_log(seed="fallen_log"):
+    sh = ground_shadow(32, 59, 23, 3)
+    img = new()
+    px = img.load()
+    r = rng(seed)
+    for x in range(10, 53):
+        for y in range(47, 57):
+            t = (y - 47) / 9
+            v = 0.9 - t * 0.8 + (r.random() - 0.5) * 0.15
+            if (x * 5 + y * 3) % 13 == 0:
+                v -= 0.3
+            px[x, y] = pick(BARK_P, max(0, min(0.99, v)))
+            if y < 49 and r.random() < 0.35:
+                px[x, y] = LEAF[r.choice((3, 4))]
+    for y in range(47, 57):                                  # cut end
+        for x in range(51, 57):
+            if ((x + 0.5 - 53.5) / 3) ** 2 + ((y + 0.5 - 52) / 5) ** 2 <= 1:
+                px[x, y] = [hexc("e0b880"), hexc("c79a62"), hexc("b08050")][int(math.hypot(x - 53.5, (y - 52) * 0.6)) % 3]
+    outline(img)
+    return compose(sh, img)
+
+
+def s_cactus(seed="cactus"):
+    sh = ground_shadow(33, 59, 10, 3)
+    img = new()
+    px = img.load()
+    G = [hexc(c) for c in ("1f4a26", "2e6a30", "3f8a3c", "58a848", "84c862")]
+
+    def col(cx, y0, y1, w):
+        for y in range(y0, y1 + 1):
+            ww = w if y > y0 + 1 else w - 1
+            for x in range(cx - ww, cx + ww + 1):
+                t = (x - cx) / (ww + 0.5)
+                v = 0.6 - t * 0.5 + (0.15 if y < y0 + 3 else 0)
+                c = pick(G, max(0, min(0.99, v)))
+                if (x - cx) % 3 == 0 and x != cx - ww:
+                    c = G[max(0, G.index(c) - 1)]     # ribs
+                px[x, y] = c
+    col(32, 24, 59, 4)
+    col(24, 34, 46, 2); col(40, 30, 42, 2)
+    for x in range(25, 29):
+        px[x, 46] = G[2]; px[x, 47] = G[1]
+    for x in range(36, 40):
+        px[x, 42] = G[2]; px[x, 43] = G[1]
+    r = rng(seed)
+    for _ in range(14):                                      # spines
+        x, y = r.randint(27, 37), r.randint(26, 57)
+        if px[x, y][3]:
+            px[x, y] = hexc("f4f0d0")
+    px[32, 23] = hexc("ff7ab0"); px[31, 23] = hexc("ffb0d0"); px[33, 23] = hexc("e04a90")
+    outline(img)
+    return compose(sh, img)
+
+
+NATURE = {
+    "tree": lambda: s_tree(),
+    "oak_small": lambda: s_oak_small(),
+    "birch": lambda: s_birch(),
+    "old_oak": lambda: s_old_oak(),
+    "jungle_tree": lambda: s_jungle_tree(),
+    "pine": lambda: s_pine(),
+    "snow_pine": lambda: s_pine("snow_pine", snow=True),
+    "dead_tree": lambda: s_dead_tree(),
+    "palm": lambda: s_palm(),
+    "bush": lambda: s_bush("bush", True),
+    "bush_empty": lambda: s_bush("bush", False),
+    "rock": lambda: s_rock(),
+    "copper_rock": lambda: s_rock("copper_rock", (hexc("d07a3a"), hexc("8a4420"), hexc("ffb070"))),
+    "iron_rock": lambda: s_rock("iron_rock", (hexc("c09a88"), hexc("7a5a4a"), hexc("f0d8c8"))),
+    "silver_rock": lambda: s_rock("silver_rock", (hexc("d8e0ea"), hexc("8a94a2"), hexc("ffffff"))),
+    "gold_rock": lambda: s_rock("gold_rock", (hexc("f0c030"), hexc("a07010"), hexc("fff0a0"))),
+    "coal_rock": lambda: s_rock("coal_rock", (hexc("26242a"), hexc("101014"), hexc("5a5a66"))),
+    "gem_rock": lambda: s_rock("gem_rock", (hexc("b070ff"), hexc("6a30b0"), hexc("f0d0ff"))),
+    "boulder": lambda: s_boulder(),
+    "rock_cluster": lambda: s_rock_cluster(),
+    "mossy_rock": lambda: s_mossy_rock(),
+    "stump": lambda: s_stump(),
+    "fallen_log": lambda: s_fallen_log(),
+    "cactus": lambda: s_cactus(),
+}
+
+
+CREATURE_SRC = os.path.join(ROOT, "tools", "art_src", "creatures")   # the pre-pass sheets (pass reads these)
+
+
+def sheet_pass(img):
+    """Volume for flat sprites, frame by frame: lit top-left edges, shaded bottom-right edges,
+    darker seams between different colours, then a selective outline."""
+    w, h = img.size
+    fw, fh = w // 3, h // 4
+    out = img.copy()
+    for fy in range(4):
+        for fx in range(3):
+            fr = img.crop((fx * fw, fy * fh, fx * fw + fw, fy * fh + fh))
+            out.paste(frame_pass(fr), (fx * fw, fy * fh))
+    return out
+
+
+def frame_pass(fr):
+    w, h = fr.size
+    s = fr.load()
+    solid = lambda x, y: 0 <= x < w and 0 <= y < h and s[x, y][3] >= 200
+    res = fr.copy()
+    d = res.load()
+    for y in range(h):
+        for x in range(w):
+            if not solid(x, y):
+                continue
+            c = s[x, y]
+            f = 1.0
+            if not solid(x - 1, y) or not solid(x, y - 1):
+                f = 1.16                                   # lit rim
+            elif not solid(x + 1, y) or not solid(x, y + 1):
+                f = 0.78                                   # shaded rim
+            else:
+                # seam: a much darker neighbour below / right -> this pixel is an edge of a shape
+                for (xx, yy) in ((x + 1, y), (x, y + 1)):
+                    n = s[xx, yy]
+                    if abs(sum(n[:3]) - sum(c[:3])) > 150 and sum(n[:3]) < sum(c[:3]):
+                        f = 0.88
+            if f > 1:
+                d[x, y] = (min(255, int(c[0] * f + 8)), min(255, int(c[1] * f + 8)), min(255, int(c[2] * f + 6)), c[3])
+            elif f < 1:
+                d[x, y] = (int(c[0] * f), int(c[1] * f), int(c[2] * f * 1.04), c[3])
+    # selective outline onto empty / shadow pixels
+    src = res.copy().load()
+    for y in range(h):
+        for x in range(w):
+            if solid(x, y):
+                continue
+            best = None
+            for (xx, yy) in ((x, y + 1), (x, y - 1), (x + 1, y), (x - 1, y)):
+                if solid(xx, yy):
+                    c = src[xx, yy]
+                    if best is None or sum(c[:3]) < sum(best[:3]):
+                        best = c
+            if best is not None:
+                d[x, y] = (int(best[0] * 0.38), int(best[1] * 0.38), min(255, int(best[2] * 0.45)), 255)
+    return res
+
+
+def build_creatures(only=None):
+    n = 0
+    for f in sorted(os.listdir(CREATURE_SRC)):
+        if not f.endswith(".png") or (only and f[:-4] not in only):
+            continue
+        img = Image.open(os.path.join(CREATURE_SRC, f)).convert("RGBA")
+        sheet_pass(img).save(os.path.join(ASSETS, "creatures", f))
+        n += 1
+    return n
+
+
+def build_objects(only=None):
+    path = os.path.join(ASSETS, "objects.png")
+    atlas = Image.open(path).convert("RGBA")
+    for name, fn in NATURE.items():
+        if only and name not in only:
+            continue
+        i = OBJECT_NAMES.index(name)
+        atlas.paste(Image.new("RGBA", (64, 64)), (i * 64, 0))
+        atlas.paste(fn(), (i * 64, 0))
+    atlas.save(path)
+    return atlas
+
+
+def preview(out, names, before=None):
+    """Old (top) vs new (bottom), 3x, on grass."""
+    cur = Image.open(os.path.join(ASSETS, "objects.png")).convert("RGBA")
+    rows = [before, cur] if before else [cur]
+    img = Image.new("RGBA", (64 * len(names), 64 * len(rows)), (79, 140, 62, 255))
+    for r_, atlas in enumerate(rows):
+        for k, n in enumerate(names):
+            i = OBJECT_NAMES.index(n)
+            img.alpha_composite(atlas.crop((i * 64, 0, i * 64 + 64, 64)), (k * 64, r_ * 64))
+    img.resize((img.width * 3, img.height * 3), Image.NEAREST).save(out)
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if "--preview" in args:
+        k = args.index("--preview")
+        before = Image.open(args[k + 2]).convert("RGBA") if len(args) > k + 2 else None
+        preview(args[k + 1], list(NATURE), before)
+        sys.exit(0)
+    g = build_ground()
+    build_edges(g)
+    build_objects()
+    n = build_creatures()
+    print("art v2: ground, edges, %d objects, %d creature sheets" % (len(NATURE), n))

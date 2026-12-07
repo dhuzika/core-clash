@@ -14,7 +14,8 @@ static var fields: Array = []
 var souls := 0                   # no limit, never fade (Soul Harvest); spent by the ultimate
 var undead: Array = []
 var best_kills: Array = []       # the strongest creature of each kind you killed, strongest first: {kind, def, level, elite, max_hp, sheet, radius, score}
-const RAISE_COST := 20           # souls the R spends to raise one undead
+const RAISE_COST := 20           # souls the R spends to raise your first undead ...
+const RAISE_COST_STEP := 10      # ... and this many more for each undead already walking with you
 var _bone_cd := 0.0
 var _grave_cd := 0.0
 # elemental
@@ -404,6 +405,11 @@ func _start_stasis() -> void:
 
 # ================================================================ necromancer: the undead
 # No limit on how many undead you have: every cast adds one more.
+func raise_cost() -> int:
+	## Souls the next raise costs: 20 for your first undead, 10 more for each one already walking with you.
+	return RAISE_COST + RAISE_COST_STEP * undead_alive()
+
+
 func undead_alive() -> int:
 	undead = undead.filter(func(u): return is_instance_valid(u) and not u.dead)
 	return undead.size()
@@ -491,26 +497,34 @@ func _raise_ult(id: String, at: Vector2) -> bool:
 	if pool.is_empty():
 		p.msg("Every creature you could raise already walks with you. Kill something new!", Orders.ORDERS.necromancer.color)
 		return false
-	if souls < RAISE_COST:
-		p.msg("Not enough souls: %d / %d. Every kill gives one." % [souls, RAISE_COST], Orders.ORDERS.necromancer.color)
+	var cost := raise_cost()
+	if souls < cost:
+		p.msg("Not enough souls: %d / %d (%d undead with you). Every kill gives one." % [souls, cost, undead_alive()], Orders.ORDERS.necromancer.color)
 		return false
 	var spot := at
 	if not Game.world.is_walkable_static(Game.world.world_to_cell(spot)):
 		spot = p.global_position + Vector2(28, 0)
 	match id:
 		"raise_dead":
-			souls -= RAISE_COST
+			souls -= cost
 			_raise_record(pool[0], 1.0, spot)
 		"greater_raise_dead", "lord_of_bones":
-			souls -= RAISE_COST
+			souls -= cost
 			_raise_record(pool[0], 1.5, spot)
 		"army_of_the_dead":
-			var extra := (souls - RAISE_COST) / RAISE_COST
+			# spends ALL your souls: the first rise at today's price, then each extra one costs a step more
+			var left := souls - cost
+			var n := undead_alive() + 1
 			souls = 0
 			_raise_record(pool[0], 2.0, spot)
-			for k in mini(extra, pool.size() - 1):
-				var off := Vector2.from_angle(TAU * (k + 1) / 6.0) * 40.0
-				_raise_record(pool[k + 1], 1.5, spot + off)
+			for k in range(1, pool.size()):
+				var c := RAISE_COST + RAISE_COST_STEP * n
+				if left < c:
+					break
+				left -= c
+				n += 1
+				var off := Vector2.from_angle(TAU * k / 6.0) * 40.0
+				_raise_record(pool[k], 1.5, spot + off)
 	return true
 
 

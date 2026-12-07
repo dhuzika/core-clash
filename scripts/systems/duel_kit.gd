@@ -35,7 +35,7 @@ const RINGS := {"medieval": ["ice_crystal_ring", "jade_ring"],                  
 const LEVEL := 30
 const ORDER_POINTS := 30
 const WEAPON_LEVEL := 25
-const NECRO_SOULS := 60   # 3 raises: what the 5-minute staging would give
+const NECRO_SOULS := 90   # 3 raises (20 + 30 + 40: each undead makes the next cost 10 more)
 const NECRO_KILLS := ["werewolf", "black_bear", "dire_wolf"]
 const AMMO := ["fire_arrows", "poison_arrows", "frost_arrows", "net_arrows", "tracer_arrows"]
 const POTIONS := [["lesser_heal_potion", 25], ["greater_heal_potion", 2], ["unicorn_elixir", 2]]   # every arena / raid fighter
@@ -210,7 +210,7 @@ static func apply(p: Player, b: Dictionary, loadout: Array = [], rng: RandomNumb
 
 
 static func _necro_prep(p: Player) -> void:
-	## A Necromancer arrives with 60 souls (3 raises) and three strong level-25 kills to raise.
+	## A Necromancer arrives with 90 souls (3 raises) and three strong level-25 kills to raise.
 	var mk := p.kit as MageKit
 	if mk == null:
 		return

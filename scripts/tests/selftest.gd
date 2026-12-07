@@ -99,6 +99,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_AGGRO") != "":
+		await _aggro_checks(Game.world, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_SUMMON") != "":
 		await _summon_checks(Game.world, p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -2601,7 +2606,7 @@ func _aggro_checks(w: World, p: Player) -> void:
 	wolf.take_damage(5, p, true)
 	var hurt := wolf.hp
 	var gave_up := false
-	for i in 400:
+	for i in 1200:
 		p.global_position = wolf.global_position + (p.global_position - wolf.global_position).normalized() * 70.0 + Vector2(-2.0, 0)
 		await get_tree().physics_frame
 		if wolf.state == "returning":
@@ -4122,21 +4127,26 @@ func _mage_checks(w: World, p: Player) -> void:
 	await _wait(3)
 	_check("Raise Dead: spends 20 souls, your strongest kill rises at the level you killed it", cast_ok and mk.souls == 20 and mk.undead_alive() == 1
 		and mk.undead[0].custom_def.sheet == "troll" and mk.undead[0].level == int(mk.best_kills[0].level) and mk.undead[0].team == p.team, "souls %d undead %d" % [mk.souls, mk.undead_alive()])
+	_check("the next raise costs more with an undead already walking with you (20 -> 30)", mk.raise_cost() == 30, str(mk.raise_cost()))
+	p._ult_cd = 0.0
+	_check("20 souls aren't enough for the second raise", not p.cast(3, p.global_position + Vector2(40, 0)) and mk.souls == 20 and mk.undead_alive() == 1)
+	mk.souls = 30
 	p._ult_cd = 0.0
 	p.cast(3, p.global_position + Vector2(40, 0))
 	await _wait(3)
+	_check("...30 are: and the third would cost 40", mk.souls == 0 and mk.undead_alive() == 2 and mk.raise_cost() == 40, "souls %d cost %d" % [mk.souls, mk.raise_cost()])
 	var kinds: Array = mk.undead.map(func(u): return String(u.get_meta("raised_kind", "")))
 	_check("no limit on undead, but never the same creature twice", mk.undead_alive() == 2 and kinds.count("troll") == 1, str(kinds))
 	e = await _mage_dummy(w, p, e, 90.0)
 	h0 = e.hp
 	await _wait(120)
 	_check("the undead fight for you", not is_instance_valid(e) or e.hp < h0)
-	mk.souls = 40
+	mk.souls = 90   # with 2 undead: 40 for the first rise, 50 for the next
 	p.orders.necromancer = 75
 	p._ult_cd = 0.0
 	p.cast(3, p.global_position + Vector2(40, 0))
 	await _wait(3)
-	_check("Army of the Dead: spends all souls, raises the 2 kills not risen yet", mk.souls == 0 and mk.undead_alive() == 4, "alive %d" % mk.undead_alive())
+	_check("Army of the Dead: spends all souls, raises the 2 kills not risen yet (40 + 50 souls)", mk.souls == 0 and mk.undead_alive() == 4, "alive %d" % mk.undead_alive())
 	mk.souls = 20
 	p._ult_cd = 0.0
 	_check("every kill already risen: the R does nothing", not p.cast(3, p.global_position + Vector2(40, 0)) and mk.souls == 20)
@@ -5007,6 +5017,7 @@ func _misc_checks(w: World, p: Player) -> void:
 		fd.def = fd.def.duplicate(true)
 		fd.def.attacks = []
 		fd.def.traits = {}
+		fd.take_damage(1.0, p)   # summons only join fights you're in
 		var th := fd.hp
 		await _wait(90)
 		_check("the fairy shoots enemies near you", fd.hp < th)
@@ -5229,5 +5240,23 @@ func _summon_checks(w: World, p: Player) -> void:
 	p._foes[gob] = Game.time - Player.FOE_MEMORY - 1.0
 	_check("summon: forgets a foe after %ds without a blow" % int(Player.FOE_MEMORY), not p.is_foe(gob))
 	a.queue_free()
+	await _clear_enemies()
+	# --- aggro is harder to shake: a chase drags a monster much further and it waits longer out of sight
+	_check("aggro: longer leash, longer memory out of sight", Enemy.LEASH_TILES >= 16.0 and Enemy.LOST_SIGHT_TIME >= 6.0)
+	var chaser := Spawner.spawn("wolf", p.global_position + Vector2(60, 0), 5)
+	await _wait(2)
+	chaser.take_damage(1.0, p, true)
+	var held := true
+	for i in 260:   # ~13 tiles away from its territory: the old 10-tile leash gave up here
+		p.global_position = chaser.global_position + (p.global_position - chaser.global_position).normalized() * 70.0 + Vector2(-1.6, 0)
+		await get_tree().physics_frame
+		if chaser.state == "returning":
+			held = false
+			break
+	_check("aggro: still chasing 13 tiles from home", held and chaser.global_position.distance_to(chaser.territory) > 10.0 * World.TS,
+		"%.1f tiles" % (chaser.global_position.distance_to(chaser.territory) / World.TS))
+	chaser._lost_t = 5.0   # out of sight for 5s (the old limit was 3s)
+	await _wait(2)
+	_check("aggro: 5s out of sight isn't enough to lose it", chaser.state != "returning")
 	Game.cheats.erase("god")
 	await _clear_enemies()

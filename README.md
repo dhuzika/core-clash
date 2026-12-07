@@ -293,6 +293,10 @@ Sci-fi world, early game only so far (levels 1-30):
 - **Summons only join your fights**: star companions, fairies, undead, mercenaries and machines attack something only after
   you hit it, it hits you, or it hits one of them (Player.is_foe, 10s memory). The Phantom Titan still hunts on its own.
   Test: `ONLY_SUMMON=1`.
+- **Necromancer souls**: a raise costs 20 souls, plus 10 for each undead already walking with you (MageKit.raise_cost; the
+  HUD shows souls / next cost). Army of the Dead pays the rising price for every extra rise.
+- **Aggro is harder to shake**: a chase drags a monster up to 16 tiles from its territory (guards 20), it keeps hunting
+  7s out of sight and only drops you past 1400px or 2.8x its aggro range once calm (Enemy.LEASH_TILES etc.). Test: `ONLY_AGGRO=1`.
 - World events (supply drops, epics) also run during a 1v1's prep phase; they stay off in staging, raids, practice.
 - Test: `ONLY_CONTENT=1`.
 

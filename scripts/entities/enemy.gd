@@ -33,8 +33,11 @@ var _lost_t := 0.0             # how long it hasn't seen you while chasing
 var _ignore_t := 0.0           # just gave up: won't re-aggro for a moment
 var _circle_t := 0.0
 var launched_t := 0.0          # flying from a Launch: stunned if it hits something
-const LEASH_TILES := 10.0
-const GUARD_LEASH_TILES := 14.0
+const LEASH_TILES := 16.0          # how far a chase drags a monster from its territory before it gives up
+const GUARD_LEASH_TILES := 20.0
+const LOST_SIGHT_TIME := 7.0       # seconds out of sight before it gives up
+const DROP_DIST := 1400.0          # this far away it always gives up
+const DROP_AGGRO_MULT := 2.8       # ... or past aggro range x this once it's calmed down
 const MAX_MELEE_ATTACKERS := 2
 const MAX_RANGED_ATTACKERS := 2
 var _indicator: Node2D
@@ -304,7 +307,7 @@ func _after_physics(delta: float) -> void:
 				too_far = false
 				_lost_t = 0.0
 				_alert_t = 8.0
-			if p.dead or d > 900.0 or too_far or _lost_t > 3.0 or (d > aggro * 1.8 and _alert_t <= 0.0):
+			if p.dead or d > DROP_DIST or too_far or _lost_t > LOST_SIGHT_TIME or (d > aggro * DROP_AGGRO_MULT and _alert_t <= 0.0):
 				give_up()
 				return
 			# only a couple of monsters attack at once; the rest circle and wait for an opening

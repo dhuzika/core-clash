@@ -459,7 +459,7 @@ func _process(delta: float) -> void:
 	if p.kit is MageKit:
 		var mk := p.kit as MageKit
 		if mk.undead_alive() > 0 or p.has_milestone("soul_harvest"):
-			_stats.text += "\nSouls %d  Undead %d" % [mk.souls, mk.undead_alive()]
+			_stats.text += "\nSouls %d / %d  Undead %d" % [mk.souls, mk.raise_cost(), mk.undead_alive()]
 	var bb: Dictionary = Game.dungeons.boss_bar() if Game.dungeons else {}
 	_boss_box.visible = not bb.is_empty()
 	if not bb.is_empty():

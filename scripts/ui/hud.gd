@@ -37,6 +37,7 @@ const CRAFT_PINNED := ["workbench", "alchemy_table"]   # the crafting stations, 
 const CRAFT_CATS := ["All", "Weapons & Tools", "Armor", "Building", "Traps & Defenses", "Consumables", "Materials"]
 var _minimap: TextureRect
 var _minimap_tex := AtlasTexture.new()
+var _dot: Control                 # the red you-are-here dot (placed every frame)
 var _hp_bar: ProgressBar
 var _food_bar: ProgressBar
 var _fx_row: HFlowContainer   # active potion effects: icon + time left
@@ -146,12 +147,12 @@ func _build_side_panel() -> void:
 	_minimap = TextureRect.new()
 	_minimap.custom_minimum_size = Vector2(300, 150)
 	_minimap.stretch_mode = TextureRect.STRETCH_SCALE
+	_minimap.expand_mode = TextureRect.EXPAND_IGNORE_SIZE   # its size comes from the panel, not the map window
 	_minimap.texture = _minimap_tex
 	_minimap_tex.atlas = Game.world.minimap_texture
 	vb.add_child(_minimap)
-	var dot := MinimapDot.new()
-	dot.position = Vector2(150, 75)
-	_minimap.add_child(dot)
+	_dot = MinimapDot.new()
+	_minimap.add_child(_dot)
 	_marks = MinimapMarks.new()
 	_marks.hud = self
 	_marks.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -467,12 +468,7 @@ func _process(delta: float) -> void:
 		_boss_bar.value = bb.hp
 		_boss_bar.get_node("Text").text = "%d / %d" % [ceili(bb.hp), int(bb.max)]
 
-	# minimap window centred on the player
-	var mw := 300.0 / MINIMAP_ZOOM
-	var mh := 150.0 / MINIMAP_ZOOM
-	var focus := p.position / World.TS
-	_minimap_tex.region = Rect2(focus.x - mw / 2, focus.y - mh / 2, mw, mh)
-	_marks.queue_redraw()
+	_update_minimap(p)
 
 
 	var mouse := _root.get_local_mouse_position()
@@ -1065,6 +1061,26 @@ func craft(r: Dictionary, who: Player = null) -> bool:
 	return true
 
 
+func minimap_region(focus: Vector2, view: Vector2, map: Vector2) -> Rect2:
+	## The minimap's window onto the map (in tiles): centred on focus, the size of the minimap control
+	## at MINIMAP_ZOOM, and kept inside the map (the dot moves toward the edge instead of the map sliding).
+	var sz := view / MINIMAP_ZOOM
+	var pos := focus - sz / 2.0
+	pos.x = clampf(pos.x, 0.0, maxf(0.0, map.x - sz.x))
+	pos.y = clampf(pos.y, 0.0, maxf(0.0, map.y - sz.y))
+	return Rect2(pos, sz)
+
+
+func _update_minimap(p: Player) -> void:
+	var view := _minimap.size if _minimap.size.x > 1.0 else Vector2(300, 150)
+	var focus := p.position / World.TS
+	var img := Game.world.minimap_image
+	var reg := minimap_region(focus, view, Vector2(img.get_width(), img.get_height()))
+	_minimap_tex.region = reg
+	_dot.position = (focus - reg.position) * (view.x / reg.size.x)
+	_marks.queue_redraw()
+
+
 class MinimapMarks extends Control:
 	## Dungeon entrances on the minimap (purple diamonds); if none is in view, an arrow at the edge
 	## points to the nearest one.
@@ -1097,11 +1113,12 @@ class MinimapMarks extends Control:
 				pts.append(at + Vector2(0, -5))
 				draw_polyline(pts, Color.BLACK, 1.0)
 		if not any_in_view and nearest != Vector2.INF:
-			var c := size / 2.0
+			var c: Vector2 = hud._dot.position   # from where you are (not always the middle, near the map's edges)
 			var dir := (nearest - Vector2(p.cell())).normalized()
-			# clamp the arrow to the minimap's edge (it's wider than tall)
-			var half := size / 2.0 - Vector2(8, 8)
-			var t := minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001))
+			# run the arrow out to the minimap's edge
+			var tx := ((size.x - 8.0 - c.x) if dir.x > 0.0 else (8.0 - c.x)) / (dir.x if absf(dir.x) > 0.001 else 0.001)
+			var ty := ((size.y - 8.0 - c.y) if dir.y > 0.0 else (8.0 - c.y)) / (dir.y if absf(dir.y) > 0.001 else 0.001)
+			var t := maxf(0.0, minf(absf(tx), absf(ty)))
 			var tip := c + dir * t
 			var side := dir.orthogonal() * 7.0
 			var arrow := PackedVector2Array([tip, tip - dir * 14.0 + side, tip - dir * 14.0 - side])

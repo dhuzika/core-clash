@@ -192,7 +192,7 @@ func _after_physics(delta: float) -> void:
 	var p: Creature = _pick_target(pl)
 	var to_p := p.global_position - global_position
 	var d := to_p.length()
-	if home == Vector2.INF:
+	if home == Vector2.INF and _trait("epic") == null:   # (epics come and go with the EpicHunt event)
 		# roaming monsters out of sight for a while make room for new ones
 		_far_t = _far_t + delta if dpl > 430.0 and state in ["idle", "flee"] else 0.0
 		if dpl > 820.0 or _far_t > 25.0:

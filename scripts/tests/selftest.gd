@@ -5056,6 +5056,16 @@ const NEW_LAIRS := {"castle_ruins": "black_knight", "bandit_fort": "bandit_warlo
 
 func _content_checks(w: World, p: Player) -> void:
 	## Content pack: champions + lairs, epic monsters, constructions, world gear, new items.
+	# --- minimap: the red dot is where you are, whatever size the panel gives the map, even at its edges
+	var hud := Game.hud
+	await _wait(3)
+	var view: Vector2 = hud._minimap.size
+	var reg: Rect2 = hud._minimap_tex.region
+	var expect: Vector2 = (p.position / World.TS - reg.position) * (view.x / reg.size.x)
+	_check("minimap: the view matches the minimap's real shape", absf(reg.size.x / reg.size.y - view.x / view.y) < 0.01, "%s vs %s" % [reg.size, view])
+	_check("minimap: the dot sits on the player", hud._dot.position.distance_to(expect) < 1.5, "%s vs %s" % [hud._dot.position, expect])
+	var edge := hud.minimap_region(Vector2(3, 3), view, Vector2(1000, 800))
+	_check("minimap: at the map's edge the window stays inside the map", edge.position == Vector2.ZERO)
 	# --- every monster's drops are real items, every sheet exists
 	var bad := []
 	for k in NEW_CHAMPIONS + NEW_EPICS + ["castle_guard", "castle_archer"]:
@@ -5150,6 +5160,8 @@ func _content_checks(w: World, p: Player) -> void:
 	var started := eh.start("forest_colossus")
 	await _wait(2)
 	_check("epic hunt: start() lets an epic loose near you", started and eh.phase == "roaming" and is_instance_valid(eh.boss) and eh.boss.kind == "forest_colossus" and eh.boss.is_in_group("bosses"))
+	await _wait(30)
+	_check("epic hunt: the epic stays put far away (not culled like a stray monster)", is_instance_valid(eh.boss) and not eh.boss.dead)
 	var dist := eh.boss.global_position.distance_to(p.global_position) / World.TS
 	_check("epic hunt: 22-32 tiles away", dist >= 20.0 and dist <= 34.0, "%.1f" % dist)
 	eh.boss.take_damage(999999.0, p)

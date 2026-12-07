@@ -222,7 +222,7 @@ const ORDERS := {
 			10: {"id": "slow_touch", "name": "Slow Touch", "desc": "Your basic attacks slow enemies."},
 			15: {"id": "temporal_echo", "name": "Temporal Echo", "desc": "20% chance a skill casts itself again 0.5s later, for free. Also: a MINI version of this sub-class's first ultimate on R, until the real one at 25."},
 			20: {"id": "borrowed_time", "name": "Borrowed Time", "desc": "Your cooldowns tick 15% faster."},
-			25: {"id": "rewind", "name": "Rewind", "ult": true, "cd": 12.0, "desc": "ULTIMATE: jump back to where you were 4s ago, with the health you had then (if it was more) +15%. Short cooldown."},
+			25: {"id": "rewind", "name": "Rewind", "ult": true, "cd": 12.0, "desc": "ULTIMATE: jump back to where you were 4s ago, with exactly the health you had then. Short cooldown."},
 			30: {"id": "time_slip", "name": "Time Slip", "desc": "20% chance to undo a big hit (more than 15% of your max health)."},
 			35: {"id": "accelerate", "name": "Accelerate", "desc": "Kills take 2s off all your skill cooldowns."},
 			40: {"id": "decay", "name": "Decay", "desc": "Slowed, rooted or stunned enemies take 20% more damage from you."},

@@ -4250,6 +4250,22 @@ func _mage_checks(w: World, p: Player) -> void:
 	p.cast(3, p.global_position)
 	await _wait(2)
 	_check("Rewind: back where you were, with the health you had", p.global_position.distance_to(past) < 40.0 and p.hp > p.max_hp * 0.9, "%d px, %d hp" % [int(p.global_position.distance_to(past)), int(p.hp)])
+	# low for a while, then rewind: you get the low health back, not a full heal
+	p.hp = p.max_hp * 0.4
+	await _wait(320)
+	p._ult_cd = 0.0
+	var before_rw := p.hp
+	p.cast(3, p.global_position)
+	await _wait(2)
+	_check("Rewind: low for a while -> you keep that health (no free heal)", absf(p.hp - before_rw) < p.max_hp * 0.03, "before %d after %d" % [before_rw, p.hp])
+	p.hp = p.max_hp * 0.4
+	await _wait(300)
+	p.hp = p.max_hp   # healed up in the last moment
+	p._ult_cd = 0.0
+	p.cast(3, p.global_position)
+	await _wait(2)
+	_check("Rewind: you go back to the health you had then, even if it was lower", p.hp < p.max_hp * 0.45, "%d / %d" % [p.hp, p.max_hp])
+	p.hp = p.max_hp
 	p.orders.chronomancer = 50
 	e = await _mage_dummy(w, p, e, 80.0)
 	p._ult_cd = 0.0

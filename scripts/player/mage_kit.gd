@@ -621,7 +621,7 @@ func _rewind() -> void:
 	p._last_cell = p.cell()
 	p.stop()
 	p.target = null
-	p.hp = minf(p.max_hp, maxf(p.hp, float(target[2])) + p.max_hp * 0.15 * p.ult_power)   # mini: +7.5%
+	p.hp = clampf(float(target[2]), 1.0, p.max_hp)   # exactly the health you had back then (more or less than now)
 	for s in ["slow", "root", "stun"]:
 		p.status.erase(s)
 	Effect.burst(p.global_position, Orders.ORDERS.chronomancer.color, 30.0)

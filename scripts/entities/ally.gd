@@ -5,6 +5,8 @@ extends Creature
 ##   bear    tanky, draws enemies onto itself  special: Starquake Maul (leap + stunning slam)
 ##   serpent bites poison and sometimes root   special: Venom Spit (roots, leaves a poison cloud)
 ## Specials fire on their own when a foe is in range; Call the Hunt makes them recharge twice as fast.
+## Summons only fight what you're fighting: something you hit, that hit you, or that hit one of them
+## (Player.is_foe, 10 seconds after the last blow). The Phantom Titan ("hunt") hunts on its own.
 
 const KINDS := {
 	"hunter": {"name": "Star Hunter", "sheet": "skeleton_archer", "hp": 0.5, "dmg": 0.6, "speed": 130.0, "scale": 1.0, "range": 170.0,
@@ -130,6 +132,8 @@ func _after_physics(delta: float) -> void:
 		for e in Skills._enemies(team):   # monsters, and in a 1v1 the other player and their allies
 			if e is Enemy and e.def.get("temper", "") == "passive":
 				continue
+			if not _def.has("hunt") and not p.is_foe(e):   # only what you're fighting (the titan hunts on its own)
+				continue
 			var d: float = e.global_position.distance_to(p.global_position if not _def.has("hunt") else global_position)
 			if d < bd:
 				bd = d
@@ -204,6 +208,10 @@ func _after_physics(delta: float) -> void:
 
 func take_damage(amount: float, attacker: Creature = null, melee: bool = false) -> void:
 	var p := _owner()
+	if p != null and attacker != null and is_instance_valid(attacker) and not dead:
+		p.mark_foe(attacker)
+		if attacker is Player:
+			attacker.mark_foe(self)
 	if p and p.has_milestone("zodiac") and amount > 0.0:
 		amount = maxf(1.0, amount - p.defense() * 0.3)  # shares some of the knight's armor
 	super(amount, attacker, melee)
@@ -346,6 +354,8 @@ func _fairy_tick(p: Player, delta: float) -> void:
 	var bd := float(_def.range)
 	for e in Skills._enemies(team):
 		if e is Enemy and (e.def.get("temper", "") == "passive" or not e.hostile):
+			continue
+		if not p.is_foe(e):
 			continue
 		var d: float = e.global_position.distance_to(global_position)
 		if d < bd and e.global_position.distance_to(p.global_position) < 260.0:

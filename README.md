@@ -290,6 +290,9 @@ Sci-fi world, early game only so far (levels 1-30):
 - **World gear**: ordinary chests out in the world hold a piece of gear 30% of the time (World.WORLD_GEAR in the
   medieval world, the sci-fi gear tiers there). 48 new items: champion / epic uniques and chest gear with bleed,
   stun, poison, lifesteal, crit, thorns and more. Icons are recoloured in tools/art_v2.py (ICON_RECOLORS).
+- **Summons only join your fights**: star companions, fairies, undead, mercenaries and machines attack something only after
+  you hit it, it hits you, or it hits one of them (Player.is_foe, 10s memory). The Phantom Titan still hunts on its own.
+  Test: `ONLY_SUMMON=1`.
 - World events (supply drops, epics) also run during a 1v1's prep phase; they stay off in staging, raids, practice.
 - Test: `ONLY_CONTENT=1`.
 

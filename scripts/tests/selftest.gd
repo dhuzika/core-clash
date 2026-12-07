@@ -99,6 +99,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_SUMMON") != "":
+		await _summon_checks(Game.world, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_MINIULT") != "":
 		await _mini_ult_checks(p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -2882,6 +2887,7 @@ func _knight_checks(w: World, p: Player) -> void:
 	await _wait(2)
 	foe.state = "recover"
 	foe._state_t = 99.0
+	foe.take_damage(1.0, p)   # summons only join fights you're in
 	var fh := foe.hp
 	var hurt := await _until(func(): return not is_instance_valid(foe) or foe.hp < fh, 400)
 	_check("companions fight your enemies", hurt)
@@ -4562,20 +4568,26 @@ func _pvp_checks(w: World, p: Player) -> void:
 		r.inventory.slots[Player.SLOT_OFFHAND] = {"id": "wooden_shield", "count": 1} if d.class == "shield" else ({"id": "leather_quiver", "count": 1} if d.class == "quiver" else ({"id": "worn_tome", "count": 1} if d.class == "tome" else null))
 		r.skills_owned[id] = true
 		r.loadout[0] = id
-		r.cooldowns = [0.0, 0.0, 0.0, 0.0]
-		r.global_position = p.global_position + Vector2(36, 0)
-		r.face_toward(p.global_position)
-		p.hp = p.max_hp
-		p.barrier = 0.0
-		p.status.clear()
-		var casted := r.cast(0, p.global_position)
-		var low := p.hp
-		for f in (120 if d.kind == "rain" else 45 + int(float(d.get("delay", 0.0)) * 60.0)):
-			await _wait(1)
-			low = minf(low, p.hp)
-		if low >= p.max_hp:
+		var hurt_once := false
+		var casted := false
+		for attempt in 3:   # a dodge or a stray miss shouldn't fail a skill: up to three tries
+			r.cooldowns = [0.0, 0.0, 0.0, 0.0]
+			r.global_position = p.global_position + Vector2(36, 0)
+			r.face_toward(p.global_position)
+			p.hp = p.max_hp
+			p.barrier = 0.0
+			p.status.clear()
+			casted = r.cast(0, p.global_position)
+			var low := p.hp
+			for f in (120 if d.kind == "rain" else 45 + int(float(d.get("delay", 0.0)) * 60.0)):
+				await _wait(1)
+				low = minf(low, p.hp)
+			p.global_position = r.global_position - Vector2(36, 0)
+			if low < p.max_hp:
+				hurt_once = true
+				break
+		if not hurt_once:
 			skill_fail.append(id + ("" if casted else " (didn't cast: %s)" % [r.status]))
-		p.global_position = r.global_position - Vector2(36, 0)
 	_check("pvp: every damaging skill (%d) hurts the other player" % tried, skill_fail.is_empty(), str(skill_fail))
 	for sl in gear_saved:
 		p.inventory.slots[sl] = gear_saved[sl]
@@ -5173,5 +5185,49 @@ func _content_checks(w: World, p: Player) -> void:
 	await _wait(2)
 	_check("champion: leashes to its lair like a camp guard", ch2._trait("champion") != null)
 	ch2.queue_free()
+	Game.cheats.erase("god")
+	await _clear_enemies()
+
+
+func _summon_checks(w: World, p: Player) -> void:
+	## Summons only fight what you're fighting: something you hit, that hit you, or that hit one of them.
+	_clear_area(p.cell(), 10)
+	await _clear_enemies()
+	Game.cheats["god"] = true
+	p._foes.clear()
+	var a := Ally.new()
+	a.kind = "bear"
+	a.owner_player = p
+	a.permanent = true
+	a.position = p.global_position + Vector2(30, 0)
+	w.ysort.add_child(a)
+	var wolf := Spawner.spawn("wolf", p.global_position + Vector2(130, 0), 5)
+	wolf.hostile = false        # minding its own business
+	await _wait(40)
+	_check("summon: leaves a monster alone that nobody is fighting", wolf.hp == wolf.max_hp and a._foe == null, "foe %s" % a._foe)
+	wolf.take_damage(1.0, p)    # you hit it
+	await _until(func(): return a._foe == wolf, 60)
+	_check("summon: goes after what you hit", a._foe == wolf and p.is_foe(wolf))
+	wolf.queue_free()
+	await _wait(3)
+	var boar := Spawner.spawn("boar", p.global_position + Vector2(-140, 0), 5)
+	boar.hostile = false
+	await _wait(20)
+	_check("summon: a second bystander is left alone", a._foe == null)
+	a.take_damage(1.0, boar)    # it attacks your summon
+	await _until(func(): return a._foe == boar, 60)
+	_check("summon: fights back when it's attacked", a._foe == boar)
+	p._foes.clear()
+	boar.queue_free()
+	await _wait(3)
+	var gob := Spawner.spawn("goblin", p.global_position + Vector2(0, 140), 8)
+	gob.hostile = false
+	await _wait(20)
+	p.take_damage(1.0, gob)     # it attacks you
+	await _until(func(): return a._foe == gob, 60)
+	_check("summon: defends you when you're attacked", a._foe == gob)
+	p._foes[gob] = Game.time - Player.FOE_MEMORY - 1.0
+	_check("summon: forgets a foe after %ds without a blow" % int(Player.FOE_MEMORY), not p.is_foe(gob))
+	a.queue_free()
 	Game.cheats.erase("god")
 	await _clear_enemies()

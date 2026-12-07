@@ -2944,7 +2944,33 @@ func action_progress() -> float:
 
 
 # ================================================================ health
+# ---- who you're fighting: your summons only go after these (anything you hit, that hit you, or that hit them)
+const FOE_MEMORY := 10.0
+var _foes := {}   # Creature -> Game.time of the last blow either way
+
+
+func mark_foe(e: Creature) -> void:
+	if e == null or not is_instance_valid(e) or e == self:
+		return
+	if e is Ally and e._owner() == self:
+		return
+	_foes[e] = Game.time
+
+
+func is_foe(e: Creature) -> bool:
+	if not _foes.has(e):
+		return false
+	if not is_instance_valid(e) or e.dead or Game.time - float(_foes[e]) > FOE_MEMORY:
+		_foes.erase(e)
+		return false
+	return true
+
+
 func take_damage(amount: float, attacker: Creature = null, melee: bool = false) -> void:
+	if attacker != null and is_instance_valid(attacker) and attacker != self and not dead:
+		mark_foe(attacker)
+		if attacker is Player:
+			attacker.mark_foe(self)
 	var hp0 := hp
 	var was_dead := dead
 	_take_damage(amount, attacker, melee)

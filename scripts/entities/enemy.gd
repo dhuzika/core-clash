@@ -788,6 +788,11 @@ func _teleport_away() -> void:
 func take_damage(amount: float, attacker: Creature = null, melee: bool = false) -> void:
 	if dead:
 		return
+	if attacker != null and is_instance_valid(attacker):
+		if attacker is Player:
+			attacker.mark_foe(self)
+		elif attacker is Ally and attacker._owner() != null:
+			attacker._owner().mark_foe(self)
 	if disguised:
 		_wake()
 	if _invuln > 0.0 and amount > 0.0:

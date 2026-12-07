@@ -287,7 +287,17 @@ const O_ARMORY_SEALED := 169
 const O_ARMORY := 170
 const O_ARMORY_OPEN := 171
 const O_CHITIN_WALL := 172
-const OBJECT_COUNT := 172
+const O_TREASURE_SEALED := 173
+const O_LAIR_CHEST := 174
+const O_CASTLE_TOWER := 175
+const O_BANNER := 176
+const O_CAULDRON := 177
+const O_THRONE := 178
+const O_STAKE_WALL := 179
+const O_SCRAP_WALL := 180
+const O_COMMS_DISH := 181
+const O_MINE_ENTRANCE := 182
+const OBJECT_COUNT := 182
 
 # block:    can't walk through
 # harvest:  right-click to gather. tool "" = bare hands. becomes = object left behind (0 = nothing)
@@ -528,6 +538,20 @@ const OBJECTS := {
 	O_ARMORY: {"name": "armory locker", "block": true, "chest": true, "scrate": true, "armory": true, "light": 0.6, "color": Color(0.3, 0.9, 0.5)},
 	O_ARMORY_OPEN: {"name": "empty armory locker", "block": true, "color": Color(0.32, 0.36, 0.34)},
 	O_CHITIN_WALL: {"name": "chitin wall", "block": true, "color": Color(0.48, 0.42, 0.22)},
+	# ---- champion lairs: the hoard is locked until the lair's champion falls
+	O_TREASURE_SEALED: {"name": "locked hoard", "block": true, "sealed": true, "light": 0.4, "color": Color(0.8, 0.6, 0.2),
+		"sealed_hint": "Chained shut: defeat this lair's champion and it opens.",
+		"sealed_msg": "Chained shut. Defeat the champion that guards this lair and the chains fall away."},
+	O_LAIR_CHEST: {"name": "champion's hoard", "block": true, "chest": true, "lair": true, "light": 0.8, "color": Color(1.0, 0.8, 0.3)},
+	# ---- constructions
+	O_CASTLE_TOWER: {"name": "castle tower", "block": true, "color": Color(0.55, 0.55, 0.6)},
+	O_BANNER: {"name": "banner", "block": false, "deco": true, "color": Color(0.7, 0.2, 0.2)},
+	O_CAULDRON: {"name": "bubbling cauldron", "block": true, "light": 0.6, "color": Color(0.4, 0.9, 0.3)},
+	O_THRONE: {"name": "throne", "block": true, "color": Color(0.7, 0.55, 0.2)},
+	O_STAKE_WALL: {"name": "stake wall", "block": true, "color": Color(0.5, 0.35, 0.2)},
+	O_SCRAP_WALL: {"name": "scrap barricade", "block": true, "color": Color(0.45, 0.42, 0.38)},
+	O_COMMS_DISH: {"name": "comms dish", "block": true, "light": 0.3, "color": Color(0.7, 0.72, 0.75)},
+	O_MINE_ENTRANCE: {"name": "old mine shaft", "block": true, "color": Color(0.35, 0.25, 0.15)},
 	# ---- dungeons
 	O_DUNGEON_ENTRANCE: {"name": "dungeon entrance", "block": true, "dungeon": "enter", "light": 0.6, "color": Color(0.35, 0.33, 0.4)},
 	O_DUNGEON_EXIT: {"name": "stairs up", "block": false, "dungeon": "exit", "light": 0.9, "color": Color(0.8, 0.75, 0.6)},

@@ -153,6 +153,7 @@ var _regrow_tick := 0.0
 
 var kind := "medieval"   # which world this is (Defs.WORLDS)
 var supply_drop: SupplyDrop = null   # the sci-fi world's supply drop event
+var epic_hunt: EpicHunt = null       # roaming epic monsters (both worlds)
 
 
 func generate(seed: int, w: int, h: int, p_kind: String = "") -> void:
@@ -166,6 +167,9 @@ func generate(seed: int, w: int, h: int, p_kind: String = "") -> void:
 	if kind == "scifi":   # supply drops come down around you now and then
 		supply_drop = SupplyDrop.new()
 		add_child(supply_drop)
+	if kind in ["medieval", "scifi"]:
+		epic_hunt = EpicHunt.new()
+		add_child(epic_hunt)
 
 	ground_layer = TileMapLayer.new()
 	ground_layer.tile_set = _ground_tileset()
@@ -676,8 +680,10 @@ const LOOT := {
 
 
 func unseal_near(c: Vector2i, r: int = 18) -> int:
-	## A base's core was taken (console hacked, hive heart killed): its sealed armories open.
+	## A base's core was taken (console hacked, hive heart killed) or a lair's champion fell: its sealed
+	## armories / locked hoards open.
 	var n := 0
+	var hoards := 0
 	for y in range(c.y - r, c.y + r + 1):
 		for x in range(c.x - r, c.x + r + 1):
 			var a := Vector2i(x, y)
@@ -685,6 +691,12 @@ func unseal_near(c: Vector2i, r: int = 18) -> int:
 				set_object(a, Defs.O_ARMORY)
 				Effect.burst(cell_pos(a), Color(0.3, 1.0, 0.5), 30.0)
 				n += 1
+			elif get_object(a) == Defs.O_TREASURE_SEALED:
+				set_object(a, Defs.O_LAIR_CHEST)
+				Effect.burst(cell_pos(a), Color(1.0, 0.85, 0.3), 30.0)
+				hoards += 1
+	if hoards > 0:
+		Game.message("The chains fall away: the champion's hoard is open! Right click to loot.", Color(1, 0.85, 0.35))
 	if n > 0:
 		Game.message("The seals release: %d armory %s open! Right click to loot." % [n, "locker is" if n == 1 else "lockers are"], Color(0.4, 1, 0.6))
 	return n
@@ -702,10 +714,10 @@ const SCIFI_LOOT := {
 # a lucky crate also holds a piece of gear
 const SCIFI_GEAR := {1: ["scrap_talons", "scrap_glaive", "scrap_blaster", "circuit_focus", "fiber_whip", "scrap_plate", "scavenger_rig", "mag_boots", "circuit_ring",
 		"scrap_katana", "scrap_knuckles", "scrap_rifle", "scrap_smg", "scrap_launcher", "scrap_projector", "repair_kit", "emp_grenade",
-		"scrap_carbine", "scrap_shotgun", "scrap_minigun", "scrap_flamer", "scrap_drone", "scrap_walker", "scrap_copter", "scrap_riot_shield", "frag_grenade", "field_medkit"],
+		"scrap_carbine", "scrap_shotgun", "scrap_minigun", "scrap_flamer", "scrap_drone", "scrap_walker", "scrap_copter", "scrap_riot_shield", "frag_grenade", "field_medkit", "relay_carbine"],
 	2: ["servo_claws", "arc_glaive", "pulse_rifle", "charged_focus", "shock_lash", "synth_shell", "synth_plating", "psi_ring", "xeno_striders",
 		"servo_saber", "hydraulic_fist", "rail_carbine", "pulse_smg", "rocket_pod", "shield_emitter", "stealth_suit", "thruster_boots", "overclock_chip",
-		"legion_carbine", "combat_shotgun", "assault_minigun", "napalm_projector", "assault_drone", "combat_mech_bot", "strike_gunship", "legion_shield", "trooper_armor", "combat_stim"],
+		"legion_carbine", "combat_shotgun", "assault_minigun", "napalm_projector", "assault_drone", "combat_mech_bot", "strike_gunship", "legion_shield", "trooper_armor", "combat_stim", "salvaged_railgun"],
 	3: ["chitin_rippers", "crystal_glaive", "acid_blaster", "psi_crystal", "acid_tendril", "chitin_carapace", "chitin_suit", "crystal_edge",
 		"chitin_crusher", "xeno_railgun", "acid_smg", "hive_launcher", "crystal_aegis", "combat_chassis", "heavy_blaster", "acid_scattergun",
 		"plasma_gatling", "spore_torch", "chitin_bulwark", "hive_drone_rig", "chitin_golem", "xeno_bomber", "engineer_rig", "medal_of_valor", "targeting_chip"]}
@@ -842,6 +854,10 @@ func open_chest(c: Vector2i) -> Array:
 				Game.message("The supply drop held %s! (only found in supply drops)" % Items.name_of(ex_s), Color(1, 0.8, 0.3))
 		set_object(c, Defs.O_SUPPLY_CRATE_OPEN)
 		return got_s
+	if od.get("lair", false):
+		var got_l := _roll_lair(level_at(c))
+		set_object(c, Defs.O_CHEST_OPEN)
+		return got_l
 	if od.has("dchest"):
 		var got_d := Dungeons.roll_chest(String(od.dchest))
 		var dg := layout.dungeon_at(c)
@@ -854,6 +870,19 @@ func open_chest(c: Vector2i) -> Array:
 	return got
 
 
+# Gear that turns up out in the world (chests, champions, epics): never the dungeon-only pieces.
+const WORLD_GEAR := ["serrated_sword", "studded_club", "rangers_shortbow", "poachers_longbow", "siege_crossbow", "pilgrim_staff",
+	"glass_wand", "bone_runes", "brigand_knife", "ironbound_shield", "scout_ring", "old_soldiers_mail", "thorn_scepter",
+	"sacrificial_dagger", "stone_sling", "hunters_spear"]
+const WORLD_GEAR_CHANCE := 0.3     # an ordinary chest out in the world holds a piece of gear this often
+
+
+func roll_world_gear(lvl: int) -> String:
+	if kind == "scifi":
+		return scifi_gear(scifi_tier(lvl), true)
+	return WORLD_GEAR[randi() % WORLD_GEAR.size()]
+
+
 func _roll_loot(lvl: int) -> Array:
 	var tier := 1 if lvl < 25 else (2 if lvl < 50 else (3 if lvl < 70 else 4))
 	var table: Array = LOOT[tier].duplicate()
@@ -864,6 +893,31 @@ func _roll_loot(lvl: int) -> Array:
 		var n := randi_range(int(e[1]), int(e[2]))
 		if n > 0:
 			got.append([e[0], n])
+	if randf() < WORLD_GEAR_CHANCE:
+		got.append([roll_world_gear(lvl), 1])
+	return got
+
+
+func _roll_lair(lvl: int) -> Array:
+	## A champion's hoard: a rich chest's worth of materials and coins plus two pieces of gear.
+	var got := []
+	if kind == "scifi":
+		got = _roll_scifi_loot(lvl, true).filter(func(e): return not is_equipment(String(e[0])))
+	else:
+		var tier := 1 if lvl < 25 else (2 if lvl < 50 else (3 if lvl < 70 else 4))
+		var table: Array = LOOT[tier].duplicate()
+		table.shuffle()
+		for e in table.slice(0, 4):
+			got.append([e[0], randi_range(maxi(1, int(e[1])), int(e[2])) * 2])
+		got.append(["coins", randi_range(40, 90)])
+	var a := roll_world_gear(lvl)
+	var b := roll_world_gear(lvl)
+	for i in 6:
+		if b != a:
+			break
+		b = roll_world_gear(lvl)
+	got.append([a, 1])
+	got.append([b, 1])
 	return got
 
 

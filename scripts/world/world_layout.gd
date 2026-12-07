@@ -672,6 +672,14 @@ func _lake_at(c: Vector2i) -> bool:
 	return n_lake.get_noise_2d(c.x, c.y) > 0.5 or _near_river(Vector2(c), 3.5)
 
 
+const GUARANTEED := {   # [structure, how many] placed first, so every world has them
+	"medieval": [["castle_ruins", 1], ["bandit_fort", 1], ["goblin_stronghold", 1], ["witch_hut", 1], ["gorehorn_wallow", 1],
+		["greymane_den", 1], ["watch_fort", 2], ["old_mine", 1]],
+	"scifi": [["military_base", 3], ["research_station", 3], ["hive_citadel", 2], ["raider_fortress", 1], ["mech_graveyard", 1],
+		["stalker_den", 1], ["fungal_heart", 1], ["comms_relay", 2]],
+}
+
+
 func _place_pois() -> void:
 	pois.clear()
 	poi_chunks.clear()
@@ -696,26 +704,25 @@ func _place_pois() -> void:
 				by_biome[biome[i]] = []
 			by_biome[biome[i]].append(i)
 	var counts_by_type := {}
-	# the sci-fi world's big bases: always a few of each (the random pick could skip them)
-	if kind == "scifi":
-		for g in [["military_base", 3], ["research_station", 3], ["hive_citadel", 2]]:
-			var d: Dictionary = Structures.DEFS[g[0]]
-			for b in d.biomes:
-				var cells: Array = by_biome.get(b, [])
-				var n := 0
-				for attempt in 600:
-					if n >= int(g[1]) or cells.is_empty():
-						break
-					var i: int = cells[srng.randi() % cells.size()]
-					var cell := Vector2i(i % cw, i / cw) * SCALE + Vector2i(SCALE / 2, SCALE / 2)
-					var lvl := bilinear(level, Vector2(cell))
-					if lvl < d.lvl[0] or lvl > d.lvl[1] or _lake_at(cell) or Vector2(cell).distance_to(Vector2(spawn_cell)) < 40.0:
-						continue
-					if not _spacing_ok(g[0], cell):
-						continue
-					_add_poi(g[0], cell, srng)
-					counts_by_type[g[0]] = counts_by_type.get(g[0], 0) + 1
-					n += 1
+	# big bases and champion lairs: always a few of each (the random pick could skip them)
+	for g in GUARANTEED.get(kind, []):
+		var d: Dictionary = Structures.DEFS[g[0]]
+		for b in d.biomes:
+			var cells: Array = by_biome.get(b, [])
+			var n := 0
+			for attempt in 600:
+				if n >= int(g[1]) or cells.is_empty():
+					break
+				var i: int = cells[srng.randi() % cells.size()]
+				var cell := Vector2i(i % cw, i / cw) * SCALE + Vector2i(SCALE / 2, SCALE / 2)
+				var lvl := bilinear(level, Vector2(cell))
+				if lvl < d.lvl[0] or lvl > d.lvl[1] or _lake_at(cell) or Vector2(cell).distance_to(Vector2(spawn_cell)) < 40.0:
+					continue
+				if not _spacing_ok(g[0], cell):
+					continue
+				_add_poi(g[0], cell, srng)
+				counts_by_type[g[0]] = counts_by_type.get(g[0], 0) + 1
+				n += 1
 	for b in by_biome:
 		var cells: Array = by_biome[b]
 		var budget := cells.size() / (40 if b in [Defs.B_FOREST, Defs.B_COLONY] else (60 if b == Defs.B_XENO else 200))

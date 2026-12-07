@@ -5,3 +5,4 @@
 .preview/
 # exported games (too big for git; published as GitHub Releases instead)
 build/
+__pycache__/

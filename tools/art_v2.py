@@ -1225,6 +1225,47 @@ def build_custom_humans():
     return list(CUSTOM_HUMANS)
 
 
+
+NEW_HUMANOIDS = {   # sheet: (palette, humanoid2 extras) -- drawn with the v2 body + gen_art's extras
+    "castle_guard": ({"skin": "f1c27d", "hair": "5a3a1e", "shirt": "8a8e96", "pants": "4a4a52", "boots": "2a2a30"},
+                     {"helmet": "c8ccd4", "visor": "1a1a1e", "tabard": "2a4a9a", "emblem": "f0c040", "weapon": "spear"}),
+    "castle_archer": ({"skin": "f1c27d", "hair": "6a4a2a", "shirt": "6a6e76", "pants": "3e3e46", "boots": "2a2a30"},
+                      {"hood": "2a4a9a", "tabard": "2a4a9a", "emblem": "f0c040", "weapon": "bow"}),
+    "black_knight": ({"skin": "2a2a30", "hair": "26262c", "shirt": "2e2e36", "pants": "1e1e24", "boots": "141418"},
+                     {"helmet": "3a3a44", "visor": "0a0a0e", "spikes": True, "plume": "a01a1a", "pauldrons": "4a4a56",
+                      "glow_eyes": "ff3020", "weapon": "sword"}),
+    "bandit_warlord": ({"skin": "d8a070", "hair": "3a2a1a", "shirt": "6a2a1a", "pants": "3a2a1a", "boots": "1e140c"},
+                       {"hat": "4a3018", "pauldrons": "a07848", "weapon": "club"}),
+    "goblin_king": ({"skin": "5a9a3a", "hair": "3a6a24", "shirt": "6a3a8a", "pants": "4a2a5a", "boots": "2a1a14"},
+                    {"ears": True, "crown": "f0c040", "tusks": "f0ecd8", "weapon": "club"}),
+    "bog_witch": ({"skin": "8aa070", "hair": "2a2a2a", "shirt": "3a4a2a", "pants": "2a3a1e", "boots": "1a1a14"},
+                  {"hat": "2a3a1e", "glow_eyes": "c0ff60", "weapon": "staff", "orb": "80ff60"}),
+    "raider_king": ({"skin": "c89070", "hair": "2a1a14", "shirt": "5a3a2a", "pants": "3a3030", "boots": "1e1a1a"},
+                    {"helmet": "6a5a4a", "visor": "ff3020", "pauldrons": "8a8a8a", "fur": True}),
+}
+
+
+def build_new_humanoids():
+    global OPTS
+    out = []
+    for name, (pal, opts) in NEW_HUMANOIDS.items():
+        P = {k: hexc(v) for k, v in pal.items()}
+        O = {k: (hexc(v) if isinstance(v, str) and k not in ("weapon",) else v) for k, v in opts.items()}
+        G.rnd.seed(rng(name).randrange(1 << 30))
+        OPTS = O
+
+        def draw(img, d, f, P=P, O=O):
+            draw_humanoid_v2(img, P, d, f, O.get("skel", False))
+            G.extras(img, d, f, P, O)
+        try:
+            sheet = G.build_sheet(draw)
+        finally:
+            OPTS = {}
+        sheet.save(os.path.join(CREATURE_SRC, name + ".png"))
+        out.append(name)
+    return out
+
+
 def build_creatures(only=None):
     n = 0
     for f in sorted(os.listdir(CREATURE_SRC)):
@@ -1236,6 +1277,328 @@ def build_creatures(only=None):
     return n
 
 
+ICON_RECOLORS = {   # new item: (icon it's recoloured from, hue shift in degrees, saturation x, brightness x)
+    "gorehorn_lance": ("glacier_spear", 180, 1.10, 0.95),
+    "tusk_charm": ("amulet_of_bones", 20, 1.00, 1.00),
+    "greymane_fang": ("icicle_dagger", 0, 0.20, 1.05),
+    "greymane_pelt": ("bear_hide_armor", 0, 0.15, 1.20),
+    "black_blade": ("crypt_blade", 0, 0.10, 0.45),
+    "black_plate": ("chainmail", 0, 0.10, 0.45),
+    "warlord_cleaver": ("frost_axe", 190, 1.00, 0.90),
+    "warlords_signet": ("ring_might", 0, 1.00, 1.00),
+    "kings_cudgel": ("mammoth_maul", 70, 1.20, 0.90),
+    "goblin_crown": ("crown_of_the_hollow", 60, 1.00, 0.90),
+    "witchwood_staff": ("oak_staff", 100, 1.20, 0.85),
+    "hex_ring": ("ring_warding", 120, 1.20, 1.00),
+    "colossus_maul": ("mammoth_maul", 60, 1.10, 1.05),
+    "colossus_seed": ("amulet_of_bones", 90, 1.30, 1.00),
+    "lunar_fang": ("fang_knife", 200, 0.60, 1.15),
+    "moonhide_armor": ("werewolf_armor", 200, 0.50, 1.10),
+    "wyvern_longbow": ("antler_longbow", 90, 1.30, 0.95),
+    "wyvern_scale_mail": ("scale_armor", 90, 1.30, 0.95),
+    "serrated_sword": ("iron_sword", 0, 0.80, 1.00),
+    "studded_club": ("spiked_club", 20, 1.00, 0.90),
+    "rangers_shortbow": ("caribou_bow", 80, 1.00, 1.00),
+    "poachers_longbow": ("antler_longbow", 30, 0.90, 0.90),
+    "siege_crossbow": ("frost_crossbow", 180, 0.60, 0.90),
+    "pilgrim_staff": ("oak_staff", 30, 0.80, 1.05),
+    "glass_wand": ("frost_wand", 0, 0.30, 1.20),
+    "bone_runes": ("frost_runes", 160, 0.40, 1.10),
+    "brigand_knife": ("fang_knife", 0, 0.60, 0.90),
+    "ironbound_shield": ("iron_shield", 30, 1.00, 0.85),
+    "scout_ring": ("ring_swiftness", 100, 1.00, 1.00),
+    "old_soldiers_mail": ("chainmail", 30, 0.60, 0.85),
+    "thorn_scepter": ("frost_scepter", 100, 1.00, 0.85),
+    "sacrificial_dagger": ("embalming_dagger", 300, 1.10, 0.90),
+    "stone_sling": ("frost_sling", 180, 0.40, 0.90),
+    "hunters_spear": ("glacier_spear", 180, 0.60, 0.90),
+    "raider_kings_scattergun": ("combat_shotgun", 330, 1.20, 1.00),
+    "raider_plate": ("alloy_plate", 30, 0.80, 0.90),
+    "titan_fist": ("chitin_crusher", 30, 1.00, 0.95),
+    "titan_core": ("circuit_ring", 30, 1.00, 1.00),
+    "prime_rippers": ("chitin_rippers", 260, 1.20, 1.00),
+    "stalker_shroud": ("stealth_suit", 260, 1.20, 0.90),
+    "matriarch_lash": ("acid_tendril", 60, 1.10, 1.00),
+    "spore_heart": ("wardens_heart", 90, 1.20, 1.00),
+    "leviathan_glaive": ("crystal_glaive", 230, 1.30, 0.90),
+    "void_heart": ("wardens_heart", 230, 1.30, 0.80),
+    "warmech_gatling": ("plasma_gatling", 160, 1.00, 0.90),
+    "warmech_plating": ("alloy_plate", 160, 1.00, 0.80),
+    "relay_carbine": ("legion_carbine", 180, 1.00, 1.00),
+    "salvaged_railgun": ("xeno_railgun", 0, 0.40, 0.90),
+}
+
+
+def recolor_icon(src, hue, sat, val):
+    out = src.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            h, s_, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            h = (h + hue / 360.0) % 1.0
+            s_ = min(1.0, s_ * sat)
+            v = min(1.0, v * val)
+            rr, gg, bb = colorsys.hsv_to_rgb(h, s_, v)
+            px[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), a)
+    return out
+
+
+def build_icons():
+    d = os.path.join(ASSETS, "items")
+    for k, (base, hue, sat, val) in ICON_RECOLORS.items():
+        src = Image.open(os.path.join(d, base + ".png")).convert("RGBA")
+        recolor_icon(src, hue, sat, val).save(os.path.join(d, k + ".png"))
+    return len(ICON_RECOLORS)
+
+
+
+# ================================================================= construction props (new object ids)
+IRON = [hexc(c) for c in ("1e1e24", "34343c", "4e4e58", "6e6e7a", "9a9aa6")]
+GOLD = [hexc(c) for c in ("5a3a08", "8a6010", "c8961e", "f0c040", "fff0a0")]
+WOOD = [hexc(c) for c in ("2e1c10", "4a2e1a", "6b4423", "8a5a30", "a8743f")]
+CASTLE = [hexc(c) for c in ("34343c", "4c4c56", "686874", "868692", "a6a6b0", "c8c8d0")]
+
+
+def _rect(img, x0, y0, x1, y1, c):
+    px = img.load()
+    for y in range(max(0, y0), min(img.height, y1 + 1)):
+        for x in range(max(0, x0), min(img.width, x1 + 1)):
+            px[x, y] = c
+
+
+def _box(img, x0, y0, x1, y1, pal, seed, grain=0.12):
+    """A lit box: top face light, front shaded left-to-right."""
+    r = random.Random(seed)
+    px = img.load()
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            t = (x - x0) / max(1, x1 - x0)
+            v = 0.75 - t * 0.35 + (r.random() - 0.5) * grain
+            px[x, y] = pick(pal, max(0, min(0.99, v)))
+
+
+def chest_body(img, seed, wood=WOOD, band=IRON):
+    _box(img, 18, 42, 45, 58, wood, seed)                    # body
+    _box(img, 18, 34, 45, 42, [shade(c, 1.12) for c in wood], seed + "l")   # lid
+    _rect(img, 18, 42, 45, 42, wood[0])                      # lid seam
+    for x0 in (21, 41):                                      # iron bands
+        _rect(img, x0, 34, x0 + 2, 58, band[2]); _rect(img, x0, 34, x0, 58, band[3])
+    _rect(img, 18, 57, 45, 58, band[1])
+
+
+def s_treasure_sealed():
+    sh = ground_shadow(32, 59, 16, 3.5)
+    img = new()
+    chest_body(img, "hoard")
+    px = img.load()
+    for t in range(30):                                      # two chains crossing
+        for (x0, y0, dx) in ((17, 35, 1), (46, 35, -1)):
+            x, y = x0 + dx * t, y0 + int(t * 0.75)
+            if 16 <= x <= 47 and y <= 58 and t % 3 != 2:
+                px[x, y] = IRON[3] if t % 3 == 0 else IRON[2]
+                px[x, min(63, y + 1)] = IRON[1]
+    _rect(img, 29, 44, 34, 50, GOLD[2]); _rect(img, 29, 44, 34, 44, GOLD[3]); _rect(img, 31, 41, 32, 43, GOLD[1])   # padlock
+    px[31, 47] = GOLD[0]; px[32, 47] = GOLD[0]; px[31, 48] = GOLD[0]
+    outline(img)
+    return compose(sh, img)
+
+
+def s_lair_chest():
+    sh = ground_shadow(32, 59, 17, 3.5)
+    img = new()
+    chest_body(img, "lairc", band=GOLD)
+    px = img.load()
+    r = rng("coins")
+    for _ in range(26):                                      # coins spilling in front
+        x, y = r.randint(14, 49), r.randint(56, 62)
+        px[x, y] = GOLD[3]; px[min(63, x + 1), y] = GOLD[2]
+    for (x, y) in ((24, 33), (30, 31), (36, 32), (40, 30)):  # glint
+        px[x, y] = GOLD[4]; px[x, y - 1] = hexc("ffffff")
+    outline(img)
+    return compose(sh, img)
+
+
+def s_castle_tower():
+    sh = ground_shadow(32, 60, 17, 4)
+    img = new()
+    px = img.load()
+    r = rng("tower")
+    for y in range(6, 62):                                   # round stone tower, brick courses
+        for x in range(17, 47):
+            t = (x - 17) / 29
+            v = 0.82 - abs(t - 0.3) * 0.9 + (r.random() - 0.5) * 0.08
+            if y % 6 == 0 or (x + (3 if (y // 6) % 2 else 0)) % 8 == 0:
+                v -= 0.22
+            px[x, y] = pick(CASTLE, max(0, min(0.99, v)))
+    for x0 in range(15, 49, 6):                              # crenellations
+        _rect(img, x0, 1, x0 + 3, 6, CASTLE[3]); _rect(img, x0, 1, x0 + 3, 1, CASTLE[4])
+    _rect(img, 15, 6, 48, 8, CASTLE[2]); _rect(img, 15, 6, 48, 6, CASTLE[4])
+    _rect(img, 31, 18, 32, 26, CASTLE[0])                    # arrow slit
+    _rect(img, 27, 48, 36, 61, hexc("1a1410")); _rect(img, 27, 47, 36, 47, CASTLE[1])   # doorway
+    outline(img)
+    return compose(sh, img)
+
+
+def s_banner():
+    sh = ground_shadow(32, 60, 6, 2)
+    img = new()
+    cylinder(img, 31, 32, 14, 60, WOOD, "pole", lines=False)
+    px = img.load()
+    RED = [hexc(c) for c in ("4a0c10", "7a161c", "a8222a", "d03a3a")]
+    for y in range(16, 44):                                  # cloth with a swallow-tail
+        for x in range(33, 47):
+            if y > 38 and abs(x - 40) < (y - 38):
+                continue
+            wave = math.sin(y * 0.35 + x * 0.2)
+            px[x, y] = RED[1 + int((wave + 1) * 1.2) if x > 34 else 0]
+    for (x, y) in ((39, 24), (40, 23), (41, 24), (40, 25), (40, 26), (39, 27), (41, 27)):   # gold crest
+        px[x, y] = GOLD[3]
+    px[31, 13] = GOLD[3]; px[32, 13] = GOLD[2]; px[31, 12] = GOLD[4]
+    outline(img)
+    return compose(sh, img)
+
+
+def s_cauldron():
+    sh = ground_shadow(32, 60, 14, 3)
+    img = new()
+    px = img.load()
+    for (x, y) in ((22, 58), (23, 59), (41, 58), (40, 59), (31, 59), (32, 59)):   # legs
+        px[x, y] = IRON[1]
+    for y in range(42, 58):                                  # pot
+        for x in range(18, 46):
+            k = ((x + 0.5 - 32) / 14) ** 2 + ((y + 0.5 - 48) / 10) ** 2
+            if k <= 1:
+                px[x, y] = pick(IRON, 0.65 - (x - 18) / 28 * 0.5 - (0.15 if y > 53 else 0))
+    for x in range(18, 46):                                  # rim
+        px[x, 42] = IRON[4] if x < 30 else IRON[3]
+    G = [hexc(c) for c in ("1a5a1a", "2e8a2a", "50c040", "a0ff70")]
+    for y in range(43, 47):
+        for x in range(20, 44):
+            if ((x - 32) / 12) ** 2 + ((y - 44.5) / 2.2) ** 2 <= 1:
+                px[x, y] = G[1 + (x * 3 + y) % 3]
+    for (x, y, rr) in ((27, 39, 2), (36, 37, 2), (31, 33, 1)):   # bubbles
+        for yy in range(y - rr, y + rr + 1):
+            for xx in range(x - rr, x + rr + 1):
+                if (xx - x) ** 2 + (yy - y) ** 2 <= rr * rr:
+                    px[xx, yy] = G[3] if yy < y else G[2]
+    for x in (26, 30, 34, 38):                               # fire below
+        px[x, 60] = hexc("ff8020"); px[x + 1, 59] = hexc("ffd040")
+    outline(img)
+    return compose(sh, img)
+
+
+def s_throne():
+    sh = ground_shadow(32, 60, 14, 3.5)
+    img = new()
+    _box(img, 20, 10, 43, 50, GOLD[:4], "back")               # high back
+    _box(img, 23, 14, 40, 44, [hexc(c) for c in ("4a0c10", "7a161c", "a8222a", "c8303a")], "cush")
+    _box(img, 17, 44, 46, 60, GOLD[:4], "seat")
+    _rect(img, 17, 44, 46, 45, GOLD[4])
+    for x0 in (16, 44):                                      # arm rests
+        _box(img, x0, 36, x0 + 3, 50, GOLD[:4], "arm%d" % x0)
+    for (x, y) in ((31, 6), (32, 6), (31, 7), (32, 7), (27, 8), (36, 8)):
+        img.putpixel((x, y), GOLD[3])
+    img.putpixel((31, 9), hexc("d03040")); img.putpixel((32, 9), hexc("d03040"))
+    outline(img)
+    return compose(sh, img)
+
+
+def s_palisade():
+    sh = ground_shadow(32, 61, 17, 3)
+    img = new()
+    px = img.load()
+    for i, x0 in enumerate((16, 24, 32, 40)):                # sharpened logs
+        top = 18 + (i * 5) % 7
+        for y in range(top, 62):
+            for x in range(x0, x0 + 8):
+                t = (x - x0) / 7
+                if y < top + 5 and abs(x - (x0 + 3.5)) > (y - top) * 0.8:
+                    continue
+                v = 0.85 - t * 0.7 + (0.08 if (x * 7 + y) % 11 == 0 else 0)
+                px[x, y] = pick(WOOD, max(0, min(0.99, v)))
+    for x in range(16, 48):                                  # rope band
+        px[x, 40] = hexc("c8a060"); px[x, 41] = hexc("8a6a3a")
+    outline(img)
+    return compose(sh, img)
+
+
+def s_scrap_wall():
+    sh = ground_shadow(32, 61, 17, 3)
+    img = new()
+    px = img.load()
+    r = rng("scrapwall")
+    plates = [(16, 26, 30, 61), (28, 22, 40, 61), (38, 28, 47, 61)]
+    RUST = [hexc(c) for c in ("2a1e18", "5a3a26", "8a5a3a", "a87850")]
+    for k, (x0, y0, x1, y1) in enumerate(plates):            # welded sheets
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                t = (x - x0) / max(1, x1 - x0)
+                v = 0.8 - t * 0.45 + (r.random() - 0.5) * 0.1
+                c = pick(IRON, max(0, min(0.99, v)))
+                if r.random() < 0.08:
+                    c = RUST[r.randint(1, 3)]
+                px[x, y] = c
+        for x in range(x0 + 2, x1, 4):                       # rivets
+            px[x, y0 + 2] = IRON[4]
+    for x in range(16, 48):                                  # hazard stripe
+        for y in (48, 49, 50):
+            px[x, y] = hexc("e0b020") if ((x + y) // 3) % 2 else hexc("1a1a1a")
+    outline(img)
+    return compose(sh, img)
+
+
+def s_comms_dish():
+    sh = ground_shadow(32, 60, 13, 3)
+    img = new()
+    px = img.load()
+    for t in range(18):                                      # tripod
+        for (x0, dx) in ((32, -0.5), (32, 0.5), (32, 0.0)):
+            px[int(x0 + dx * t), 42 + t] = IRON[2]
+    for y in range(12, 44):                                  # tilted dish
+        for x in range(14, 50):
+            k = ((x + 0.5 - 32) / 17) ** 2 + ((y + 0.5 - 28) / 14) ** 2
+            if k <= 1:
+                v = 0.85 - k * 0.4 - (x - 14) / 36 * 0.25
+                px[x, y] = pick([hexc(c) for c in ("5a5e66", "8a8e96", "b4b8c0", "dcdfe4")], max(0, min(0.99, v)))
+    for t in range(9):
+        px[32 + t // 3, 28 - t] = IRON[1]
+    px[35, 19] = hexc("ff3030"); px[35, 18] = hexc("ffb0b0")
+    outline(img)
+    return compose(sh, img)
+
+
+def s_mine_entrance():
+    sh = ground_shadow(32, 61, 18, 3)
+    img = new()
+    facet_rock(img, [(32, 48, 17, 13), (22, 42, 9, 8), (42, 42, 9, 8)], STONE, 4242, facets=10)
+    px = img.load()
+    for y in range(40, 62):                                  # dark shaft
+        for x in range(25, 39):
+            if y > 40 + abs(x - 31.5) * 0.4:
+                px[x, y] = hexc("100c0a")
+    for y in range(36, 62):                                  # timber frame
+        for x in (23, 24, 39, 40):
+            px[x, y] = WOOD[3] if x in (23, 39) else WOOD[1]
+    _rect(img, 21, 35, 42, 37, WOOD[2]); _rect(img, 21, 35, 42, 35, WOOD[4])
+    for x in range(27, 37, 1):                               # rails
+        if x in (28, 35):
+            for y in range(52, 62):
+                px[x, y] = IRON[3]
+    for y in range(53, 62, 3):
+        _rect(img, 27, y, 36, y, WOOD[1])
+    outline(img)
+    return compose(sh, img)
+
+
+NEW_OBJECTS = {   # object id -> painter (appended after gen_art's columns)
+    173: s_treasure_sealed, 174: s_lair_chest, 175: s_castle_tower, 176: s_banner, 177: s_cauldron,
+    178: s_throne, 179: s_palisade, 180: s_scrap_wall, 181: s_comms_dish, 182: s_mine_entrance,
+}
+
+
 def build_objects(only=None):
     path = os.path.join(ASSETS, "objects.png")
     atlas = Image.open(path).convert("RGBA")
@@ -1245,6 +1608,16 @@ def build_objects(only=None):
         i = OBJECT_NAMES.index(name)
         atlas.paste(Image.new("RGBA", (64, 64)), (i * 64, 0))
         atlas.paste(fn(), (i * 64, 0))
+    need = max(NEW_OBJECTS) * 64
+    if atlas.width < need:                   # grow the atlas for the new ids
+        bigger = Image.new("RGBA", (need, 64))
+        bigger.paste(atlas, (0, 0))
+        atlas = bigger
+    for oid, fn in NEW_OBJECTS.items():
+        if only and oid not in only:
+            continue
+        atlas.paste(Image.new("RGBA", (64, 64)), ((oid - 1) * 64, 0))
+        atlas.paste(fn(), ((oid - 1) * 64, 0))
     atlas.save(path)
     return atlas
 
@@ -1264,7 +1637,7 @@ def preview(out, names, before=None):
 if __name__ == "__main__":
     args = sys.argv[1:]
     if "--humanoids" in args:     # re-render the humanoid bodies into art_src (then run without flags)
-        ch = build_humanoids() + build_custom_humans()
+        ch = build_humanoids() + build_custom_humans() + build_new_humanoids()
         print("humanoid sheets:", len(ch), " ".join(sorted(ch)))
         sys.exit(0)
     if "--preview" in args:
@@ -1276,4 +1649,5 @@ if __name__ == "__main__":
     build_edges(g)
     build_objects()
     n = build_creatures()
-    print("art v2: ground, edges, %d objects, %d creature sheets" % (len(NATURE), n))
+    ni = build_icons()
+    print("art v2: ground, edges, %d objects, %d creature sheets, %d icons" % (len(NATURE), n, ni))

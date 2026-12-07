@@ -2841,7 +2841,7 @@ func inspect(m: Vector2) -> void:
 		elif o.has("locked"):
 			hint = "  Needs a Rusty Key."
 		elif o.has("sealed"):
-			hint = "  Opens when the base's core is taken: guaranteed gear inside."
+			hint = "  " + String(o.get("sealed_hint", "Opens when the base's core is taken: guaranteed gear inside."))
 		elif o.has("pit"):
 			hint = "  Right click to climb down." if o.get("roped", false) else "  Something glints far below. You'd need a Rope."
 		elif o.has("rope_up"):
@@ -2909,7 +2909,7 @@ func right_click(m: Vector2, shift: bool) -> void:
 	elif o.has("dungeon") or o.has("locked") or o.has("pit") or o.has("rope_up") or o.has("shrine") or o.has("coffin"):
 		_start_action("dungeon", c, 1.2 if o.has("coffin") else 0.0)
 	elif o.has("sealed"):
-		Game.message("Sealed tight. Take this base's core (hack its command console / kill the hive heart) and it opens.", Color(1, 0.6, 0.45))
+		Game.message(String(o.get("sealed_msg", "Sealed tight. Take this base's core (hack its command console / kill the hive heart) and it opens.")), Color(1, 0.6, 0.45))
 	elif o.has("chest"):
 		_start_action("chest", c, 0.0)
 	elif o.has("ufo"):

@@ -271,6 +271,28 @@ Sci-fi world, early game only so far (levels 1-30):
 - No caves or dungeons yet.
 - Medieval creatures never spawn there (Monsters.world_of + Spawner); wood / stone / ores still drop so building works.
 
+## Champions, epic monsters and constructions (content pack)
+
+- **Champions** (monsters.gd, trait "champion"): overworld mini-bosses, each living in its own lair (structures.gd).
+  The lair's **locked hoard** (Æ) opens when the champion dies (trait "unseals"): rich loot plus two pieces of gear.
+  Each champion drops world gear and often one of its two unique pieces. Champions leash to their lair; lairs respawn
+  after 15 minutes. Every world gets each lair once (WorldLayout.GUARANTEED).
+  - Medieval: Gorehorn (boar wallow), Old Greymane (wolf den), the Black Knight (castle ruins, with guards and
+    archers), the Bandit Warlord (bandit fort), the Goblin King (goblin stronghold), the Bog Witch (witch hut).
+  - Sci-fi: the Raider King (raider fortress), the Scrap Titan (mech graveyard), the Stalker Prime (stalker den),
+    the Spore Matriarch (fungal heart). Their hoards are sealed armories.
+- **Epic monsters** (scripts/systems/epic_hunt.gd): every 9-13 minutes (first after 7, zone 6+) an epic world boss
+  turns up 22-32 tiles from you, announced with its direction and reminders; left alone for 5 minutes it moves on.
+  Forest Colossus, Wyvern, Werewolf Lord (night only) in the medieval world; Void Leviathan and Rampant Warmech in
+  the sci-fi world. Each has two unique drops plus world gear and a pile of loot.
+- **Constructions without a boss**: watch forts (castle guards + archers), old mines (ore rocks, claim jumpers),
+  comms relays (drones, a turret).
+- **World gear**: ordinary chests out in the world hold a piece of gear 30% of the time (World.WORLD_GEAR in the
+  medieval world, the sci-fi gear tiers there). 48 new items: champion / epic uniques and chest gear with bleed,
+  stun, poison, lifesteal, crit, thorns and more. Icons are recoloured in tools/art_v2.py (ICON_RECOLORS).
+- World events (supply drops, epics) also run during a 1v1's prep phase; they stay off in staging, raids, practice.
+- Test: `ONLY_CONTENT=1`.
+
 ## Snow biome (levels 25-50)
 The first mid-level biome with its own creatures; the Desert and the Jungle have theirs too (below).
 Snow creatures only spawn in the snow (monsters.gd `"biome": "snow"`, Monsters.BIOME_ROSTERS):

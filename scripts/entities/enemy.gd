@@ -300,7 +300,7 @@ func _after_physics(delta: float) -> void:
 			_lost_t = 0.0 if can_see else _lost_t + delta
 			var leash := (GUARD_LEASH_TILES if home != Vector2.INF else LEASH_TILES) * World.TS
 			var too_far := global_position.distance_to(territory) > leash and _alert_t <= 4.0
-			if _trait("boss") != null:
+			if _trait("boss") != null and _trait("champion") == null:   # lair champions give up like camp guards
 				too_far = false
 				_lost_t = 0.0
 				_alert_t = 8.0
@@ -879,9 +879,15 @@ func die() -> void:
 					Game.message("Rare drop: %s!" % Items.name_of(j[0]), Color(1, 0.75, 0.3))
 				break
 	if _trait("boss") != null:
-		var g := Dungeons.uncommon_gear()
-		Game.world.spawn_drop(cell(), g, 1)
-		Game.message("%s dropped %s!" % [def.name, Items.name_of(g)], Color(0.6, 1, 0.6))
+		var overworld: bool = _trait("champion") != null or _trait("epic") != null
+		var g := Game.world.roll_world_gear(level) if overworld else Dungeons.uncommon_gear()
+		if g != "":
+			Game.world.spawn_drop(cell(), g, 1)
+			Game.message("%s dropped %s!" % [def.name, Items.name_of(g)], Color(0.6, 1, 0.6))
+	if _trait("unseals") != null:
+		Game.world.unseal_near(cell(), 22)
+	if _trait("epic") != null and by_player:
+		Game.message("%s has fallen!" % def.name, Color(1, 0.85, 0.3))
 	var bdrops: Array = def.get("boss_drops", [])
 	if not bdrops.is_empty():
 		var is_mini: bool = _trait("boss") == "mini"

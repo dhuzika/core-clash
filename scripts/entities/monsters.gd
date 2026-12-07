@@ -799,6 +799,188 @@ const MONSTERS := {
 			{"at": 0.66, "summon": ["animated_armor", 2], "invuln": 2.0, "msg": "\"Rise, my guard!\""},
 			{"at": 0.33, "enrage": 1.35, "msg": "THE HOLLOW KING ENRAGES!"}]},
 		"boss_drops": ["crown_of_the_hollow"], "drops": [["coins", 120, 250, 1.0], ["gem", 3, 6, 1.0], ["iron_ore", 12, 20, 1.0]]},
+	# ============================================================ CONSTRUCTION guards (rarity 0: only at castles / forts)
+	"castle_guard": {"name": "Castle Guard", "lvl": [6, 30], "hp": 1.5, "dmg": 1.1, "speed": 90.0, "radius": 9.0,
+		"temper": "hostile", "aggro": 260.0, "rarity": 0.0, "xp": 1.6,
+		"attacks": [
+			{"type": "lunge", "trigger": 120.0, "windup": 0.55, "recover": 0.7, "cd": 4.0, "speed": 360.0, "time": 0.3, "dmg": 1.2},
+			{"type": "bite", "trigger": 40.0, "windup": 0.45, "recover": 0.55, "reach": 56.0, "cone": 30.0},
+		], "traits": {"shielded": 0.5},
+		"drops": [["coins", 3, 10, 0.6], ["iron_ore", 1, 2, 0.3], ["old_soldiers_mail", 1, 1, 0.02], ["hunters_spear", 1, 1, 0.02]]},
+	"castle_archer": {"name": "Castle Archer", "lvl": [6, 30], "hp": 1.0, "dmg": 1.0, "speed": 95.0, "radius": 8.0,
+		"temper": "hostile", "aggro": 300.0, "rarity": 0.0, "xp": 1.4,
+		"attacks": [{"type": "shoot", "trigger": 280.0, "windup": 0.7, "recover": 0.7, "style": "arrow", "speed": 380.0, "range": 310.0, "radius": 5.0}],
+		"traits": {"keep_away": 160.0},
+		"drops": [["coins", 2, 8, 0.6], ["poachers_longbow", 1, 1, 0.02], ["rangers_shortbow", 1, 1, 0.02]]},
+	# ============================================================ CHAMPIONS: overworld mini-bosses, each guarding its own lair
+	# (trait "champion": a lair boss -- it gives up the chase like a camp guard; "unseals": its death opens the
+	#  lair's locked hoard).  They respawn with their lair (Structures home "respawn").
+	"gorehorn": {"name": "Gorehorn", "sheet": "boar", "lvl": [6, 26], "hp": 5.5, "dmg": 1.5, "speed": 105.0, "radius": 15.0, "scale": 2.0,
+		"tints": [[1.35, 0.72, 0.62]], "temper": "hostile", "aggro": 300.0, "rarity": 0.0, "xp": 10.0,
+		"attacks": [
+			{"type": "charge", "trigger": 260.0, "windup": 0.7, "recover": 0.7, "cd": 3.5, "speed": 380.0, "time": 0.7, "stun": 2.0, "dmg": 1.6},
+			{"type": "slam", "trigger": 40.0, "windup": 0.7, "recover": 0.7, "cd": 4.0, "radius": 60.0, "dmg": 1.3},
+			{"type": "bite", "trigger": 30.0, "windup": 0.4, "recover": 0.55, "reach": 46.0, "cone": 55.0},
+		],
+		"traits": {"boss": "mini", "champion": true, "unseals": true, "phases": [
+			{"at": 0.5, "summon": ["boar", 2], "enrage": 1.25, "msg": "Gorehorn squeals - his herd comes running!"}]},
+		"boss_drops": ["gorehorn_lance", "tusk_charm"], "drops": [["raw_meat", 4, 8, 1.0], ["hide", 3, 5, 1.0], ["boar_tusk", 2, 3, 1.0], ["coins", 20, 40, 1.0]]},
+	"greymane": {"name": "Old Greymane", "sheet": "dire_wolf", "lvl": [10, 26], "hp": 5.0, "dmg": 1.5, "speed": 140.0, "radius": 13.0, "scale": 1.7,
+		"tints": [[1.4, 1.4, 1.45]], "temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 11.0,
+		"attacks": [
+			{"type": "howl", "trigger": 9999.0, "windup": 0.8, "recover": 0.4, "cd": 14.0, "radius": 280.0},
+			{"type": "lunge", "trigger": 180.0, "windup": 0.45, "recover": 0.6, "cd": 3.0, "speed": 430.0, "time": 0.35, "dmg": 1.3, "effect": {"bleed": 3.0}},
+			{"type": "bite", "trigger": 32.0, "windup": 0.35, "recover": 0.45, "reach": 50.0, "cone": 50.0, "effect": {"slow": 1.0}},
+		],
+		"traits": {"boss": "mini", "champion": true, "unseals": true, "phases": [
+			{"at": 0.6, "summon": ["wolf", 3], "msg": "Old Greymane howls - the pack answers!"},
+			{"at": 0.25, "enrage": 1.3, "msg": "Old Greymane fights for his life!"}]},
+		"boss_drops": ["greymane_fang", "greymane_pelt"], "drops": [["dire_wolf_pelt", 1, 2, 1.0], ["wolf_pelt", 2, 3, 1.0], ["raw_meat", 3, 6, 1.0], ["coins", 20, 40, 1.0]]},
+	"black_knight": {"name": "The Black Knight", "lvl": [12, 28], "hp": 7.0, "dmg": 1.7, "speed": 92.0, "radius": 11.0, "scale": 1.5,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 15.0,
+		"attacks": [
+			{"type": "charge", "trigger": 240.0, "windup": 0.75, "recover": 0.8, "cd": 6.0, "speed": 380.0, "time": 0.55, "stun": 2.0, "dmg": 1.5, "effect": {"stun": 0.7}},
+			{"type": "leap", "trigger": 220.0, "windup": 0.85, "recover": 0.8, "cd": 8.0, "radius": 64.0, "time": 0.5, "dmg": 1.5},
+			{"type": "slam", "trigger": 46.0, "windup": 0.8, "recover": 0.8, "cd": 4.0, "radius": 66.0, "dmg": 1.4},
+			{"type": "bite", "trigger": 40.0, "windup": 0.45, "recover": 0.5, "reach": 56.0, "cone": 70.0},
+		],
+		"traits": {"light": [1.0, 0.3, 0.2], "boss": "mini", "champion": true, "unseals": true, "shielded": 0.6, "phases": [
+			{"at": 0.6, "summon": ["castle_guard", 2], "msg": "\"To me, my guard!\""},
+			{"at": 0.3, "enrage": 1.35, "msg": "The Black Knight fights with cold fury!"}]},
+		"boss_drops": ["black_blade", "black_plate"], "drops": [["coins", 40, 90, 1.0], ["iron_ore", 4, 8, 1.0], ["gem", 1, 2, 0.6]]},
+	"bandit_warlord": {"name": "Bandit Warlord", "lvl": [10, 26], "hp": 6.0, "dmg": 1.5, "speed": 100.0, "radius": 10.0, "scale": 1.45,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 12.0,
+		"attacks": [
+			{"type": "aoe_target", "trigger": 300.0, "windup": 0.9, "recover": 0.7, "cd": 4.0, "radius": 56.0, "dmg": 1.4, "color": [1.0, 0.5, 0.15], "effect": {"burn": 3.0}},
+			{"type": "charge", "trigger": 200.0, "windup": 0.7, "recover": 0.8, "cd": 6.0, "speed": 360.0, "time": 0.5, "stun": 1.8, "dmg": 1.4},
+			{"type": "bite", "trigger": 36.0, "windup": 0.45, "recover": 0.5, "reach": 52.0, "cone": 60.0, "effect": {"bleed": 3.0}},
+		],
+		"traits": {"boss": "mini", "champion": true, "unseals": true, "phases": [
+			{"at": 0.5, "summon": ["bandit", 2], "msg": "\"Lads! Get over here!\""},
+			{"at": 0.25, "summon": ["bandit_archer", 1], "enrage": 1.25, "msg": "The Warlord roars and throws away his cloak!"}]},
+		"boss_drops": ["warlord_cleaver", "warlords_signet"], "drops": [["coins", 40, 90, 1.0], ["blast_powder", 1, 3, 1.0], ["lesser_heal_potion", 1, 2, 0.6]]},
+	"goblin_king": {"name": "Goblin King", "lvl": [7, 24], "hp": 5.5, "dmg": 1.4, "speed": 105.0, "radius": 10.0, "scale": 1.5,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 10.0,
+		"attacks": [
+			{"type": "howl", "trigger": 9999.0, "windup": 0.8, "recover": 0.4, "cd": 15.0, "radius": 260.0},
+			{"type": "leap", "trigger": 220.0, "windup": 0.8, "recover": 0.7, "cd": 6.0, "radius": 60.0, "time": 0.45, "dmg": 1.5},
+			{"type": "bite", "trigger": 36.0, "windup": 0.45, "recover": 0.5, "reach": 50.0, "cone": 55.0, "effect": {"stun": 0.4}},
+		],
+		"traits": {"boss": "mini", "champion": true, "unseals": true, "phases": [
+			{"at": 0.66, "summon": ["goblin", 3], "msg": "\"Protect your king!\""},
+			{"at": 0.33, "summon": ["goblin_brute", 1], "enrage": 1.25, "msg": "The Goblin King flies into a rage!"}]},
+		"boss_drops": ["kings_cudgel", "goblin_crown"], "drops": [["coins", 30, 70, 1.0], ["goblin_dagger", 1, 1, 0.5]]},
+	"bog_witch": {"name": "Bog Witch", "lvl": [12, 28], "hp": 5.0, "dmg": 1.4, "speed": 90.0, "radius": 9.0, "scale": 1.35,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 13.0,
+		"attacks": [
+			{"type": "summon", "trigger": 9999.0, "windup": 1.0, "recover": 0.6, "cd": 14.0, "kinds": ["slime"], "count": 2, "max": 4},
+			{"type": "spray", "trigger": 280.0, "windup": 0.9, "recover": 0.7, "cd": 7.0, "phase": 2, "count": 10, "spread": 360.0, "style": "orb", "speed": 220.0, "range": 280.0, "radius": 6.0, "dmg": 0.6, "color": [0.5, 1.0, 0.4], "effect": {"poison": 2.0}},
+			{"type": "cloud", "trigger": 280.0, "windup": 1.0, "recover": 0.6, "cd": 6.0, "radius": 56.0, "time": 5.0, "dps": 0.4, "color": [0.5, 0.9, 0.3]},
+			{"type": "shoot", "trigger": 280.0, "windup": 0.6, "recover": 0.7, "style": "orb", "speed": 260.0, "range": 300.0, "radius": 7.0, "color": [0.5, 1.0, 0.4], "effect": {"poison": 3.0}},
+		],
+		"traits": {"light": [0.5, 1.0, 0.4], "boss": "mini", "champion": true, "unseals": true, "keep_away": 150.0, "teleport": 6.0, "poison_immune": true, "phases": [
+			{"at": 0.5, "summon": ["slime", 3], "msg": "The Bog Witch cackles - the swamp rises!"}]},
+		"boss_drops": ["witchwood_staff", "hex_ring"], "drops": [["coins", 30, 70, 1.0], ["spore_cap", 2, 4, 1.0], ["lesser_heal_potion", 1, 3, 1.0]]},
+	"raider_king": {"name": "Raider King", "biome": "colony", "lvl": [6, 18], "hp": 5.5, "dmg": 1.4, "speed": 100.0, "radius": 10.0, "scale": 1.45,
+		"temper": "hostile", "aggro": 320.0, "rarity": 0.0, "xp": 11.0,
+		"attacks": [
+			{"type": "spray", "trigger": 200.0, "windup": 0.6, "recover": 0.6, "cd": 3.0, "count": 6, "spread": 50.0, "style": "orb", "speed": 420.0, "range": 220.0, "radius": 5.0, "dmg": 0.6, "color": [1.0, 0.85, 0.5]},
+			{"type": "aoe_target", "trigger": 300.0, "windup": 1.0, "recover": 0.7, "cd": 5.0, "radius": 56.0, "dmg": 1.4, "color": [1.0, 0.5, 0.15], "effect": {"burn": 3.0}},
+			{"type": "bite", "trigger": 34.0, "windup": 0.4, "recover": 0.5, "reach": 48.0, "cone": 60.0},
+		],
+		"traits": {"boss": "mini", "champion": true, "unseals": true, "phases": [
+			{"at": 0.6, "summon": ["scavenger", 2], "msg": "\"Crew! On me!\""},
+			{"at": 0.3, "summon": ["scav_gunner", 1], "enrage": 1.25, "msg": "The Raider King kicks his stims in!"}]},
+		"boss_drops": ["raider_kings_scattergun", "raider_plate"], "drops": [["scrap_metal", 6, 12, 1.0], ["power_cell", 1, 3, 1.0], ["coins", 30, 70, 1.0]]},
+	"scrap_titan": {"name": "Scrap Titan", "sheet": "warden_mech", "biome": "colony", "lvl": [8, 18], "hp": 6.5, "dmg": 1.6, "speed": 70.0, "radius": 15.0, "scale": 1.7,
+		"tints": [[1.2, 0.82, 0.55]], "temper": "hostile", "aggro": 300.0, "rarity": 0.0, "xp": 13.0,
+		"attacks": [
+			{"type": "spray", "trigger": 300.0, "windup": 0.9, "recover": 0.8, "cd": 6.0, "count": 8, "spread": 100.0, "style": "rock", "speed": 280.0, "range": 300.0, "radius": 7.0, "color": [0.6, 0.5, 0.4]},
+			{"type": "charge", "trigger": 240.0, "windup": 0.85, "recover": 0.9, "cd": 6.0, "speed": 340.0, "time": 0.65, "stun": 2.5, "dmg": 1.6},
+			{"type": "slam", "trigger": 50.0, "windup": 0.9, "recover": 0.9, "cd": 3.0, "radius": 72.0, "dmg": 1.5},
+		],
+		"traits": {"boss": "mini", "champion": true, "unseals": true, "armored": 0.3, "poison_immune": true, "phases": [
+			{"at": 0.5, "summon": ["junk_crawler", 2], "enrage": 1.25, "msg": "The Scrap Titan rips scrap off itself - crawlers swarm out!"}]},
+		"boss_drops": ["titan_fist", "titan_core"], "drops": [["scrap_metal", 8, 14, 1.0], ["servo_motor", 2, 4, 1.0], ["power_cell", 1, 2, 1.0]]},
+	"stalker_prime": {"name": "Stalker Prime", "sheet": "xeno_stalker", "biome": "xeno", "lvl": [16, 32], "hp": 5.5, "dmg": 1.7, "speed": 150.0, "radius": 12.0, "scale": 1.8,
+		"tints": [[1.15, 0.7, 1.45]], "temper": "hostile", "aggro": 330.0, "rarity": 0.0, "xp": 14.0,
+		"attacks": [
+			{"type": "lunge", "trigger": 200.0, "windup": 0.4, "recover": 0.55, "cd": 2.5, "speed": 460.0, "time": 0.35, "dmg": 1.4, "effect": {"bleed": 3.0}},
+			{"type": "bite", "trigger": 32.0, "windup": 0.3, "recover": 0.4, "reach": 50.0, "cone": 55.0},
+		],
+		"traits": {"boss": "mini", "champion": true, "unseals": true, "teleport": 4.0, "hit_run": 0.8, "phases": [
+			{"at": 0.5, "summon": ["xeno_stalker", 2], "msg": "The Stalker Prime shrieks - its brood answers!"}]},
+		"boss_drops": ["prime_rippers", "stalker_shroud"], "drops": [["xeno_hide", 2, 4, 1.0], ["chitin_plate", 2, 4, 1.0], ["xeno_crystal", 1, 3, 1.0]]},
+	"spore_matriarch": {"name": "Spore Matriarch", "sheet": "spore_behemoth", "biome": "xeno", "lvl": [17, 32], "hp": 6.5, "dmg": 1.5, "speed": 70.0, "radius": 17.0, "scale": 2.2,
+		"tints": [[1.3, 0.8, 1.2]], "temper": "hostile", "aggro": 300.0, "rarity": 0.0, "xp": 14.0,
+		"attacks": [
+			{"type": "summon", "trigger": 9999.0, "windup": 1.0, "recover": 0.6, "cd": 14.0, "kinds": ["spore_puffer"], "count": 2, "max": 4},
+			{"type": "cloud", "trigger": 90.0, "windup": 0.9, "recover": 0.7, "cd": 7.0, "at": "self", "radius": 80.0, "time": 4.0, "dps": 0.4, "color": [0.8, 0.5, 1.0]},
+			{"type": "spray", "trigger": 280.0, "windup": 0.9, "recover": 0.7, "cd": 6.0, "count": 12, "spread": 360.0, "style": "orb", "speed": 210.0, "range": 280.0, "radius": 6.0, "dmg": 0.6, "color": [0.8, 0.5, 1.0], "effect": {"poison": 2.0}},
+			{"type": "slam", "trigger": 50.0, "windup": 0.8, "recover": 0.8, "radius": 70.0, "dmg": 1.4},
+		],
+		"traits": {"light": [0.9, 0.5, 1.0], "boss": "mini", "champion": true, "unseals": true, "poison_immune": true, "regen": 0.006, "regen_block": 3.0, "phases": [
+			{"at": 0.5, "summon": ["spore_puffer", 3], "msg": "The Spore Matriarch bursts with new growth!"}]},
+		"boss_drops": ["matriarch_lash", "spore_heart"], "drops": [["spore_cap", 4, 8, 1.0], ["psi_membrane", 1, 3, 1.0], ["acid_gland", 1, 3, 1.0]]},
+	# ============================================================ EPIC monsters: roaming world bosses (EpicHunt announces them)
+	"forest_colossus": {"name": "The Forest Colossus", "sheet": "ent", "lvl": [10, 32], "hp": 16.0, "dmg": 1.9, "speed": 72.0, "radius": 20.0, "scale": 2.7,
+		"temper": "hostile", "aggro": 360.0, "rarity": 0.0, "xp": 45.0,
+		"attacks": [
+			{"type": "aoe_target", "trigger": 340.0, "windup": 1.1, "recover": 0.7, "cd": 5.0, "radius": 70.0, "dmg": 1.4, "color": [0.5, 0.8, 0.3], "effect": {"root": 1.5}},
+			{"type": "spray", "trigger": 300.0, "windup": 1.0, "recover": 0.8, "cd": 7.0, "phase": 2, "count": 14, "spread": 360.0, "style": "rock", "speed": 230.0, "range": 320.0, "radius": 7.0, "color": [0.45, 0.35, 0.2]},
+			{"type": "charge", "trigger": 260.0, "windup": 1.0, "recover": 1.0, "cd": 7.0, "speed": 320.0, "time": 0.8, "stun": 3.0, "dmg": 1.7},
+			{"type": "slam", "trigger": 60.0, "windup": 0.9, "recover": 0.9, "cd": 3.5, "radius": 90.0, "dmg": 1.6},
+		],
+		"traits": {"boss": "boss", "epic": true, "armored": 0.2, "poison_immune": true, "phases": [
+			{"at": 0.5, "summon": ["wolf", 3], "msg": "The Colossus roars - the forest itself fights back!"},
+			{"at": 0.25, "enrage": 1.35, "msg": "THE FOREST COLOSSUS IS ENRAGED!"}]},
+		"boss_drops": ["colossus_maul", "colossus_seed"], "drops": [["heartwood", 8, 14, 1.0], ["wood", 20, 30, 1.0], ["gem", 2, 4, 1.0], ["coins", 80, 150, 1.0]]},
+	"werewolf_lord": {"name": "The Werewolf Lord", "sheet": "werewolf", "lvl": [10, 32], "hp": 13.0, "dmg": 2.0, "speed": 150.0, "radius": 14.0, "scale": 2.0,
+		"tints": [[0.55, 0.5, 0.62]], "temper": "hostile", "aggro": 380.0, "rarity": 0.0, "xp": 45.0, "night": true,
+		"attacks": [
+			{"type": "howl", "trigger": 9999.0, "windup": 0.8, "recover": 0.4, "cd": 15.0, "radius": 300.0},
+			{"type": "leap", "trigger": 260.0, "windup": 0.7, "recover": 0.7, "cd": 5.0, "radius": 70.0, "time": 0.45, "dmg": 1.6},
+			{"type": "lunge", "trigger": 180.0, "windup": 0.4, "recover": 0.5, "cd": 3.0, "speed": 460.0, "time": 0.35, "dmg": 1.3, "lifesteal": 0.5},
+			{"type": "bite", "trigger": 36.0, "windup": 0.35, "recover": 0.45, "reach": 56.0, "cone": 60.0, "effect": {"bleed": 3.0}},
+		],
+		"traits": {"boss": "boss", "epic": true, "phases": [
+			{"at": 0.6, "summon": ["dire_wolf", 2], "msg": "The Werewolf Lord howls at the moon!"},
+			{"at": 0.3, "enrage": 1.4, "msg": "THE WEREWOLF LORD IS FRENZIED!"}]},
+		"boss_drops": ["lunar_fang", "moonhide_armor"], "drops": [["werewolf_claw", 1, 2, 1.0], ["dire_wolf_pelt", 2, 3, 1.0], ["gem", 2, 4, 1.0], ["coins", 80, 150, 1.0]]},
+	"wyvern": {"name": "The Wyvern", "sheet": "dragon", "lvl": [12, 32], "hp": 13.0, "dmg": 1.8, "speed": 120.0, "radius": 16.0, "scale": 1.5,
+		"tints": [[0.62, 1.2, 0.6]], "temper": "hostile", "aggro": 380.0, "rarity": 0.0, "xp": 45.0,
+		"attacks": [
+			{"type": "spray", "trigger": 220.0, "windup": 0.8, "recover": 0.7, "cd": 5.0, "count": 7, "spread": 60.0, "style": "fire", "speed": 300.0, "range": 240.0, "radius": 7.0, "dmg": 0.7, "effect": {"burn": 3.0}},
+			{"type": "shoot", "trigger": 320.0, "windup": 0.6, "recover": 0.6, "cd": 2.5, "style": "orb", "speed": 320.0, "range": 340.0, "radius": 8.0, "color": [1.0, 0.55, 0.15], "effect": {"burn": 3.0}},
+			{"type": "lunge", "trigger": 200.0, "windup": 0.5, "recover": 0.6, "cd": 4.0, "speed": 440.0, "time": 0.4, "dmg": 1.4},
+			{"type": "bite", "trigger": 40.0, "windup": 0.4, "recover": 0.5, "reach": 58.0, "cone": 60.0, "effect": {"poison": 3.0}},
+		],
+		"traits": {"light": [1.0, 0.6, 0.2], "boss": "boss", "epic": true, "phases": [{"at": 0.35, "enrage": 1.35, "msg": "THE WYVERN SHRIEKS IN FURY!"}]},
+		"boss_drops": ["wyvern_longbow", "wyvern_scale_mail"], "drops": [["fire_gland", 2, 4, 1.0], ["gem", 2, 4, 1.0], ["coins", 80, 150, 1.0]]},
+	"void_leviathan": {"name": "The Void Leviathan", "sheet": "tendril_lurker", "biome": "xeno", "lvl": [14, 34], "hp": 15.0, "dmg": 1.8, "speed": 85.0, "radius": 18.0, "scale": 2.5,
+		"tints": [[0.6, 0.5, 1.35]], "temper": "hostile", "aggro": 380.0, "rarity": 0.0, "xp": 50.0,
+		"attacks": [
+			{"type": "spray", "trigger": 300.0, "windup": 0.9, "recover": 0.7, "cd": 5.0, "count": 14, "spread": 360.0, "style": "orb", "speed": 220.0, "range": 320.0, "radius": 7.0, "dmg": 0.7, "color": [0.6, 0.4, 1.0]},
+			{"type": "aoe_target", "trigger": 340.0, "windup": 1.0, "recover": 0.7, "cd": 4.0, "radius": 64.0, "dmg": 1.5, "color": [0.6, 0.4, 1.0], "effect": {"slow": 2.0}},
+			{"type": "lunge", "trigger": 200.0, "windup": 0.6, "recover": 0.7, "cd": 5.0, "speed": 400.0, "time": 0.45, "dmg": 1.5},
+			{"type": "slam", "trigger": 56.0, "windup": 0.8, "recover": 0.8, "cd": 3.0, "radius": 80.0, "dmg": 1.5},
+		],
+		"traits": {"light": [0.6, 0.4, 1.0], "boss": "boss", "epic": true, "teleport": 6.0, "phases": [
+			{"at": 0.5, "summon": ["void_skitter", 4], "msg": "The Leviathan tears the air open - things crawl through!"},
+			{"at": 0.25, "enrage": 1.35, "msg": "THE VOID LEVIATHAN IS ENRAGED!"}]},
+		"boss_drops": ["leviathan_glaive", "void_heart"], "drops": [["alien_alloy", 3, 6, 1.0], ["psi_membrane", 2, 4, 1.0], ["xeno_crystal", 3, 6, 1.0], ["coins", 80, 150, 1.0]]},
+	"rampant_warmech": {"name": "The Rampant Warmech", "sheet": "warden_mech", "biome": "colony", "lvl": [8, 32], "hp": 15.0, "dmg": 1.8, "speed": 75.0, "radius": 17.0, "scale": 2.0,
+		"tints": [[1.35, 0.5, 0.42]], "temper": "hostile", "aggro": 380.0, "rarity": 0.0, "xp": 50.0,
+		"attacks": [
+			{"type": "spray", "trigger": 280.0, "windup": 0.7, "recover": 0.6, "cd": 3.5, "count": 9, "spread": 70.0, "style": "orb", "speed": 420.0, "range": 280.0, "radius": 5.0, "dmg": 0.55, "color": [1.0, 0.85, 0.4]},
+			{"type": "aoe_target", "trigger": 360.0, "windup": 1.1, "recover": 0.7, "cd": 5.0, "radius": 70.0, "dmg": 1.6, "color": [1.0, 0.5, 0.15], "effect": {"burn": 3.0}},
+			{"type": "charge", "trigger": 240.0, "windup": 0.9, "recover": 1.0, "cd": 7.0, "speed": 340.0, "time": 0.7, "stun": 3.0, "dmg": 1.7},
+			{"type": "slam", "trigger": 56.0, "windup": 0.9, "recover": 0.9, "cd": 3.0, "radius": 80.0, "dmg": 1.5},
+		],
+		"traits": {"light": [1.0, 0.3, 0.2], "boss": "boss", "epic": true, "armored": 0.3, "poison_immune": true, "phases": [
+			{"at": 0.5, "summon": ["security_android", 2], "msg": "The Warmech calls in security units!"},
+			{"at": 0.25, "enrage": 1.35, "msg": "THE WARMECH OVERHEATS - EVERYTHING IN RANGE!"}]},
+		"boss_drops": ["warmech_gatling", "warmech_plating"], "drops": [["alien_alloy", 2, 4, 1.0], ["servo_motor", 3, 6, 1.0], ["power_cell", 3, 6, 1.0], ["coins", 80, 150, 1.0]]},
 }
 
 # Zombies drop almost anything: one extra roll from this list (weight), good things are rare.

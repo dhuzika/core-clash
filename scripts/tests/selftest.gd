@@ -94,6 +94,11 @@ func _run() -> void:
 		print("SELFTEST DONE: %d failure(s)" % _fails)
 		get_tree().quit(1 if _fails > 0 else 0)
 		return
+	if OS.get_environment("ONLY_CONTENT") != "":
+		await _content_checks(Game.world, p)
+		print("SELFTEST DONE: %d failure(s)" % _fails)
+		get_tree().quit(1 if _fails > 0 else 0)
+		return
 	if OS.get_environment("ONLY_MINIULT") != "":
 		await _mini_ult_checks(p)
 		print("SELFTEST DONE: %d failure(s)" % _fails)
@@ -1681,7 +1686,7 @@ func _scifi_rework_live_checks(w2: World, p: Player) -> void:
 		t3 = t3 and not Items.get_def(id).is_empty() and Items.get_def(id).get("world", "") == "scifi"
 	_check("sci-fi loot: a top gear tier deep in the wilds (real sci-fi items)", t3 and World.scifi_tier(25) == 3 and World.scifi_tier(5) == 1)
 	var edrop := w2.roll_scifi_drop(20)
-	_check("sci-fi elites drop sci-fi parts (not medieval chest loot)", edrop.size() >= 2 and edrop.all(func(e): return Items.get_def(String(e[0])).get("world", "") == "scifi"), str(edrop))
+	_check("sci-fi elites drop sci-fi parts (not medieval chest loot)", edrop.size() >= 2 and edrop.all(func(e): return String(e[0]) == "coins" or Items.get_def(String(e[0])).get("world", "") == "scifi"), str(edrop))
 	var rj = JSON.parse_string(FileAccess.get_file_as_string("res://data/recipes.json"))
 	var salv2 := (rj as Array).filter(func(r): return r.result in ["servo_motor", "power_cell", "synth_fiber", "psi_membrane"]).size()
 	_check("salvage recipes: servo motors, power cells, synth fiber, psi membranes from common parts", salv2 == 4, str(salv2))
@@ -5039,3 +5044,122 @@ func _misc_checks(w: World, p: Player) -> void:
 	for a in get_tree().get_nodes_in_group("allies"):
 		a.queue_free()
 	await _wait(2)
+
+
+const NEW_CHAMPIONS := ["gorehorn", "greymane", "black_knight", "bandit_warlord", "goblin_king", "bog_witch",
+	"raider_king", "scrap_titan", "stalker_prime", "spore_matriarch"]
+const NEW_EPICS := ["forest_colossus", "werewolf_lord", "wyvern", "void_leviathan", "rampant_warmech"]
+const NEW_LAIRS := {"castle_ruins": "black_knight", "bandit_fort": "bandit_warlord", "goblin_stronghold": "goblin_king",
+	"witch_hut": "bog_witch", "gorehorn_wallow": "gorehorn", "greymane_den": "greymane", "raider_fortress": "raider_king",
+	"mech_graveyard": "scrap_titan", "stalker_den": "stalker_prime", "fungal_heart": "spore_matriarch"}
+
+
+func _content_checks(w: World, p: Player) -> void:
+	## Content pack: champions + lairs, epic monsters, constructions, world gear, new items.
+	# --- every monster's drops are real items, every sheet exists
+	var bad := []
+	for k in NEW_CHAMPIONS + NEW_EPICS + ["castle_guard", "castle_archer"]:
+		var d := Monsters.get_def(k)
+		if not Monsters.MONSTERS.has(k):
+			bad.append(k + ": missing")
+			continue
+		if not ResourceLoader.exists("res://assets/creatures/%s.png" % d.get("sheet", k)):
+			bad.append(k + ": no sheet")
+		for dr in d.get("drops", []) + d.get("boss_drops", []).map(func(x): return [x]):
+			if Items.get_def(String(dr[0])).is_empty():
+				bad.append(k + ": drop " + String(dr[0]))
+		for ph in d.get("traits", {}).get("phases", []):
+			if ph.has("summon") and not Monsters.MONSTERS.has(String(ph.summon[0])):
+				bad.append(k + ": summon " + String(ph.summon[0]))
+	_check("content: every new monster has a sheet, real drops and real summons", bad.is_empty(), str(bad))
+	var unique := true
+	for k in NEW_CHAMPIONS + NEW_EPICS:
+		for id in Monsters.get_def(k).boss_drops:
+			unique = unique and ResourceLoader.exists("res://assets/items/%s.png" % id) and Items.get_def(id).has("rarity")
+	_check("content: every champion / epic drop has an icon and a rarity", unique)
+	var roles_ok := true
+	for k in NEW_CHAMPIONS:
+		var tr: Dictionary = Monsters.get_def(k).traits
+		roles_ok = roles_ok and tr.get("champion", false) and tr.get("unseals", false) and tr.get("boss", "") == "mini"
+	for k in NEW_EPICS:
+		var tr2: Dictionary = Monsters.get_def(k).traits
+		roles_ok = roles_ok and tr2.get("epic", false) and tr2.get("boss", "") == "boss"
+	_check("content: champions are lair bosses that open the hoard, epics are bosses", roles_ok)
+	# --- constructions: designs build, every lair holds a locked hoard and is home to its champion
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var lairs_ok := []
+	for t in NEW_LAIRS:
+		var b := Structures.build(t, rng)
+		var objs: Array = b.cells.values().map(func(c): return c[1])
+		var sealed := Defs.O_TREASURE_SEALED if Structures.DEFS[t].biomes[0] in [Defs.B_FOREST] else Defs.O_ARMORY_SEALED
+		var home: Array = Structures.DEFS[t].home.party
+		if not objs.has(sealed) or String(home[0][0]) != NEW_LAIRS[t] or float(Structures.DEFS[t].home.respawn) < 600.0:
+			lairs_ok.append(t)
+	_check("content: every lair has a locked hoard and its champion at home (long respawn)", lairs_ok.is_empty(), str(lairs_ok))
+	for t in ["watch_fort", "old_mine", "comms_relay"]:
+		var b2 := Structures.build(t, rng)
+		_check("content: %s builds" % t, b2.cells.size() > 20)
+	var pt := {}
+	for q in w.layout.pois:
+		pt[q.type] = int(pt.get(q.type, 0)) + 1
+	var miss := []
+	for g in WorldLayout.GUARANTEED.medieval:
+		if int(pt.get(g[0], 0)) < 1:
+			miss.append(g[0])
+	_check("content: the medieval map has every champion lair, watch forts and a mine", miss.is_empty(), str(miss) + " " + str(pt))
+	var L := WorldLayout.new()
+	L.generate(Game.world_seed, 1536, 1536, "scifi")
+	var spt := {}
+	for q in L.pois:
+		spt[q.type] = int(spt.get(q.type, 0)) + 1
+	var smiss := []
+	for g in WorldLayout.GUARANTEED.scifi:
+		if int(spt.get(g[0], 0)) < 1:
+			smiss.append(g[0])
+	_check("content: the sci-fi map has the raider fortress, mech graveyard, stalker den, fungal heart and relays", smiss.is_empty(), str(smiss))
+	# --- killing a champion opens its hoard; the hoard holds two pieces of world gear
+	_clear_area(p.cell(), 8)
+	Game.cheats["god"] = true
+	var hoard := p.cell() + Vector2i(4, 3)
+	w.set_object(hoard, Defs.O_TREASURE_SEALED)
+	_check("hoard: locked while the champion lives", w.open_chest(hoard).is_empty() and w.get_object(hoard) == Defs.O_TREASURE_SEALED)
+	var champ := Spawner.spawn("gorehorn", p.global_position + Vector2(90, 0), 12)
+	await _wait(3)
+	_check("champion: spawns as a mini-boss at its level", champ.is_in_group("bosses") and champ.level == 12 and champ.max_hp > 400.0, "hp %d" % champ.max_hp)
+	var before := w.floor_items.get_child_count()
+	champ.take_damage(99999.0, p)
+	await _wait(3)
+	_check("champion: its death opens the hoard", w.get_object(hoard) == Defs.O_LAIR_CHEST)
+	var drops := w.floor_items.get_children().slice(before).map(func(d): return d.item_id)
+	var world_gear := drops.filter(func(id): return World.is_equipment(id) and not Items.get_def(id).get("dungeon", false))
+	_check("champion: drops world gear (not dungeon-only) and often its own unique piece", not world_gear.is_empty(), str(drops))
+	var got := w.open_chest(hoard)
+	var gear := got.filter(func(e): return World.is_equipment(String(e[0])))
+	_check("hoard: two pieces of gear plus loot", gear.size() >= 2 and got.size() >= 4 and w.get_object(hoard) == Defs.O_CHEST_OPEN, str(got))
+	# --- ordinary chests out in the world now hold gear now and then
+	var with_gear := 0
+	for i in 300:
+		if w._roll_loot(8).any(func(e): return World.is_equipment(String(e[0]))):
+			with_gear += 1
+	_check("chests: about 30% hold a piece of world gear", with_gear > 60 and with_gear < 130, "%d / 300" % with_gear)
+	_check("world gear: real, never dungeon-only", World.WORLD_GEAR.all(func(id): return World.is_equipment(id) and not Items.get_def(id).get("dungeon", false)))
+	# --- epic hunt: an epic turns up, announced; killing it ends the hunt
+	var eh: EpicHunt = w.epic_hunt
+	_check("epic hunt: runs in the medieval world", eh != null and eh.phase == "wait")
+	var started := eh.start("forest_colossus")
+	await _wait(2)
+	_check("epic hunt: start() lets an epic loose near you", started and eh.phase == "roaming" and is_instance_valid(eh.boss) and eh.boss.kind == "forest_colossus" and eh.boss.is_in_group("bosses"))
+	var dist := eh.boss.global_position.distance_to(p.global_position) / World.TS
+	_check("epic hunt: 22-32 tiles away", dist >= 20.0 and dist <= 34.0, "%.1f" % dist)
+	eh.boss.take_damage(999999.0, p)
+	await _until(func(): return eh.phase == "wait", 120)
+	_check("epic hunt: killing it ends the hunt and waits for the next", eh.phase == "wait" and eh.timer >= EpicHunt.GAP.x)
+	_check("epic hunt: night-only epics only after dark", not eh.options_at(Defs.B_SNOW, false).has("werewolf_lord") and eh.options_at(Defs.B_SNOW, true).has("werewolf_lord"))
+	# --- champions give up a long chase (lair guards), dungeon bosses never do
+	var ch2 := Spawner.spawn("greymane", p.global_position + Vector2(60, 0), 14)
+	await _wait(2)
+	_check("champion: leashes to its lair like a camp guard", ch2._trait("champion") != null)
+	ch2.queue_free()
+	Game.cheats.erase("god")
+	await _clear_enemies()

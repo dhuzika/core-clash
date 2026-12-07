@@ -4,7 +4,7 @@ extends Node
 ## You get a warning with the direction, it crashes ~10s later with guards around it,
 ## and the pod is a military supply crate (rich loot, always a piece of gear).
 ## Not looted within a few minutes: it's picked up by someone else.
-## Off in the practice modes, PvP matches, raids and underground.
+## Off in the practice modes, a match's staging / raid (on during its prep) and underground.
 
 const FIRST := 150.0          # seconds to the first drop
 const GAP := Vector2(300, 450)   # seconds between drops
@@ -26,13 +26,20 @@ var _remind := REMIND
 
 
 static func blocked() -> bool:
-	## Not in the practice modes, PvP, a raid, underground, or when you're down.
+	return Game.world == null or Game.world.kind != "scifi" or quiet_now()
+
+
+static func quiet_now() -> bool:
+	## World events stay away from the practice modes, a match's staging / raid (the prep phase is the
+	## match's survival part: events run there), underground, and when you're down.
 	var p := Game.player
-	if p == null or p.dead or Game.world == null or Game.world.kind != "scifi":
+	if p == null or p.dead or Game.world == null:
 		return true
 	if RaidMode.current != null or ArenaMode.current != null:
 		return true
-	if (Game.match_mgr != null and is_instance_valid(Game.match_mgr) and Game.in_match()) or (Game.net and Game.net.in_raid_view):
+	if Game.match_mgr != null and is_instance_valid(Game.match_mgr) and Game.in_match() and Game.match_mgr.phase != "prep":
+		return true
+	if Game.net and Game.net.in_raid_view:
 		return true
 	return p.global_position.x >= Game.world.layout.W * World.TS   # caves / dungeons sit east of the map
 
